@@ -429,4 +429,116 @@ class JamiaCollectionFreezeAndSpeedTest extends TestCase
         $this->assertFalse($share->is_collected);
         $this->assertEquals(50000.0, (float) $share->collected_amount);
     }
+
+    public function test_brief_statement_highlights_only_selected_member_and_hides_other_members_names(): void
+    {
+        $this->asAdmin()->post(route('cashflows.store'), [
+            'name'                 => 'جمعية كشف مختصر 2026',
+            'total_amount'         => 100000,
+            'duration_months'      => 5,
+            'start_date'           => '2026-07-01',
+            'collection_start_day' => 1,
+            'collection_end_day'   => 10,
+            'members'              => [
+                ['turn' => 1, 'name' => 'أحمد علي', 'phone' => '01099990001'],
+                ['turn' => 2, 'name' => 'الشيخ محمد اخو هشام', 'phone' => '01012345678'],
+                ['turn' => 3, 'name' => 'الشيخ محمد اخو هشام'],
+                ['turn' => 4, 'name' => 'الشيخ محمد اخو هشام'],
+                ['turn' => 5, 'name' => 'سارة حسن', 'phone' => '01099990005'],
+            ],
+        ])->assertSessionHas('success');
+
+        $jamia = Jamia::where('name', 'جمعية كشف مختصر 2026')->firstOrFail();
+
+        // تقسيم الدور الرابع (50% للمساهم المختار + 50% لشريك آخر لا يجب أن يظهر اسمه أبداً)
+        $turn4Share = JamiaShare::where('jamia_id', $jamia->id)->where('share_number', 4)->firstOrFail();
+        $turn4Share->update([
+            'share_fraction' => 0.5,
+            'split_part'     => 1,
+            'payout_amount'  => 50000,
+        ]);
+        JamiaShare::create([
+            'jamia_id'       => $jamia->id,
+            'share_number'   => 4,
+            'split_part'     => 2,
+            'share_fraction' => 0.5,
+            'share_label'    => 'شريك سري مختلف',
+            'member_phone'   => '01099990004',
+            'payout_month'   => '2026-10-01',
+            'payout_amount'  => 50000,
+            'is_company'     => false,
+        ]);
+
+        // 1) استجابة JSON للمعاينة المباشرة داخل المودال
+        $jsonRes = $this->asAdmin()->get(route('cashflows.brief_statement', [
+            'jamia_id'    => $jamia->id,
+            'member_name' => 'الشيخ محمد اخو هشام',
+            'format'      => 'json',
+        ]));
+
+        $jsonRes->assertOk();
+        $jsonRes->assertJsonPath('success', true);
+        $jsonRes->assertJsonPath('brief.jamia_name', 'جمعية كشف مختصر 2026');
+        $jsonRes->assertJsonPath('brief.member_name', 'الشيخ محمد اخو هشام');
+        $jsonRes->assertJsonPath('brief.member_phone', '01012345678');
+        $jsonRes->assertJsonPath('brief.member_turns_count', 3);
+        $jsonRes->assertJsonPath('brief.member_total_shares', 2.5);
+        $jsonRes->assertJsonPath('brief.highlight', '#fff000');
+
+        $rows = $jsonRes->json('brief.rows');
+        $this->assertCount(5, $rows);
+
+        $this->assertSame(['turn' => 1, 'date_label' => '1-7-2026', 'label' => 'اعضاء الجمعية', 'is_member' => false], $rows[0]);
+        $this->assertSame(['turn' => 2, 'date_label' => '1-8-2026', 'label' => 'الشيخ محمد اخو هشام', 'is_member' => true], $rows[1]);
+        $this->assertSame(['turn' => 3, 'date_label' => '1-9-2026', 'label' => 'الشيخ محمد اخو هشام', 'is_member' => true], $rows[2]);
+        $this->assertSame(['turn' => 4, 'date_label' => '1-10-2026', 'label' => 'الشيخ محمد اخو هشام (50%)', 'is_member' => true], $rows[3]);
+        $this->assertSame(['turn' => 5, 'date_label' => '1-11-2026', 'label' => 'اعضاء الجمعية', 'is_member' => false], $rows[4]);
+
+        // تأكيد عدم تسريب أي اسم أو رقم هاتف لأي عضو آخر في JSON (بما في ذلك شريك الدور المقسم)
+        $rawJson = $jsonRes->getContent();
+        $this->assertStringNotContainsString('أحمد علي', $rawJson);
+        $this->assertStringNotContainsString('شريك سري مختلف', $rawJson);
+        $this->assertStringNotContainsString('سارة حسن', $rawJson);
+        $this->assertStringNotContainsString('01099990001', $rawJson);
+        $this->assertStringNotContainsString('01099990004', $rawJson);
+        $this->assertStringNotContainsString('01099990005', $rawJson);
+
+        // 2) صفحة الطباعة HTML مع لون تمييز مخصص من القائمة المسموحة
+        $printRes = $this->asAdmin()->get(route('cashflows.brief_statement', [
+            'jamia_id'    => $jamia->id,
+            'member_name' => 'الشيخ محمد اخو هشام',
+            'highlight'   => '#bbf7d0',
+        ]));
+
+        $printRes->assertOk();
+        $printRes->assertSee('كشف حساب مختصر');
+        $printRes->assertSee('جمعية كشف مختصر 2026');
+        $printRes->assertSee('الشيخ محمد اخو هشام');
+        $printRes->assertSee('الشيخ محمد اخو هشام (50%)');
+        $printRes->assertSee('اعضاء الجمعية');
+        $printRes->assertSee('1-7-2026');
+        $printRes->assertSee('1-8-2026');
+        $printRes->assertSee('#bbf7d0');
+        $printRes->assertDontSee('أحمد علي');
+        $printRes->assertDontSee('شريك سري مختلف');
+        $printRes->assertDontSee('سارة حسن');
+
+        // 3) لون غير مسموح يرجع تلقائياً للأصفر الافتراضي + دعم البحث عبر share_id فقط
+        $turn2Share = JamiaShare::where('jamia_id', $jamia->id)->where('share_number', 2)->firstOrFail();
+        $fallbackRes = $this->asAdmin()->get(route('cashflows.brief_statement', [
+            'share_id'  => $turn2Share->id,
+            'highlight' => 'red;background:url(evil)',
+            'format'    => 'json',
+        ]));
+        $fallbackRes->assertOk();
+        $fallbackRes->assertJsonPath('brief.highlight', '#fff000');
+        $fallbackRes->assertJsonPath('brief.member_name', 'الشيخ محمد اخو هشام');
+
+        // 4) شاشة الجمعيات الرئيسية تعرض زر ومودال كشف الحساب المختصر بدون أخطاء Blade
+        $indexRes = $this->asAdmin()->get(route('cashflows.index', ['month' => '2026-07']));
+        $indexRes->assertOk();
+        $indexRes->assertSee('كشف حساب مختصر');
+        $indexRes->assertSee('id="briefStatementModal"', false);
+        $indexRes->assertSee('BRIEF_JAMIAS_CATALOG', false);
+    }
 }

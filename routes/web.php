@@ -232,6 +232,7 @@ Route::get('/backup-database', [SystemController::class, 'exportDatabase'])->nam
     Route::get('/cashflows/print-jamia/{id}',            [JamiaController::class, 'printJamia'])->name('cashflows.print_jamia');
     Route::get('/cashflows/member-statement',            [JamiaController::class, 'memberStatement'])->name('cashflows.member_statement');
     Route::get('/cashflows/print-member',                [JamiaController::class, 'printMember'])->name('cashflows.print_member');
+    Route::get('/cashflows/brief-statement',             [JamiaController::class, 'briefStatement'])->name('cashflows.brief_statement');
 
     // ── التقارير ──
     Route::get('/reports',            [ReportController::class, 'reports'])->name('reports.index');

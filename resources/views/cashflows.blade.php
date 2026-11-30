@@ -1256,6 +1256,9 @@
             <button type="button" class="btn-hero" onclick="openMemberStatementModal()">
                 <i class="fa-solid fa-file-invoice-dollar"></i> كشف حساب عضو
             </button>
+            <button type="button" class="btn-hero" onclick="openBriefStatementModal()" style="background:linear-gradient(135deg,#f59e0b,#eab308); color:#1e293b; border:none;">
+                <i class="fa-solid fa-table-list"></i> كشف حساب مختصر
+            </button>
             <a href="{{ route('cashflows.print_month', ['month' => $selectedMonth]) }}" target="_blank" class="btn-hero">
                 <i class="fa-solid fa-print"></i> طباعة كشف الشهر
             </a>
@@ -2073,6 +2076,10 @@
                                                                             onclick="openMemberStatementModal({ shareId: {{ $inst->share_id }}, memberName: @js($inst->share_label), memberPhone: @js($inst->member_phone), parentModalId: '{{ $mModalId }}' })">
                                                                         <i class="fa-solid fa-file-invoice-dollar"></i>
                                                                     </button>
+                                                                    <button type="button" class="btn-act" style="background:#fef08a; color:#1e293b; border:1px solid #eab308;" title="كشف حساب مختصر (إخفاء أسماء باقي الأعضاء)"
+                                                                            onclick="openBriefStatementModal({ jamiaId: {{ $jamia->id }}, memberName: @js($inst->share_label), memberPhone: @js($inst->member_phone), parentModalId: '{{ $mModalId }}' })">
+                                                                        <i class="fa-solid fa-table-list"></i>
+                                                                    </button>
                                                                 @endif
                                                                 @if(!$inst->is_paid)
                                                                     @if($isCompInst)
@@ -2314,6 +2321,10 @@
                                             data-notes="{{ $jamia->notes }}">
                                         <i class="fa-solid fa-sliders"></i> إعدادات
                                     </button>
+                                    <button type="button" class="btn btn-sm fw-bold rounded-3" style="background:#fef08a; color:#1e293b; border:none;" title="كشف حساب مختصر لأي مساهم في هذه الجمعية"
+                                            onclick="openBriefStatementModal({ jamiaId: {{ $jamia->id }}, parentModalId: '{{ $dModalId }}' })">
+                                        <i class="fa-solid fa-table-list"></i> كشف مختصر
+                                    </button>
                                     <a href="{{ route('cashflows.print_jamia', $jamia->id) }}" target="_blank" class="btn btn-sm btn-light text-dark fw-bold rounded-3" title="طباعة كشف الجمعية">
                                         <i class="fa-solid fa-print"></i> طباعة
                                     </a>
@@ -2500,6 +2511,10 @@
                                                             <button type="button" class="btn-act btn-statement" title="كشف حساب العضو (صورة / واتساب)"
                                                                     onclick="openMemberStatementModal({ shareId: {{ $sh->id }}, memberName: @js($sh->share_label), memberPhone: @js($sh->member_phone), parentModalId: '{{ $dModalId }}' })">
                                                                 <i class="fa-solid fa-file-invoice-dollar"></i> كشف
+                                                            </button>
+                                                            <button type="button" class="btn-act" style="background:#fef08a; color:#1e293b; border:1px solid #eab308;" title="كشف حساب مختصر (إخفاء أسماء باقي الأعضاء)"
+                                                                    onclick="openBriefStatementModal({ jamiaId: {{ $jamia->id }}, memberName: @js($sh->share_label), memberPhone: @js($sh->member_phone), parentModalId: '{{ $dModalId }}' })">
+                                                                <i class="fa-solid fa-table-list"></i> مختصر
                                                             </button>
                                                             <button type="button" class="btn-act btn-edit" title="تعديل بيانات العضو / تبديل الدور"
                                                                     onclick="openEditMember(this, '{{ $dModalId }}')"
@@ -3130,7 +3145,7 @@
 
             <div class="modal-body p-3 p-md-4" style="background:#f8fafc;">
                 {{-- Selector & Phone Controls --}}
-                <div class="card border-0 shadow-sm p-3 mb-3" style="border-radius:14px; background:#ffffff;">
+                <div class="card border-0 shadow-sm p-3 mb-3" style="border-radius:14px; background:#ffffff; overflow:visible;">
                     <div class="row g-2 align-items-center">
                         <div class="col-12 col-md-6">
                             <label class="form-label fw-bold text-secondary mb-1" style="font-size:0.84rem;">
@@ -3192,6 +3207,324 @@
                     <div id="memberStatementCard" class="statement-card-container">
                         <!-- Populated dynamically by renderMemberStatement() -->
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- ══════════════════════════════════════════════════════════════
+     Modal: كشف حساب مختصر (جدول الجمعية مع تمييز أدوار المساهم فقط)
+══════════════════════════════════════════════════════════════ --}}
+<style>
+    /* ── Searchable Dropdown (RTL Arabic-Smart) ── */
+    .ss-wrap {
+        position: relative;
+        width: 100%;
+    }
+    .ss-trigger {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        text-align: right;
+        cursor: pointer;
+        background-color: #ffffff;
+        color: #0f172a;
+        font-weight: 600;
+        min-height: 38px;
+        padding-left: 2.35rem;
+        padding-right: 0.75rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.375rem;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .ss-trigger.has-value {
+        padding-left: 3.6rem;
+    }
+    .ss-trigger-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        flex: 1;
+        text-align: right;
+    }
+    .ss-trigger-label.is-placeholder {
+        color: #64748b;
+        font-weight: 500;
+    }
+    .ss-clear-btn {
+        position: absolute;
+        left: 2.05rem;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 22px;
+        height: 22px;
+        border: none;
+        border-radius: 50%;
+        background: #f1f5f9;
+        color: #64748b;
+        font-size: 0.72rem;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        z-index: 2;
+        padding: 0;
+        transition: background 0.15s, color 0.15s;
+    }
+    .ss-clear-btn:hover {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+    .ss-wrap.has-value .ss-clear-btn {
+        display: inline-flex;
+    }
+    .ss-wrap.is-open .ss-trigger {
+        border-color: #0d9488;
+        box-shadow: 0 0 0 0.22rem rgba(13, 148, 136, 0.18);
+    }
+    .ss-menu {
+        position: absolute;
+        top: calc(100% + 5px);
+        left: 0;
+        right: 0;
+        z-index: 1090;
+        background: #ffffff;
+        border: 1.5px solid #0d9488;
+        border-radius: 12px;
+        box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
+        overflow: hidden;
+        display: none;
+    }
+    .ss-wrap.is-open .ss-menu {
+        display: block;
+    }
+    .ss-search-box {
+        padding: 8px 10px;
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .ss-search-icon {
+        color: #0d9488;
+        font-size: 0.88rem;
+        flex-shrink: 0;
+    }
+    .ss-search-input {
+        flex: 1;
+        min-width: 0;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: #0f172a;
+        background: #ffffff;
+        outline: none;
+        transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .ss-search-input:focus {
+        border-color: #0d9488;
+        box-shadow: 0 0 0 0.18rem rgba(13, 148, 136, 0.15);
+    }
+    .ss-count {
+        font-size: 0.74rem;
+        font-weight: 800;
+        color: #0f766e;
+        background: #ccfbf1;
+        padding: 2px 8px;
+        border-radius: 999px;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .ss-list {
+        max-height: 265px;
+        overflow-y: auto;
+        padding: 5px;
+    }
+    .ss-item {
+        padding: 8px 11px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: #1e293b;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        transition: background 0.12s, color 0.12s;
+    }
+    .ss-item:hover,
+    .ss-item.is-active {
+        background: #f0fdfa;
+        color: #0f766e;
+    }
+    .ss-item.is-selected {
+        background: #0d9488;
+        color: #ffffff;
+        font-weight: 700;
+    }
+    .ss-item.is-selected.is-active {
+        background: #0f766e;
+        color: #ffffff;
+    }
+    .ss-empty {
+        padding: 18px 12px;
+        text-align: center;
+        color: #64748b;
+        font-size: 0.86rem;
+        font-weight: 600;
+    }
+
+    .brief-card-container {
+        max-width: 540px;
+        margin: 0 auto;
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 14px;
+        padding: 18px 20px 20px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+        font-family: 'Cairo', 'IBM Plex Sans Arabic', Tahoma, sans-serif;
+    }
+    .brief-card-container, .brief-card-container * {
+        letter-spacing: normal !important;
+        letter-spacing: 0px !important;
+    }
+    .brief-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        border: 1.5px solid #334155;
+        margin-top: 10px;
+    }
+    .brief-tbl th, .brief-tbl td {
+        border: 1px solid #475569;
+        padding: 6px 10px;
+        text-align: center;
+        vertical-align: middle;
+        font-size: 0.94rem;
+        font-weight: 800;
+        color: #0f172a;
+    }
+    .brief-tbl thead th {
+        background: #1e293b;
+        color: #ffffff;
+        font-size: 0.86rem;
+        padding: 7px 10px;
+    }
+    .brief-tbl td.col-turn { width: 54px; background: #d9d9d9; }
+    .brief-tbl td.col-date { width: 132px; background: #d9d9d9; direction: ltr; font-variant-numeric: tabular-nums; }
+    .brief-tbl td.col-name { background: #d9d9d9; color: #1e293b; }
+    .brief-color-swatch {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 2px solid #94a3b8;
+        cursor: pointer;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        padding: 0;
+    }
+    .brief-color-swatch.active {
+        border-color: #0f172a;
+        transform: scale(1.15);
+        box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.18);
+    }
+</style>
+<div class="modal fade sub-action-modal" id="briefStatementModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg" style="border-radius:18px;">
+            <div class="modal-header bg-light d-flex justify-content-between align-items-center flex-wrap gap-2 py-3 px-4">
+                <div class="d-flex align-items-center gap-2">
+                    <div style="background:#eab308; color:#1e293b; width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.2rem;">
+                        <i class="fa-solid fa-table-list"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark mb-0">كشف حساب مختصر</h5>
+                        <small class="text-muted">جدول الجمعية بالكامل مع إظهار اسم المساهم فقط بلون مميز وإخفاء باقي الأسماء</small>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <button type="button" class="btn btn-sm fw-bold text-white shadow-sm" id="btnBriefSendWa" onclick="sendBriefStatementWhatsApp()" style="background:#25d366; border:none; border-radius:10px; padding:7px 14px;" title="إرسال الكشف المختصر كصورة عبر واتساب">
+                        <i class="fa-brands fa-whatsapp me-1"></i> إرسال واتساب (صورة)
+                    </button>
+                    <button type="button" class="btn btn-sm fw-bold text-white shadow-sm" id="btnBriefDownloadPng" onclick="downloadBriefStatementImage()" style="background:#0d9488; border:none; border-radius:10px; padding:7px 14px;" title="تنزيل الكشف المختصر كصورة PNG">
+                        <i class="fa-solid fa-download me-1"></i> تحميل صورة
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary fw-bold" id="btnBriefPrint" onclick="printBriefStatement()" style="border-radius:10px; padding:7px 12px;" title="طباعة أو تصدير PDF">
+                        <i class="fa-solid fa-print me-1"></i> طباعة
+                    </button>
+                    <button type="button" class="btn-close ms-1" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+
+            <div class="modal-body p-3 p-md-4" style="background:#f8fafc;">
+                {{-- Selectors --}}
+                <div class="card border-0 shadow-sm p-3 mb-3" style="border-radius:14px; background:#ffffff; overflow:visible;">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-bold text-secondary mb-1" style="font-size:0.83rem;">
+                                <i class="fa-solid fa-layer-group text-teal me-1"></i> اختر الجمعية:
+                            </label>
+                            <select id="briefJamiaSelect" class="form-select" onchange="onBriefJamiaChanged(this.value)">
+                                <option value="">-- اختر الجمعية --</option>
+                                @foreach($jamias as $jm)
+                                    <option value="{{ $jm->id }}">{{ $jm->name }} ({{ $jm->duration_months }} شهر)</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-bold text-secondary mb-1" style="font-size:0.83rem;">
+                                <i class="fa-solid fa-user-check text-warning me-1"></i> اختر المساهم:
+                            </label>
+                            <select id="briefMemberSelect" class="form-select" onchange="onBriefMemberChanged()">
+                                <option value="">-- اختر المساهم --</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-bold text-secondary mb-1" style="font-size:0.83rem;">
+                                <i class="fa-brands fa-whatsapp text-success me-1"></i> رقم الواتساب (اختياري):
+                            </label>
+                            <input type="text" id="briefPhoneInput" class="form-control" dir="ltr" placeholder="01xxxxxxxxx">
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3 pt-2 border-top">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fw-bold text-secondary" style="font-size:0.82rem;"><i class="fa-solid fa-highlighter text-warning me-1"></i> لون تمييز المساهم:</span>
+                            <button type="button" class="brief-color-swatch active" data-color="#fff000" style="background:#fff000;" title="أصفر" onclick="setBriefHighlightColor('#fff000', this)"></button>
+                            <button type="button" class="brief-color-swatch" data-color="#bbf7d0" style="background:#bbf7d0;" title="أخضر فاتح" onclick="setBriefHighlightColor('#bbf7d0', this)"></button>
+                            <button type="button" class="brief-color-swatch" data-color="#bae6fd" style="background:#bae6fd;" title="سماوي" onclick="setBriefHighlightColor('#bae6fd', this)"></button>
+                            <button type="button" class="brief-color-swatch" data-color="#fed7aa" style="background:#fed7aa;" title="برتقالي فاتح" onclick="setBriefHighlightColor('#fed7aa', this)"></button>
+                            <button type="button" class="brief-color-swatch" data-color="#fecdd3" style="background:#fecdd3;" title="وردي" onclick="setBriefHighlightColor('#fecdd3', this)"></button>
+                        </div>
+                        <small class="text-muted"><i class="fa-solid fa-shield-halved text-teal me-1"></i> باقي الأعضاء يظهرون باسم «اعضاء الجمعية» فقط</small>
+                    </div>
+                </div>
+
+                {{-- Loading --}}
+                <div id="briefLoading" class="text-center py-5" style="display:none;">
+                    <div class="spinner-border text-warning mb-2" role="status"></div>
+                    <div class="fw-bold text-muted">جاري تجهيز الكشف المختصر...</div>
+                </div>
+
+                {{-- Empty --}}
+                <div id="briefEmpty" class="text-center py-5 text-muted">
+                    <i class="fa-solid fa-table-list fa-3x mb-3 opacity-25"></i>
+                    <h6 class="fw-bold">اختر الجمعية واسم المساهم لعرض الكشف المختصر</h6>
+                    <p class="small mb-0">هيظهر جدول أدوار الجمعية بالتواريخ، وأدوار المساهم فقط متلونة باسمه.</p>
+                </div>
+
+                {{-- Error --}}
+                <div id="briefError" class="alert alert-danger fw-bold text-center" style="display:none; border-radius:12px;"></div>
+
+                {{-- Preview Card (Captured by html2canvas) --}}
+                <div id="briefCardWrap" style="display:none;">
+                    <div id="briefStatementCard" class="brief-card-container"></div>
                 </div>
             </div>
         </div>
@@ -4712,6 +5045,323 @@
         return raw;
     }
 
+    // ── قائمة منسدلة قابلة للبحث (ذكية للعربية + رقم الهاتف) ──
+    function normSearchArabic(str) {
+        return String(str || '')
+            .replace(/[\u064B-\u065F\u0670]/g, '')
+            .replace(/[أإآٱ]/g, 'ا')
+            .replace(/ة/g, 'ه')
+            .replace(/[ىئ]/g, 'ي')
+            .replace(/ؤ/g, 'و')
+            .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
+            .replace(/\s+/g, ' ')
+            .trim()
+            .toLowerCase();
+    }
+    window.normalizeArabic = normSearchArabic;
+
+    const SEARCHABLE_SELECT_INSTANCES = {};
+
+    function closeAllSearchableSelects(exceptId) {
+        Object.keys(SEARCHABLE_SELECT_INSTANCES).forEach(id => {
+            if (id !== exceptId && SEARCHABLE_SELECT_INSTANCES[id]) {
+                SEARCHABLE_SELECT_INSTANCES[id].close();
+            }
+        });
+    }
+
+    function syncSearchableSelect(selectId) {
+        if (SEARCHABLE_SELECT_INSTANCES[selectId]) {
+            SEARCHABLE_SELECT_INSTANCES[selectId].sync();
+        }
+    }
+
+    function enhanceSearchableSelect(selectId, opts) {
+        const sel = document.getElementById(selectId);
+        if (!sel) return null;
+        if (SEARCHABLE_SELECT_INSTANCES[selectId]) {
+            SEARCHABLE_SELECT_INSTANCES[selectId].sync();
+            return SEARCHABLE_SELECT_INSTANCES[selectId];
+        }
+
+        opts = opts || {};
+        const searchPlaceholder = opts.searchPlaceholder || 'ابحث بالاسم أو رقم الهاتف...';
+        const emptyText = opts.emptyText || 'لا توجد نتائج مطابقة';
+
+        sel.classList.add('d-none');
+
+        const wrap = document.createElement('div');
+        wrap.className = 'ss-wrap';
+        wrap.dataset.for = selectId;
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'ss-trigger form-select';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+
+        const triggerLabel = document.createElement('span');
+        triggerLabel.className = 'ss-trigger-label';
+        trigger.appendChild(triggerLabel);
+
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'ss-clear-btn';
+        clearBtn.title = 'مسح الاختيار';
+        clearBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+
+        const menu = document.createElement('div');
+        menu.className = 'ss-menu';
+
+        const searchBox = document.createElement('div');
+        searchBox.className = 'ss-search-box';
+        searchBox.innerHTML = `<i class="fa-solid fa-magnifying-glass ss-search-icon"></i>`;
+
+        const searchInput = document.createElement('input');
+        searchInput.type = 'text';
+        searchInput.className = 'ss-search-input';
+        searchInput.placeholder = searchPlaceholder;
+        searchInput.autocomplete = 'off';
+        searchInput.setAttribute('aria-label', searchPlaceholder);
+
+        const countBadge = document.createElement('span');
+        countBadge.className = 'ss-count';
+
+        searchBox.appendChild(searchInput);
+        searchBox.appendChild(countBadge);
+
+        const listEl = document.createElement('div');
+        listEl.className = 'ss-list';
+        listEl.setAttribute('role', 'listbox');
+
+        menu.appendChild(searchBox);
+        menu.appendChild(listEl);
+
+        wrap.appendChild(trigger);
+        wrap.appendChild(clearBtn);
+        wrap.appendChild(menu);
+
+        sel.insertAdjacentElement('afterend', wrap);
+
+        let isOpen = false;
+        let filteredItems = [];
+        let activeIdx = -1;
+
+        function getAllOptions() {
+            const items = [];
+            let placeholderText = '-- اختر --';
+            for (let i = 0; i < sel.options.length; i++) {
+                const o = sel.options[i];
+                const txt = (o.textContent || '').trim();
+                if (o.value === '') {
+                    placeholderText = txt || placeholderText;
+                    continue;
+                }
+                items.push({
+                    value: o.value,
+                    text: txt,
+                    phone: o.dataset ? (o.dataset.phone || '') : '',
+                    norm: normSearchArabic(txt + ' ' + o.value + ' ' + (o.dataset ? (o.dataset.phone || '') : ''))
+                });
+            }
+            return { items, placeholderText };
+        }
+
+        function updateTrigger() {
+            const { placeholderText } = getAllOptions();
+            const currentVal = sel.value;
+            const selectedOpt = sel.options[sel.selectedIndex];
+            if (currentVal && selectedOpt) {
+                triggerLabel.textContent = (selectedOpt.textContent || '').trim();
+                triggerLabel.classList.remove('is-placeholder');
+                wrap.classList.add('has-value');
+                trigger.classList.add('has-value');
+            } else {
+                triggerLabel.textContent = placeholderText;
+                triggerLabel.classList.add('is-placeholder');
+                wrap.classList.remove('has-value');
+                trigger.classList.remove('has-value');
+            }
+        }
+
+        function renderList(query) {
+            const { items } = getAllOptions();
+            const normQ = normSearchArabic(query || '');
+            const tokens = normQ ? normQ.split(' ').filter(Boolean) : [];
+            const currentVal = sel.value;
+
+            filteredItems = tokens.length
+                ? items.filter(it => tokens.every(t => it.norm.includes(t)))
+                : items;
+
+            countBadge.textContent = tokens.length
+                ? `${filteredItems.length} / ${items.length}`
+                : `${items.length}`;
+
+            listEl.innerHTML = '';
+
+            if (filteredItems.length === 0) {
+                activeIdx = -1;
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'ss-empty';
+                emptyDiv.innerHTML = `<i class="fa-solid fa-magnifying-glass me-1 opacity-50"></i> ${escapeHtml(emptyText)}`;
+                listEl.appendChild(emptyDiv);
+                return;
+            }
+
+            if (tokens.length > 0) {
+                activeIdx = 0;
+            } else {
+                const selPos = filteredItems.findIndex(it => it.value === currentVal);
+                activeIdx = selPos >= 0 ? selPos : -1;
+            }
+
+            const frag = document.createDocumentFragment();
+            filteredItems.forEach((it, idx) => {
+                const row = document.createElement('div');
+                row.className = 'ss-item';
+                row.setAttribute('role', 'option');
+                row.dataset.index = String(idx);
+                if (it.value === currentVal) {
+                    row.classList.add('is-selected');
+                    row.setAttribute('aria-selected', 'true');
+                }
+                if (idx === activeIdx) {
+                    row.classList.add('is-active');
+                }
+
+                const span = document.createElement('span');
+                span.textContent = it.text;
+                row.appendChild(span);
+
+                if (it.value === currentVal) {
+                    const chk = document.createElement('i');
+                    chk.className = 'fa-solid fa-check';
+                    chk.style.fontSize = '0.78rem';
+                    row.appendChild(chk);
+                }
+
+                row.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    selectValue(it.value);
+                });
+
+                frag.appendChild(row);
+            });
+            listEl.appendChild(frag);
+        }
+
+        function setActiveIndex(newIdx) {
+            if (!filteredItems.length) return;
+            if (newIdx < 0) newIdx = filteredItems.length - 1;
+            if (newIdx >= filteredItems.length) newIdx = 0;
+            activeIdx = newIdx;
+            const rows = listEl.querySelectorAll('.ss-item');
+            rows.forEach((r, idx) => {
+                r.classList.toggle('is-active', idx === activeIdx);
+            });
+            if (rows[activeIdx]) {
+                rows[activeIdx].scrollIntoView({ block: 'nearest' });
+            }
+        }
+
+        function selectValue(val) {
+            const changed = sel.value !== val;
+            sel.value = val;
+            updateTrigger();
+            close();
+            if (changed || val !== '') {
+                sel.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        }
+
+        function open() {
+            closeAllSearchableSelects(selectId);
+            isOpen = true;
+            wrap.classList.add('is-open');
+            trigger.setAttribute('aria-expanded', 'true');
+            searchInput.value = '';
+            renderList('');
+            setTimeout(() => {
+                searchInput.focus();
+                const selRow = listEl.querySelector('.ss-item.is-selected');
+                if (selRow) selRow.scrollIntoView({ block: 'nearest' });
+            }, 15);
+        }
+
+        function close() {
+            if (!isOpen) return;
+            isOpen = false;
+            wrap.classList.remove('is-open');
+            trigger.setAttribute('aria-expanded', 'false');
+        }
+
+        trigger.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (isOpen) close(); else open();
+        });
+
+        trigger.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                open();
+            }
+        });
+
+        clearBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            sel.value = '';
+            updateTrigger();
+            close();
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+
+        searchInput.addEventListener('input', function() {
+            renderList(this.value);
+        });
+
+        searchInput.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setActiveIndex(activeIdx + 1);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setActiveIndex(activeIdx - 1);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                const pick = filteredItems[activeIdx >= 0 ? activeIdx : 0];
+                if (pick) selectValue(pick.value);
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                close();
+                trigger.focus();
+            }
+        });
+
+        updateTrigger();
+
+        const api = {
+            open,
+            close,
+            sync: function() {
+                updateTrigger();
+                if (isOpen) renderList(searchInput.value);
+            }
+        };
+        SEARCHABLE_SELECT_INSTANCES[selectId] = api;
+        return api;
+    }
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.ss-wrap')) {
+            closeAllSearchableSelects(null);
+        }
+    });
+
     function openMemberStatementModal(opts) {
         opts = opts || {};
         statementParentModalId = opts.parentModalId || null;
@@ -4744,6 +5394,7 @@
                     }
                 }
             }
+            syncSearchableSelect('statementMemberSelect');
 
             loadMemberStatement({
                 share_id: opts.shareId || '',
@@ -4751,6 +5402,7 @@
                 phone: opts.memberPhone || ''
             });
         } else {
+            syncSearchableSelect('statementMemberSelect');
             // فتح عام بدون تحديد عضو
             if (sel && sel.value) {
                 onStatementMemberChanged(sel.value);
@@ -4765,16 +5417,39 @@
         modalInst.show();
     }
 
-    // إعادة فتح المودال الأب لو كان تم فتحه منه
+    // تفعيل قوائم البحث وإعادة فتح المودال الأب عند الإغلاق
     document.addEventListener('DOMContentLoaded', function() {
+        enhanceSearchableSelect('statementMemberSelect', {
+            searchPlaceholder: 'ابحث باسم العضو أو رقم الهاتف...',
+            emptyText: 'لا يوجد عضو بهذا الاسم'
+        });
+        enhanceSearchableSelect('briefJamiaSelect', {
+            searchPlaceholder: 'ابحث باسم الجمعية...',
+            emptyText: 'لا توجد جمعية بهذا الاسم'
+        });
+        enhanceSearchableSelect('briefMemberSelect', {
+            searchPlaceholder: 'ابحث باسم المساهم أو رقم الهاتف...',
+            emptyText: 'لا يوجد مساهم بهذا الاسم'
+        });
+
         const stmtEl = document.getElementById('memberStatementModal');
         if (stmtEl) {
+            stmtEl.addEventListener('hide.bs.modal', function() {
+                closeAllSearchableSelects(null);
+            });
             stmtEl.addEventListener('hidden.bs.modal', function() {
                 if (statementParentModalId) {
                     const pEl = document.getElementById(statementParentModalId);
                     if (pEl) bootstrap.Modal.getOrCreateInstance(pEl).show();
                     statementParentModalId = null;
                 }
+            });
+        }
+
+        const briefEl = document.getElementById('briefStatementModal');
+        if (briefEl) {
+            briefEl.addEventListener('hide.bs.modal', function() {
+                closeAllSearchableSelects(null);
             });
         }
     });
@@ -5385,6 +6060,425 @@
         }).catch(() => {
             alert('تعذر نسخ النص.');
         });
+    }
+
+    // ── كشف حساب مختصر (جدول الجمعية + تمييز أدوار المساهم فقط) ──
+    @php
+        $briefJamiasCatalog = $jamias->map(function ($j) {
+            $seen = [];
+            $members = [];
+            foreach ($j->shares as $s) {
+                $lbl = trim((string) $s->share_label);
+                if ($lbl === '') continue;
+                $k = mb_strtolower($lbl);
+                if (!isset($seen[$k])) {
+                    $seen[$k] = count($members);
+                    $members[] = [
+                        'name'       => $lbl,
+                        'phone'      => trim((string) ($s->member_phone ?? '')),
+                        'is_company' => (bool) $s->is_company,
+                        'count'      => 1,
+                    ];
+                } else {
+                    $idx = $seen[$k];
+                    $members[$idx]['count']++;
+                    if ($members[$idx]['phone'] === '' && !empty($s->member_phone)) {
+                        $members[$idx]['phone'] = trim((string) $s->member_phone);
+                    }
+                }
+            }
+            return [
+                'id'      => $j->id,
+                'name'    => $j->name,
+                'members' => $members,
+            ];
+        })->keyBy('id');
+    @endphp
+    const BRIEF_JAMIAS_CATALOG = @json($briefJamiasCatalog);
+    let currentBriefData = null;
+    let currentBriefHighlight = '#fff000';
+
+    function openBriefStatementModal(opts) {
+        opts = opts || {};
+        const jamiaSel  = document.getElementById('briefJamiaSelect');
+        const memberSel = document.getElementById('briefMemberSelect');
+        const phoneInp  = document.getElementById('briefPhoneInput');
+
+        let targetJamiaId = opts.jamiaId ? String(opts.jamiaId) : (jamiaSel && jamiaSel.value ? jamiaSel.value : '');
+        if (!targetJamiaId && jamiaSel && jamiaSel.options.length > 1) {
+            targetJamiaId = jamiaSel.options[1].value;
+        }
+        if (jamiaSel) jamiaSel.value = targetJamiaId;
+        syncSearchableSelect('briefJamiaSelect');
+        populateBriefMembers(targetJamiaId, opts.memberName || '');
+
+        if (opts.memberPhone && phoneInp) {
+            phoneInp.value = opts.memberPhone;
+        }
+
+        if (targetJamiaId && memberSel && memberSel.value) {
+            loadBriefStatement();
+        } else {
+            currentBriefData = null;
+            document.getElementById('briefLoading').style.display = 'none';
+            document.getElementById('briefError').style.display = 'none';
+            document.getElementById('briefCardWrap').style.display = 'none';
+            document.getElementById('briefEmpty').style.display = 'block';
+        }
+
+        openSubModal('briefStatementModal', opts.parentModalId || null);
+    }
+
+    function populateBriefMembers(jamiaId, preselectName) {
+        const memberSel = document.getElementById('briefMemberSelect');
+        const phoneInp  = document.getElementById('briefPhoneInput');
+        if (!memberSel) return;
+
+        memberSel.innerHTML = '<option value="">-- اختر المساهم --</option>';
+        const entry = BRIEF_JAMIAS_CATALOG[String(jamiaId)];
+        if (!entry || !Array.isArray(entry.members)) {
+            syncSearchableSelect('briefMemberSelect');
+            return;
+        }
+
+        const normPre = preselectName && window.normalizeArabic ? window.normalizeArabic(preselectName) : (preselectName || '').trim().toLowerCase();
+        let selectedPhone = '';
+
+        entry.members.forEach(m => {
+            const opt = document.createElement('option');
+            opt.value = m.name;
+            opt.dataset.phone = m.phone || '';
+            opt.textContent = `${m.name}${m.is_company ? ' (الشركة)' : ''} — ${m.count} ${m.count === 1 ? 'دور' : 'أدوار'}`;
+            const mNorm = window.normalizeArabic ? window.normalizeArabic(m.name) : m.name.trim().toLowerCase();
+            if (normPre && mNorm === normPre) {
+                opt.selected = true;
+                selectedPhone = m.phone || '';
+            }
+            memberSel.appendChild(opt);
+        });
+
+        syncSearchableSelect('briefMemberSelect');
+
+        if (phoneInp && selectedPhone) {
+            phoneInp.value = selectedPhone;
+        }
+    }
+
+    function onBriefJamiaChanged(jamiaId) {
+        populateBriefMembers(jamiaId, '');
+        currentBriefData = null;
+        document.getElementById('briefCardWrap').style.display = 'none';
+        document.getElementById('briefError').style.display = 'none';
+        document.getElementById('briefEmpty').style.display = 'block';
+    }
+
+    function onBriefMemberChanged() {
+        const memberSel = document.getElementById('briefMemberSelect');
+        const phoneInp  = document.getElementById('briefPhoneInput');
+        if (!memberSel || !memberSel.value) {
+            currentBriefData = null;
+            document.getElementById('briefCardWrap').style.display = 'none';
+            document.getElementById('briefEmpty').style.display = 'block';
+            return;
+        }
+        const opt = memberSel.options[memberSel.selectedIndex];
+        if (phoneInp && opt && opt.dataset.phone !== undefined) {
+            phoneInp.value = opt.dataset.phone || '';
+        }
+        loadBriefStatement();
+    }
+
+    function setBriefHighlightColor(hex, btn) {
+        currentBriefHighlight = hex || '#fff000';
+        document.querySelectorAll('.brief-color-swatch').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        if (currentBriefData) {
+            currentBriefData.highlight = currentBriefHighlight;
+            renderBriefStatement(currentBriefData);
+        }
+    }
+
+    function loadBriefStatement() {
+        const jamiaId    = document.getElementById('briefJamiaSelect')?.value || '';
+        const memberName = document.getElementById('briefMemberSelect')?.value || '';
+        if (!jamiaId || !memberName) return;
+
+        document.getElementById('briefEmpty').style.display = 'none';
+        document.getElementById('briefError').style.display = 'none';
+        document.getElementById('briefCardWrap').style.display = 'none';
+        document.getElementById('briefLoading').style.display = 'block';
+
+        const q = new URLSearchParams({
+            jamia_id: jamiaId,
+            member_name: memberName,
+            highlight: currentBriefHighlight,
+            format: 'json'
+        });
+
+        fetch(`{{ route('cashflows.brief_statement') }}?${q.toString()}`, {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('briefLoading').style.display = 'none';
+            if (!data.success || !data.brief) {
+                const err = document.getElementById('briefError');
+                err.innerText = data.error || 'تعذر تحميل الكشف المختصر.';
+                err.style.display = 'block';
+                return;
+            }
+            currentBriefData = data.brief;
+            currentBriefData.highlight = currentBriefHighlight;
+            const phoneInp = document.getElementById('briefPhoneInput');
+            if (phoneInp && !phoneInp.value && data.brief.member_phone) {
+                phoneInp.value = data.brief.member_phone;
+            }
+            renderBriefStatement(currentBriefData);
+        })
+        .catch(() => {
+            document.getElementById('briefLoading').style.display = 'none';
+            const err = document.getElementById('briefError');
+            err.innerText = 'حدث خطأ في الاتصال بالسيرفر.';
+            err.style.display = 'block';
+        });
+    }
+
+    function renderBriefStatement(b) {
+        const card = document.getElementById('briefStatementCard');
+        if (!card || !b) return;
+        const hl = b.highlight || '#fff000';
+
+        const rowsHtml = (b.rows || []).map(r => {
+            const nameStyle = r.is_member
+                ? `background:${hl} !important; color:#000000 !important; font-weight:900;`
+                : `background:#d9d9d9; color:#1e293b;`;
+            return `
+                <tr>
+                    <td class="col-turn">${r.turn}</td>
+                    <td class="col-date">${escapeHtml(r.date_label)}</td>
+                    <td class="col-name" style="${nameStyle}">${escapeHtml(r.label)}</td>
+                </tr>
+            `;
+        }).join('');
+
+        card.innerHTML = `
+            <div style="text-align:center; border-bottom:2px solid #0f766e; padding-bottom:10px; margin-bottom:10px;">
+                <div style="font-size:0.86rem; font-weight:800; color:#0f766e;">${escapeHtml(COMPANY_NAME)} — كشف حساب مختصر</div>
+                <div style="font-size:1.15rem; font-weight:900; color:#0f172a; margin:2px 0 6px;">${escapeHtml(b.jamia_name)}</div>
+                <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px 12px; font-size:0.8rem; font-weight:700; color:#334155;">
+                    <span>المساهم: <span style="display:inline-block; background:${hl}; color:#000; border:1px solid #334155; border-radius:7px; padding:1px 9px; font-weight:900;">${escapeHtml(b.member_name)}</span></span>
+                    <span>الأدوار: <b>${b.member_turns_count}</b></span>
+                    <span>القسط: <b>${Number(b.monthly_installment).toLocaleString('en-US')} ج</b></span>
+                    <span>القبض: <b>${Number(b.total_amount).toLocaleString('en-US')} ج</b></span>
+                </div>
+            </div>
+            <table class="brief-tbl">
+                <thead>
+                    <tr>
+                        <th style="width:54px;">م</th>
+                        <th style="width:132px;">التاريخ</th>
+                        <th>الاسم</th>
+                    </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+            </table>
+            <div style="margin-top:10px; display:flex; justify-content:space-between; font-size:0.74rem; color:#64748b; font-weight:700;">
+                <span>المدة: ${b.duration_months} شهر</span>
+                <span>تاريخ الإصدار: ${new Date().toISOString().slice(0, 10).replace(/-/g, '/')}</span>
+            </div>
+        `;
+
+        document.getElementById('briefCardWrap').style.display = 'block';
+    }
+
+    async function captureBriefCanvas() {
+        const card = document.getElementById('briefStatementCard');
+        if (!card) throw new Error('عنصر الكشف المختصر غير موجود');
+        if (document.fonts && document.fonts.ready) {
+            try { await document.fonts.ready; } catch (e) {}
+        }
+        try {
+            return await new Promise((resolve, reject) => {
+                const iframe = document.createElement('iframe');
+                iframe.setAttribute('aria-hidden', 'true');
+                iframe.style.cssText = 'position:fixed;left:-99999px;top:0;width:600px;height:10px;border:0;visibility:hidden;z-index:-999;';
+                document.body.appendChild(iframe);
+
+                let cleaned = false;
+                const cleanup = () => {
+                    if (!cleaned) {
+                        cleaned = true;
+                        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+                    }
+                };
+
+                try {
+                    const idoc = iframe.contentDocument || iframe.contentWindow.document;
+                    idoc.open();
+                    idoc.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
+                        <link href="{{ asset('vendor/fonts/fonts.css') }}" rel="stylesheet">
+                        <style>
+                            * { box-sizing: border-box; letter-spacing: normal !important; letter-spacing: 0px !important; }
+                            body { margin: 0; padding: 14px; background: #ffffff; font-family: 'Cairo', 'IBM Plex Sans Arabic', Tahoma, sans-serif !important; direction: rtl; }
+                            .brief-card-container { width: 540px !important; max-width: 540px !important; margin: 0 auto !important; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 14px; padding: 18px 20px 20px; }
+                            .brief-tbl { width: 100%; border-collapse: collapse; border: 1.5px solid #334155; margin-top: 10px; }
+                            .brief-tbl th, .brief-tbl td { border: 1px solid #475569; padding: 6px 10px; text-align: center; vertical-align: middle; font-size: 15px; font-weight: 800; color: #0f172a; }
+                            .brief-tbl thead th { background: #1e293b; color: #ffffff; font-size: 14px; padding: 7px 10px; }
+                            .brief-tbl td.col-turn { width: 54px; background: #d9d9d9; }
+                            .brief-tbl td.col-date { width: 132px; background: #d9d9d9; direction: ltr; }
+                            .brief-tbl td.col-name { background: #d9d9d9; color: #1e293b; }
+                        </style>
+                    </head><body></body></html>`);
+                    idoc.close();
+
+                    const target = idoc.importNode(card, true);
+                    idoc.body.appendChild(target);
+
+                    const done = () => {
+                        html2canvas(target, {
+                            scale: 2,
+                            backgroundColor: '#ffffff',
+                            useCORS: true,
+                            logging: false,
+                            imageTimeout: 0
+                        }).then(canvas => {
+                            if (!canvas || canvas.width < 50 || canvas.height < 50) {
+                                cleanup();
+                                reject(new Error('empty canvas'));
+                                return;
+                            }
+                            cleanup();
+                            resolve(canvas);
+                        }).catch(err => {
+                            cleanup();
+                            reject(err);
+                        });
+                    };
+
+                    let settled = false;
+                    const go = () => { if (settled) return; settled = true; setTimeout(done, 60); };
+                    const fr = (idoc.fonts && idoc.fonts.ready) ? idoc.fonts.ready : Promise.resolve();
+                    fr.then(go);
+                    setTimeout(go, 800);
+                } catch (e) {
+                    cleanup();
+                    reject(e);
+                }
+            });
+        } catch (isoErr) {
+            console.warn('Brief isolated capture fallback:', isoErr);
+            return await html2canvas(card, {
+                scale: 2,
+                useCORS: true,
+                allowTaint: true,
+                backgroundColor: '#ffffff',
+                logging: false,
+                scrollX: 0,
+                scrollY: 0,
+                onclone: (clonedDoc) => {
+                    const s = clonedDoc.createElement('style');
+                    s.textContent = `*, *::before, *::after { letter-spacing: normal !important; letter-spacing: 0px !important; font-family: 'Cairo', 'IBM Plex Sans Arabic', Tahoma, sans-serif !important; }`;
+                    (clonedDoc.head || clonedDoc.documentElement).appendChild(s);
+                }
+            });
+        }
+    }
+
+    async function downloadBriefStatementImage() {
+        if (!currentBriefData) {
+            Swal.fire({ icon: 'warning', title: 'تنبيه', text: 'اختر الجمعية واسم المساهم أولاً.' });
+            return;
+        }
+        const btn = document.getElementById('btnBriefDownloadPng');
+        const oldHtml = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa fa-spinner fa-spin me-1"></i> جاري التوليد...'; }
+        try {
+            const canvas = await captureBriefCanvas();
+            const safeName = (currentBriefData.member_name || 'مساهم').replace(/[^a-zA-Z0-9\u0600-\u06FF_-]/g, '_');
+            const link = document.createElement('a');
+            link.download = `كشف_مختصر_${safeName}_${new Date().toISOString().slice(0, 10)}.png`;
+            link.href = canvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        } catch (err) {
+            console.error(err);
+            alert('تعذر تحميل الصورة: ' + err.message);
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = oldHtml; }
+        }
+    }
+
+    async function sendBriefStatementWhatsApp() {
+        if (!currentBriefData) {
+            Swal.fire({ icon: 'warning', title: 'تنبيه', text: 'اختر الجمعية واسم المساهم أولاً.' });
+            return;
+        }
+        const phoneInp = document.getElementById('briefPhoneInput');
+        const cleanPhone = waNormalizePhone(phoneInp ? phoneInp.value.trim() : (currentBriefData.member_phone || ''));
+        if (!cleanPhone) {
+            Swal.fire({ icon: 'warning', title: 'رقم الهاتف مطلوب', text: 'يرجى كتابة رقم واتساب المساهم أولاً.' });
+            if (phoneInp) phoneInp.focus();
+            return;
+        }
+        const btn = document.getElementById('btnBriefSendWa');
+        const oldHtml = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa fa-spinner fa-spin me-1"></i> تجهيز الصورة...'; }
+        try {
+            const canvas = await captureBriefCanvas();
+            const b = currentBriefData;
+            const greeting = `السلام عليكم أ/ ${b.member_name} المحترم،\nتفضل الكشف المختصر لمواعيد أدوارك في *${b.jamia_name}* (${COMPANY_NAME}).`;
+            const waWebUrl = 'https://web.whatsapp.com/send?phone=' + cleanPhone + '&text=' + encodeURIComponent(greeting);
+
+            canvas.toBlob(async (blob) => {
+                if (!blob) return;
+                const file = new File([blob], `كشف_مختصر_${b.member_name}.png`, { type: 'image/png' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try {
+                        await navigator.share({ files: [file], title: `كشف حساب مختصر - ${b.member_name}`, text: greeting });
+                        return;
+                    } catch (e) {}
+                }
+                try {
+                    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                    window.open(waWebUrl, '_blank');
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'الصورة جاهزة في الحافظة 📋',
+                        html: `تم نسخ صورة الكشف المختصر وفُتحت محادثة الواتساب مع <b>${escapeHtml(b.member_name)}</b>.<br><br><b>اضغط (Ctrl + V) داخل المحادثة ثم إرسال.</b>`,
+                        confirmButtonColor: '#25d366',
+                        timer: 9000,
+                        timerProgressBar: true
+                    });
+                } catch (e) {
+                    window.open(waWebUrl, '_blank');
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `كشف_مختصر_${b.member_name}.png`;
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 1500);
+                }
+            }, 'image/png');
+        } catch (err) {
+            console.error(err);
+            alert('تعذر تجهيز الصورة: ' + err.message);
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = oldHtml; }
+        }
+    }
+
+    function printBriefStatement() {
+        if (!currentBriefData) {
+            Swal.fire({ icon: 'warning', title: 'تنبيه', text: 'اختر الجمعية واسم المساهم أولاً.' });
+            return;
+        }
+        const q = new URLSearchParams({
+            jamia_id: currentBriefData.jamia_id,
+            member_name: currentBriefData.member_name,
+            highlight: currentBriefHighlight
+        });
+        window.open(`{{ route('cashflows.brief_statement') }}?${q.toString()}`, '_blank');
     }
 
     // ── Charts ──

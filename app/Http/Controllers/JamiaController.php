@@ -2539,6 +2539,133 @@ class JamiaController extends SystemController
     }
 
     /**
+     * كشف حساب مختصر لجمعية محددة لمساهم محدد:
+     * يعرض جدول أدوار الجمعية بالكامل بتواريخها مع إخفاء أسماء باقي الأعضاء بعبارة "اعضاء الجمعية"
+     * وتمييز أدوار المساهم المختار فقط باسمه ولون مميز.
+     */
+    public function briefStatement(Request $request)
+    {
+        $jamiaId    = (int) $request->input('jamia_id', 0);
+        $shareId    = (int) $request->input('share_id', 0);
+        $memberName = trim((string) $request->input('member_name', $request->input('name', '')));
+        $allowedColors = ['#fff000', '#bbf7d0', '#bae6fd', '#fed7aa', '#fecdd3'];
+        $highlight = (string) $request->input('highlight', '#fff000');
+        if (!in_array(strtolower($highlight), $allowedColors, true)) {
+            $highlight = '#fff000';
+        }
+
+        if ($shareId > 0) {
+            $baseShare = JamiaShare::find($shareId);
+            if ($baseShare) {
+                if ($jamiaId <= 0) {
+                    $jamiaId = (int) $baseShare->jamia_id;
+                }
+                if ($memberName === '') {
+                    $memberName = trim((string) $baseShare->share_label);
+                }
+            }
+        }
+
+        if ($jamiaId <= 0 || $memberName === '') {
+            if ($request->wantsJson() || $request->input('format') === 'json') {
+                return response()->json(['error' => 'يرجى اختيار الجمعية واسم المساهم.'], 422);
+            }
+            return back()->with('error', 'يرجى اختيار الجمعية واسم المساهم.');
+        }
+
+        $jamia = Jamia::with([
+            'shares' => fn ($q) => $q->orderBy('share_number')->orderBy('split_part'),
+        ])->find($jamiaId);
+
+        if (!$jamia) {
+            if ($request->wantsJson() || $request->input('format') === 'json') {
+                return response()->json(['error' => 'الجمعية غير موجودة.'], 404);
+            }
+            return back()->with('error', 'الجمعية غير موجودة.');
+        }
+
+        $normTarget      = $this->normalizeArabicTerm($memberName);
+        $sharesByTurn    = $jamia->shares->groupBy('share_number');
+        $startDate       = Carbon::parse($jamia->start_date)->startOfMonth();
+        $duration        = max((int) $jamia->duration_months, (int) ($jamia->shares->max('share_number') ?? 0));
+        $displayName     = $memberName;
+        $memberPhone     = '';
+        $memberTurnsCnt  = 0;
+        $memberTotalFrac = 0.0;
+        $rows            = [];
+
+        for ($turn = 1; $turn <= $duration; $turn++) {
+            $turnShares = $sharesByTurn->get($turn, collect());
+            $firstShare = $turnShares->first();
+            $turnDate   = ($firstShare && $firstShare->payout_month)
+                ? Carbon::parse($firstShare->payout_month)
+                : $startDate->copy()->addMonths($turn - 1);
+
+            $matched = $turnShares->filter(function ($sh) use ($normTarget) {
+                return $this->normalizeArabicTerm((string) $sh->share_label) === $normTarget;
+            });
+
+            if ($matched->isNotEmpty()) {
+                $memberTurnsCnt++;
+                $matchedFirst = $matched->first();
+                if ($matchedFirst && trim((string) $matchedFirst->share_label) !== '') {
+                    $displayName = trim((string) $matchedFirst->share_label);
+                }
+                if ($memberPhone === '') {
+                    $foundPhone = $matched->pluck('member_phone')->filter()->first();
+                    if ($foundPhone) {
+                        $memberPhone = trim((string) $foundPhone);
+                    }
+                }
+                $fracSum = round((float) $matched->sum(fn ($s) => (float) ($s->share_fraction ?? 1.0)), 6);
+                $memberTotalFrac += $fracSum;
+                $label = JamiaShare::isPartial($fracSum)
+                    ? ($displayName . ' (' . JamiaShare::formatPercent($fracSum) . ')')
+                    : $displayName;
+
+                $rows[] = [
+                    'turn'       => $turn,
+                    'date_label' => $turnDate->format('j-n-Y'),
+                    'label'      => $label,
+                    'is_member'  => true,
+                ];
+            } else {
+                $rows[] = [
+                    'turn'       => $turn,
+                    'date_label' => $turnDate->format('j-n-Y'),
+                    'label'      => 'اعضاء الجمعية',
+                    'is_member'  => false,
+                ];
+            }
+        }
+
+        $brief = [
+            'jamia_id'            => $jamia->id,
+            'jamia_name'          => $jamia->name,
+            'total_amount'        => (float) $jamia->total_amount,
+            'monthly_installment' => (float) $jamia->monthly_installment,
+            'duration_months'     => $duration,
+            'member_name'         => $displayName,
+            'member_phone'        => $memberPhone,
+            'member_turns_count'  => $memberTurnsCnt,
+            'member_total_shares' => round($memberTotalFrac, 4),
+            'highlight'           => $highlight,
+            'rows'                => $rows,
+        ];
+        $companyName = self::COMPANY_NAME;
+
+        if ($request->wantsJson() || $request->input('format') === 'json') {
+            return response()->json([
+                'success'     => true,
+                'brief'       => $brief,
+                'companyName' => $companyName,
+            ]);
+        }
+
+        return view('cashflows_brief_print', compact('brief', 'companyName'));
+    }
+
+    /**
      * حذف جمعية بالكامل
      */
     public function destroy($id)
