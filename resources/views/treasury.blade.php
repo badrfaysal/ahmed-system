@@ -110,6 +110,7 @@
         $jamiaState       = $jamiaNet < -0.009 ? 'owe' : ($jamiaNet > 0.009 ? 'credit' : 'even');
         $jamiaCollectedIn = (float) ($jamia_position['collected_from_members'] ?? 0);
         $jamiaPayoutsOut  = (float) ($jamia_position['payouts_to_members'] ?? 0);
+        $isAdmin = (session('auth_user')?->role ?? null) === 'admin';
         $hideFinancials = (int) (session('auth_user')?->hide_financials ?? 0) === 1;
         $canViewFinancials = !$hideFinancials;
         $canOpenInstallments = function_exists('canAccessScreen') ? canAccessScreen('installments') : true;
@@ -712,6 +713,7 @@
         </div>
     </div>
 </div>
+@if($isAdmin)
 {{-- ════════════ شارت نمو رأس المال ════════════ --}}
 <div class="animate__animated animate__fadeInUp mb-4" style="animation-delay:.35s;">
     <div style="background:#fff; border-radius:14px; border:1px solid #e2e8f0; box-shadow:0 2px 8px rgba(0,0,0,0.04); overflow:hidden;">
@@ -750,6 +752,7 @@
 </div>
 
 <script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
+@endif
 <script src="{{ asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -764,7 +767,7 @@
             }
         });
 
-        @if(isset($capitalChartData) && $capitalChartData->count() > 1)
+        @if($isAdmin && isset($capitalChartData) && $capitalChartData->count() > 1)
         (function () {
             const snapData = @json($capitalChartData);
             const ctx = document.getElementById('treasuryCapChart').getContext('2d');

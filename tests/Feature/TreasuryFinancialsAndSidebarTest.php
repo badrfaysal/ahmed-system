@@ -378,4 +378,66 @@ class TreasuryFinancialsAndSidebarTest extends TestCase
         $res->assertDontSee('صلاحية الأدمن فقط');
         $res->assertDontSee('href="' . url('/installments') . '"', false);
     }
+
+    public function test_capital_growth_snapshots_chart_is_visible_only_to_admin(): void
+    {
+        DB::table('capital_snapshots')->insert([
+            [
+                'total_capital' => 1111111,
+                'notes'         => 'لقطة سرية أولى',
+                'created_at'    => now()->subDays(5),
+                'updated_at'    => now()->subDays(5),
+            ],
+            [
+                'total_capital' => 2222222,
+                'notes'         => 'لقطة سرية ثانية',
+                'created_at'    => now()->subDays(2),
+                'updated_at'    => now()->subDays(2),
+            ],
+        ]);
+
+        $managerId = DB::table('users')->insertGetId([
+            'name'            => 'مدير تشغيل',
+            'email'           => 'manager@example.com',
+            'password'        => Hash::make('secret123'),
+            'role'            => 'manager',
+            'is_active'       => 1,
+            'hide_financials' => 0,
+        ]);
+        $managerUser = DB::table('users')->where('id', $managerId)->first();
+
+        // Admin sees the chart, canvas, and snapshot data
+        $adminRes = $this->withSession(['auth_user' => $this->adminUser])
+            ->get(route('treasury.index'));
+        $adminRes->assertStatus(200);
+        $adminRes->assertSee('نمو رأس المال (لقطات)');
+        $adminRes->assertSee('treasuryCapChart', false);
+        $adminRes->assertSee('2222222', false);
+
+        // Manager does NOT see the chart or snapshot data
+        $managerRes = $this->withSession(['auth_user' => $managerUser])
+            ->get(route('treasury.index'));
+        $managerRes->assertStatus(200);
+        $managerRes->assertDontSee('نمو رأس المال (لقطات)');
+        $managerRes->assertDontSee('treasuryCapChart', false);
+        $managerRes->assertDontSee('2222222', false);
+        $managerRes->assertDontSee('لقطة سرية ثانية');
+
+        // Employee with visible financials does NOT see the chart or snapshot data
+        $empRes = $this->withSession(['auth_user' => $this->employeeVisibleFin])
+            ->get(route('treasury.index'));
+        $empRes->assertStatus(200);
+        $empRes->assertDontSee('نمو رأس المال (لقطات)');
+        $empRes->assertDontSee('treasuryCapChart', false);
+        $empRes->assertDontSee('2222222', false);
+        $empRes->assertDontSee('لقطة سرية ثانية');
+
+        // Employee with hidden financials does NOT see the chart or snapshot data
+        $empHiddenRes = $this->withSession(['auth_user' => $this->employeeHiddenFin])
+            ->get(route('treasury.index'));
+        $empHiddenRes->assertStatus(200);
+        $empHiddenRes->assertDontSee('نمو رأس المال (لقطات)');
+        $empHiddenRes->assertDontSee('treasuryCapChart', false);
+        $empHiddenRes->assertDontSee('2222222', false);
+    }
 }

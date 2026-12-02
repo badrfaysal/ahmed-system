@@ -392,34 +392,39 @@ public function closeShift(Request $request)
             ['label' => 'خسائر وعجز جرد المخزن', 'value' => $losses_inventory_shortage, 'note' => 'بضاعة تالفة أو ناقصة',          'cash' => false], // 💡 البند الجديد
         ];
 
-        // ── شارت نمو رأس المال (لقطات) ──
+        // ── شارت نمو رأس المال (لقطات) — يظهر للأدمن فقط ──
+        $isAdmin            = (session('auth_user')?->role ?? null) === 'admin';
         $capitalChartPeriod = $request->input('cap_period', '6months');
         $capitalChartFrom   = $request->input('cap_from', '');
         $capitalChartTo     = $request->input('cap_to', '');
 
-        $capEnd   = \Carbon\Carbon::now()->endOfDay();
-        $capStart = match($capitalChartPeriod) {
-            '1month'  => \Carbon\Carbon::now()->subMonth()->startOfDay(),
-            '3months' => \Carbon\Carbon::now()->subMonths(3)->startOfDay(),
-            '6months' => \Carbon\Carbon::now()->subMonths(6)->startOfDay(),
-            'year'    => \Carbon\Carbon::now()->subYear()->startOfDay(),
-            'custom'  => $capitalChartFrom ? \Carbon\Carbon::parse($capitalChartFrom)->startOfDay() : \Carbon\Carbon::now()->subMonths(6)->startOfDay(),
-            default   => \Carbon\Carbon::now()->subMonths(6)->startOfDay(),
-        };
-        if ($capitalChartPeriod === 'custom' && $capitalChartTo) {
-            $capEnd = \Carbon\Carbon::parse($capitalChartTo)->endOfDay();
-        }
+        if ($isAdmin) {
+            $capEnd   = \Carbon\Carbon::now()->endOfDay();
+            $capStart = match($capitalChartPeriod) {
+                '1month'  => \Carbon\Carbon::now()->subMonth()->startOfDay(),
+                '3months' => \Carbon\Carbon::now()->subMonths(3)->startOfDay(),
+                '6months' => \Carbon\Carbon::now()->subMonths(6)->startOfDay(),
+                'year'    => \Carbon\Carbon::now()->subYear()->startOfDay(),
+                'custom'  => $capitalChartFrom ? \Carbon\Carbon::parse($capitalChartFrom)->startOfDay() : \Carbon\Carbon::now()->subMonths(6)->startOfDay(),
+                default   => \Carbon\Carbon::now()->subMonths(6)->startOfDay(),
+            };
+            if ($capitalChartPeriod === 'custom' && $capitalChartTo) {
+                $capEnd = \Carbon\Carbon::parse($capitalChartTo)->endOfDay();
+            }
 
-        $capitalChartData = DB::table('capital_snapshots')
-            ->whereBetween('created_at', [$capStart, $capEnd])
-            ->orderBy('created_at')
-            ->get()
-            ->map(fn($s) => [
-                'label' => \Carbon\Carbon::parse($s->created_at)->format('d/m H:i'),
-                'value' => (float) $s->total_capital,
-                'notes' => $s->notes ?? '',
-            ])
-            ->values();
+            $capitalChartData = DB::table('capital_snapshots')
+                ->whereBetween('created_at', [$capStart, $capEnd])
+                ->orderBy('created_at')
+                ->get()
+                ->map(fn($s) => [
+                    'label' => \Carbon\Carbon::parse($s->created_at)->format('d/m H:i'),
+                    'value' => (float) $s->total_capital,
+                    'notes' => $s->notes ?? '',
+                ])
+                ->values();
+        } else {
+            $capitalChartData = collect();
+        }
 
         $total_assets_value = (float) DB::table('assets')
             ->where('status', 'active')
