@@ -687,7 +687,7 @@
                                 </thead>
                                 <tbody>
                                     @foreach($allMovements->take(25) as $pm)
-                                        @php $isDebitMove = in_array($pm->type, ['capital_withdrawal', 'profit_withdrawal'], true); @endphp
+                                        @php $isDebitMove = in_array($pm->type, ['capital_withdrawal', 'profit_withdrawal', 'capital_transfer_out'], true); @endphp
                                         <tr>
                                             <td class="text-center">{{ $loop->iteration }}</td>
                                             <td class="text-center">{{ date('Y-m-d H:i', strtotime($pm->created_at)) }}</td>
@@ -698,6 +698,8 @@
                                                 @elseif($pm->type === 'profit_withdrawal') صرف أرباح دورية
                                                 @elseif($pm->type === 'profit_reinvest') تدوير أرباح بالرصيد
                                                 @elseif($pm->type === 'annual_rollover') إقفال سنوي وترحيل رصيد
+                                                @elseif($pm->type === 'capital_transfer_in') استلام حصة محوّلة
+                                                @elseif($pm->type === 'capital_transfer_out') فصل / تحويل حصة
                                                 @else {{ $pm->type }}
                                                 @endif
                                             </td>
@@ -749,7 +751,7 @@
                             </thead>
                             <tbody>
                                 @forelse($movements as $m)
-                                    @php $isDebit = in_array($m->type, ['capital_withdrawal', 'profit_withdrawal'], true); @endphp
+                                    @php $isDebit = in_array($m->type, ['capital_withdrawal', 'profit_withdrawal', 'capital_transfer_out'], true); @endphp
                                     <tr>
                                         <td class="text-center text-muted">{{ $loop->iteration }}</td>
                                         <td class="text-center text-muted small" dir="ltr">{{ date('Y-m-d H:i', strtotime($m->created_at)) }}</td>
@@ -766,6 +768,10 @@
                                                 <span class="prt-chip is-accent">تدوير أرباح بالرصيد</span>
                                             @elseif($m->type === 'annual_rollover')
                                                 <span class="prt-chip is-warning">إقفال سنوي وترحيل رصيد</span>
+                                            @elseif($m->type === 'capital_transfer_in')
+                                                <span class="prt-chip is-success">استلام حصة محوّلة</span>
+                                            @elseif($m->type === 'capital_transfer_out')
+                                                <span class="prt-chip is-neutral">فصل / تحويل حصة</span>
                                             @else
                                                 <span class="prt-chip is-neutral">{{ $m->type }}</span>
                                             @endif

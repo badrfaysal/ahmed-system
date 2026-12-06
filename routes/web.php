@@ -289,6 +289,7 @@ Route::middleware(['auth.custom', 'ahmed.only'])->group(function () {
     Route::post('/partners/{id}/update',             [PartnerController::class, 'updatePartner'])->name('partners.update');
     Route::post('/partners/{id}/add-capital',        [PartnerController::class, 'addCapital'])->name('partners.addCapital');
     Route::post('/partners/{id}/withdraw-capital',   [PartnerController::class, 'withdrawCapital'])->name('partners.withdrawCapital');
+    Route::post('/partners/{id}/split-capital',      [PartnerController::class, 'splitCapital'])->name('partners.splitCapital');
     Route::post('/partners/{id}/exit',               [PartnerController::class, 'exitPartner'])->name('partners.exit');
     Route::get('/partners/ahmed',                    [PartnerController::class, 'ahmedProfile'])->name('partners.ahmed');
     Route::get('/partners/closing',                  [PartnerController::class, 'closingView'])->name('partners.closing');

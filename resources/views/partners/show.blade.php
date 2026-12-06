@@ -641,6 +641,12 @@
                         <i class="fa fa-minus fa-xs"></i>
                         <span>سحب من رأس المال</span>
                     </button>
+                    @if((float) $partner->capital > 0)
+                        <button type="button" class="prt-pill-btn is-sm" style="background: linear-gradient(135deg, #9333ea 0%, #4f46e5 100%); color: #ffffff; box-shadow: 0 4px 12px rgba(147, 51, 234, 0.28);" onclick="openSplitPartnerModal()">
+                            <i class="fa fa-code-branch fa-xs"></i>
+                            <span>تقسيم / تحويل الحصة</span>
+                        </button>
+                    @endif
                 @endif
                 <button type="button" class="prt-pill-btn is-navy is-sm" onclick="openEditPartnerModal()">
                     <i class="fa fa-pen fa-xs"></i>
@@ -809,6 +815,18 @@
                     <span class="rec-chip">
                         <i class="fa fa-minus-circle fa-xs" style="color: var(--c-danger);"></i>
                         مسحوبات من الأصل: <strong style="color: var(--c-danger);">-{{ number_format($directCapitalWithdrawals, 2) }} ج</strong>
+                    </span>
+                @endif
+                @if(($directCapitalTransfersIn ?? 0) > 0)
+                    <span class="rec-chip">
+                        <i class="fa fa-code-branch fa-xs" style="color: #7e22ce;"></i>
+                        حصة مستلمة بالتحويل: <strong style="color: var(--c-success);">+{{ number_format($directCapitalTransfersIn, 2) }} ج</strong>
+                    </span>
+                @endif
+                @if(($directCapitalTransfersOut ?? 0) > 0)
+                    <span class="rec-chip">
+                        <i class="fa fa-code-branch fa-xs" style="color: #7e22ce;"></i>
+                        حصة محوّلة / مفصولة: <strong style="color: #7e22ce;">-{{ number_format($directCapitalTransfersOut, 2) }} ج</strong>
                     </span>
                 @endif
                 <span class="rec-chip">
@@ -1053,14 +1071,24 @@
                                                     <span class="prt-chip is-accent">تدوير أرباح بالرصيد</span>
                                                 @elseif($m->type === 'annual_rollover')
                                                     <span class="prt-chip is-warning">إقفال سنوي (حفظ رصيد نهاية العام)</span>
+                                                @elseif($m->type === 'capital_transfer_in')
+                                                    <span class="prt-chip is-success"><i class="fa fa-code-branch fa-xs"></i> استلام حصة محوّلة (وارد)</span>
+                                                @elseif($m->type === 'capital_transfer_out')
+                                                    <span class="prt-chip is-neutral"><i class="fa fa-code-branch fa-xs"></i> فصل / تحويل حصة (صادر)</span>
                                                 @else
                                                     <span class="prt-chip is-neutral">{{ $m->type }}</span>
                                                 @endif
                                             </td>
-                                            <td class="text-center fw-bold" style="color: {{ $m->type === 'annual_rollover' ? 'var(--c-info)' : (in_array($m->type, ['initial_deposit', 'capital_increase', 'profit_reinvest']) ? 'var(--c-success)' : 'var(--c-danger)') }};">
-                                                <span dir="ltr">{{ $m->type === 'annual_rollover' ? '' : (in_array($m->type, ['initial_deposit', 'capital_increase', 'profit_reinvest']) ? '+' : '-') }}{{ number_format($m->amount, 2) }}</span> ج
+                                            <td class="text-center fw-bold" style="color: {{ $m->type === 'annual_rollover' ? 'var(--c-info)' : (in_array($m->type, ['initial_deposit', 'capital_increase', 'profit_reinvest', 'capital_transfer_in']) ? 'var(--c-success)' : 'var(--c-danger)') }};">
+                                                <span dir="ltr">{{ $m->type === 'annual_rollover' ? '' : (in_array($m->type, ['initial_deposit', 'capital_increase', 'profit_reinvest', 'capital_transfer_in']) ? '+' : '-') }}{{ number_format($m->amount, 2) }}</span> ج
                                             </td>
-                                            <td class="text-center fw-semibold" style="color: var(--c-navy);">{{ $m->account_name ?: '—' }}</td>
+                                            <td class="text-center fw-semibold" style="color: var(--c-navy);">
+                                                @if(in_array($m->type, ['capital_transfer_in', 'capital_transfer_out'], true))
+                                                    <span class="text-muted small">تحويل دفتري (بدون خزينة)</span>
+                                                @else
+                                                    {{ $m->account_name ?: '—' }}
+                                                @endif
+                                            </td>
                                             <td class="text-muted">{{ $m->notes ?: '—' }}</td>
                                         </tr>
                                     @empty
@@ -1640,6 +1668,180 @@
     </div>
 </div>
 
+@if($partner->status === 'active' && (float) $partner->capital > 0)
+{{-- 6. MODAL: فصل / تقسيم أو تحويل حصة الشريك --}}
+<div class="modal fade prt-modal" id="modalSplitPartner" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <form action="{{ route('partners.splitCapital', $partner->id) }}" method="POST" class="modal-content">
+            @csrf
+            <div class="modal-header">
+                <h6 class="modal-title">
+                    <span class="prt-modal-icon" style="background: linear-gradient(135deg, #9333ea, #4f46e5);"><i class="fa fa-code-branch"></i></span>
+                    <span>فصل / تقسيم حصة الشريك ({{ $partner->name }})</span>
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert-pro info mb-3" style="font-size: 0.82rem;">
+                    <i class="fa fa-shield-alt"></i>
+                    <span>
+                        عملية <strong>تحويل دفتري مباشر بدون لمس الخزينة</strong> — لا تُحسب كمسحوبات نقدية على الشريك، ويظل إجمالي رأس مال الشركة ونسب باقي الشركاء ثابتة <strong>0% تغيير</strong>.
+                    </span>
+                </div>
+
+                <div class="prt-soft-box mb-3">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-md-4">
+                            <span class="small text-muted d-block">الشريك الأصلي</span>
+                            <strong style="color: var(--c-navy); font-size: 0.96rem;">{{ $partner->name }}</strong>
+                        </div>
+                        <div class="col-md-4">
+                            <span class="small text-muted d-block">الرصيد الحالي المتاح</span>
+                            <strong style="color: var(--c-accent); font-size: 0.96rem;">{{ number_format((float) $partner->capital, 2) }} ج</strong>
+                        </div>
+                        <div class="col-md-4">
+                            <span class="small text-muted d-block">رأس المال التأسيسي الحالي</span>
+                            <strong style="color: var(--c-navy); font-size: 0.96rem;">{{ number_format((float) ($partner->initial_capital ?? 0), 2) }} ج</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-pro-label">وجهة الحصة المنقولة <span class="text-danger">*</span></label>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <label class="prt-soft-box py-2 px-3 flex-fill d-flex align-items-center gap-2" style="cursor:pointer;">
+                            <input class="form-check-input m-0" type="radio" name="target_mode" value="new" id="showSplitModeNew" checked onchange="toggleShowSplitTargetMode('new')">
+                            <span>
+                                <strong class="d-block" style="font-size: 0.86rem; color: var(--c-navy);">إنشاء شريك جديد (فصل شريكين)</strong>
+                                <small class="text-muted" style="font-size: 0.72rem;">فتح حساب مستقل للشريك الجديد بالجزء المفصول</small>
+                            </span>
+                        </label>
+                        <label class="prt-soft-box py-2 px-3 flex-fill d-flex align-items-center gap-2" style="cursor:pointer;">
+                            <input class="form-check-input m-0" type="radio" name="target_mode" value="existing" id="showSplitModeExisting" onchange="toggleShowSplitTargetMode('existing')">
+                            <span>
+                                <strong class="d-block" style="font-size: 0.86rem; color: var(--c-navy);">تحويل لشريك حالي نشط</strong>
+                                <small class="text-muted" style="font-size: 0.72rem;">إضافة الجزء المنقول لرصيد شريك مسجل بالفعل</small>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-pro-label">المبلغ المطلوب نقله من الرصيد الحالي (ج) <span class="text-danger">*</span></label>
+                        <input type="number" step="0.01" min="0.01" max="{{ (float) $partner->capital }}" name="transfer_amount" id="showSplitTransferAmount" value="{{ round(((float) $partner->capital) / 2, 2) }}" class="form-pro-control fw-semibold" required oninput="updateShowSplitPreview()">
+                        <div class="d-flex align-items-center gap-1 flex-wrap mt-2">
+                            <span class="small text-muted" style="font-size:0.72rem;">تقسيم سريع:</span>
+                            <button type="button" class="prt-pill-btn is-ghost is-sm py-0 px-2" style="font-size:0.72rem;" onclick="setShowSplitFraction(0.5)">النصف (50%)</button>
+                            <button type="button" class="prt-pill-btn is-ghost is-sm py-0 px-2" style="font-size:0.72rem;" onclick="setShowSplitFraction(1/3)">الثلث (33.3%)</button>
+                            <button type="button" class="prt-pill-btn is-ghost is-sm py-0 px-2" style="font-size:0.72rem;" onclick="setShowSplitFraction(0.25)">الربع (25%)</button>
+                            <button type="button" class="prt-pill-btn is-ghost is-sm py-0 px-2" style="font-size:0.72rem;" onclick="setShowSplitFraction(1)">كامل الحصة (100%)</button>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-pro-label">توزيع رأس المال التأسيسي <span class="text-danger">*</span></label>
+                        <select name="initial_capital_mode" id="showSplitInitMode" class="form-select form-pro-control mb-2" onchange="toggleShowSplitInitMode()">
+                            <option value="auto" selected>تلقائي بنفس نسبة التقسيم (موصى به)</option>
+                            <option value="custom">تحديد مبلغ التأسيسي المنقول يدوياً</option>
+                        </select>
+                        <div id="showSplitCustomInitWrap" class="d-none">
+                            <input type="number" step="0.01" min="0" max="{{ (float) ($partner->initial_capital ?? 0) }}" name="custom_initial_transfer" id="showSplitCustomInitInput" class="form-pro-control fw-semibold" placeholder="مبلغ التأسيسي المنقول..." oninput="updateShowSplitPreview()">
+                            <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">الحد الأقصى: {{ number_format((float) ($partner->initial_capital ?? 0), 2) }} ج</small>
+                        </div>
+                        <small id="showSplitAutoInitHint" class="text-muted d-block" style="font-size: 0.73rem;">
+                            سيُنقل تلقائياً <strong id="showSplitAutoInitVal" style="color: var(--c-navy);">0.00 ج</strong> من التأسيسي.
+                        </small>
+                    </div>
+                </div>
+
+                <div id="showSplitNewFields" class="border rounded-3 p-3 mb-3" style="background: #f9fcff; border-color: #dbeafe !important;">
+                    <div class="fw-bold small mb-2" style="color: var(--c-navy);">
+                        <i class="fa fa-user-plus me-1" style="color: #7e22ce;"></i> بيانات الشريك الجديد
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-6">
+                            <label class="form-pro-label">اسم الشريك الجديد <span class="text-danger">*</span></label>
+                            <input type="text" name="new_name" id="showSplitNewName" data-unique-scope="partner" class="form-pro-control" placeholder="الاسم بالكامل..." required oninput="updateShowSplitPreview()">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-pro-label">رقم الهاتف (اختياري)</label>
+                            <input type="text" name="new_phone" class="form-pro-control" placeholder="01xxxxxxxxx">
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label class="form-pro-label">نسبة الإدارة (%) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="number" step="0.5" min="0" max="100" name="new_ahmed_ratio" id="showSplitNewRatio" class="form-control form-pro-control fw-semibold" value="{{ (float) ($partner->ahmed_ratio ?? 30) }}" required>
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-pro-label">تاريخ الانضمام</label>
+                            <input type="date" name="new_joined_at" class="form-pro-control" value="{{ $partner->joined_at ? date('Y-m-d', strtotime($partner->joined_at)) : date('Y-m-d') }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-pro-label">المسحوب شهرياً (اختياري)</label>
+                            <input type="number" step="100" min="0" name="new_monthly_fixed_withdrawal" class="form-pro-control" placeholder="اختياري...">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="showSplitExistingFields" class="border rounded-3 p-3 mb-3 d-none" style="background: #f9fcff; border-color: #dbeafe !important;">
+                    <label class="form-pro-label">اختر الشريك المستلم للحصة <span class="text-danger">*</span></label>
+                    <select name="target_partner_id" id="showSplitTargetSelect" class="form-select form-pro-control" onchange="updateShowSplitPreview()">
+                        <option value="">-- اختر الشريك المستلم --</option>
+                        @foreach(($otherActivePartners ?? collect()) as $op)
+                            <option value="{{ $op->id }}" data-name="{{ $op->name }}" data-cap="{{ (float) $op->capital }}" data-init="{{ (float) ($op->initial_capital ?? 0) }}">
+                                {{ $op->name }} (الرصيد الحالي: {{ number_format($op->capital, 2) }} ج)
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="prt-soft-box mb-3" style="background: linear-gradient(135deg, #faf5ff 0%, #f0fdfa 100%); border-color: #d8b4fe;">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-bold small" style="color: #6b21a8;"><i class="fa fa-eye me-1"></i> معاينة فورية بعد التقسيم</span>
+                        <span class="prt-chip is-success" style="font-size: 0.7rem;">تغيير الخزينة: 0.00 ج · باقي الشركاء: ثابتة</span>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-md-6">
+                            <div class="bg-white rounded-3 p-2 border">
+                                <div class="text-muted" style="font-size: 0.72rem;">{{ $partner->name }} (بعد التقسيم)</div>
+                                <div class="mt-1">الرصيد الجديد: <strong id="showSplitPrevSrcCap" style="color:var(--c-navy);">0.00 ج</strong> (<span id="showSplitPrevSrcPct" class="fw-semibold" style="color:var(--c-accent);">0.00%</span>)</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">التأسيسي الجديد: <strong id="showSplitPrevSrcInit">0.00 ج</strong></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="bg-white rounded-3 p-2 border">
+                                <div class="text-muted" style="font-size: 0.72rem;">المستلم: <strong id="showSplitPrevDstName" style="color:#7e22ce;">الشريك الجديد</strong></div>
+                                <div class="mt-1">الرصيد الجديد: <strong id="showSplitPrevDstCap" style="color:#7e22ce;">0.00 ج</strong> (<span id="showSplitPrevDstPct" class="fw-semibold" style="color:#7e22ce;">0.00%</span>)</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">التأسيسي الجديد: <strong id="showSplitPrevDstInit">0.00 ج</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="showSplitFullExitWarn" class="alert-pro warning mt-2 mb-0 py-2 px-3 d-none" style="font-size: 0.76rem;">
+                        <i class="fa fa-exclamation-triangle"></i>
+                        <span>ملاحظة: نقل كامل الرصيد سيؤدي إلى تحويل هذا الشريك إلى حالة «متخارج» تلقائياً.</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="form-pro-label">ملاحظات الفصل / التحويل (اختياري)</label>
+                    <input type="text" name="notes" class="form-pro-control" placeholder="مثال: فصل حصة الشريك عن أخيه إلى حسابين مستقلين...">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="prt-pill-btn is-ghost is-sm" data-bs-dismiss="modal">إلغاء</button>
+                <button type="submit" class="prt-pill-btn is-primary is-sm px-4" style="background: linear-gradient(135deg, #9333ea 0%, #4f46e5 100%);" onclick="return confirm('تأكيد نهائي: سيتم تنفيذ فصل / تحويل الحصة دفترياً بدون لمس الخزينة وتسجيله في سجل النسب. هل تريد المتابعة؟')">
+                    <i class="fa fa-code-branch fa-xs"></i> اعتماد وتنفيذ التقسيم
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+@endif
+
 <script src="{{ asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ asset('vendor/sweetalert2/sweetalert2.all.min.js') }}"></script>
 <script>
@@ -1680,6 +1882,104 @@
     }
 
     function openEditPartnerModal() { new bootstrap.Modal(document.getElementById('modalEditPartner')).show(); }
+
+    const showSplitSrcCap = {{ (float) $partner->capital }};
+    const showSplitSrcInit = {{ (float) ($partner->initial_capital ?? 0) }};
+    const showSplitTotalApproved = {{ (float) $totalApprovedCapital }};
+
+    function openSplitPartnerModal() {
+        const modalEl = document.getElementById('modalSplitPartner');
+        if (!modalEl) return;
+        updateShowSplitPreview();
+        new bootstrap.Modal(modalEl).show();
+    }
+
+    function setShowSplitFraction(fraction) {
+        const inp = document.getElementById('showSplitTransferAmount');
+        if (!inp || showSplitSrcCap <= 0) return;
+        inp.value = fraction >= 1 ? showSplitSrcCap : Math.round((showSplitSrcCap * fraction) * 100) / 100;
+        updateShowSplitPreview();
+    }
+
+    function toggleShowSplitTargetMode(mode) {
+        const isNew = mode === 'new';
+        document.getElementById('showSplitNewFields')?.classList.toggle('d-none', !isNew);
+        document.getElementById('showSplitExistingFields')?.classList.toggle('d-none', isNew);
+        const nameEl = document.getElementById('showSplitNewName');
+        const ratioEl = document.getElementById('showSplitNewRatio');
+        const selEl = document.getElementById('showSplitTargetSelect');
+        if (nameEl) nameEl.required = isNew;
+        if (ratioEl) ratioEl.required = isNew;
+        if (selEl) selEl.required = !isNew;
+        updateShowSplitPreview();
+    }
+
+    function toggleShowSplitInitMode() {
+        const isCustom = document.getElementById('showSplitInitMode')?.value === 'custom';
+        document.getElementById('showSplitCustomInitWrap')?.classList.toggle('d-none', !isCustom);
+        document.getElementById('showSplitAutoInitHint')?.classList.toggle('d-none', isCustom);
+        const inp = document.getElementById('showSplitCustomInitInput');
+        if (inp) {
+            inp.required = isCustom;
+            if (isCustom && !inp.value) {
+                const amt = Math.min(showSplitSrcCap, Math.max(0, parseFloat(document.getElementById('showSplitTransferAmount')?.value) || 0));
+                inp.value = showSplitSrcCap > 0 ? Math.round((showSplitSrcInit * (amt / showSplitSrcCap)) * 100) / 100 : 0;
+            }
+        }
+        updateShowSplitPreview();
+    }
+
+    function updateShowSplitPreview() {
+        const amtEl = document.getElementById('showSplitTransferAmount');
+        if (!amtEl) return;
+        const fmt = (n) => Number(n || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        const amt = Math.min(showSplitSrcCap, Math.max(0, parseFloat(amtEl.value) || 0));
+        const autoInit = (showSplitSrcCap > 0 && showSplitSrcInit > 0)
+            ? (Math.abs(amt - showSplitSrcCap) < 0.005 ? showSplitSrcInit : Math.min(showSplitSrcInit, Math.round((showSplitSrcInit * (amt / showSplitSrcCap)) * 100) / 100))
+            : 0;
+
+        const autoLbl = document.getElementById('showSplitAutoInitVal');
+        if (autoLbl) autoLbl.innerText = fmt(autoInit) + ' ج';
+
+        const isCustomInit = document.getElementById('showSplitInitMode')?.value === 'custom';
+        const initTransfer = isCustomInit
+            ? Math.min(showSplitSrcInit, Math.max(0, parseFloat(document.getElementById('showSplitCustomInitInput')?.value) || 0))
+            : autoInit;
+
+        const newSrcCap = Math.max(0, Math.round((showSplitSrcCap - amt) * 100) / 100);
+        const newSrcInit = Math.max(0, Math.round((showSplitSrcInit - initTransfer) * 100) / 100);
+
+        const isNewMode = document.getElementById('showSplitModeNew')?.checked;
+        let dstName = 'الشريك الجديد';
+        let dstCapAfter = amt;
+        let dstInitAfter = initTransfer;
+
+        if (isNewMode) {
+            dstName = (document.getElementById('showSplitNewName')?.value || '').trim() || 'الشريك الجديد';
+        } else {
+            const sel = document.getElementById('showSplitTargetSelect');
+            const opt = sel && sel.selectedIndex > 0 ? sel.options[sel.selectedIndex] : null;
+            if (opt) {
+                dstName = opt.getAttribute('data-name') || opt.textContent.trim();
+                dstCapAfter = Math.round(((parseFloat(opt.getAttribute('data-cap')) || 0) + amt) * 100) / 100;
+                dstInitAfter = Math.round(((parseFloat(opt.getAttribute('data-init')) || 0) + initTransfer) * 100) / 100;
+            } else {
+                dstName = 'اختر الشريك المستلم...';
+            }
+        }
+
+        const srcPctAfter = showSplitTotalApproved > 0 ? ((newSrcCap / showSplitTotalApproved) * 100).toFixed(2) : '0.00';
+        const dstPctAfter = showSplitTotalApproved > 0 ? ((dstCapAfter / showSplitTotalApproved) * 100).toFixed(2) : '0.00';
+
+        document.getElementById('showSplitPrevSrcCap').innerText = fmt(newSrcCap) + ' ج';
+        document.getElementById('showSplitPrevSrcPct').innerText = srcPctAfter + '%';
+        document.getElementById('showSplitPrevSrcInit').innerText = fmt(newSrcInit) + ' ج';
+        document.getElementById('showSplitPrevDstName').innerText = dstName;
+        document.getElementById('showSplitPrevDstCap').innerText = fmt(dstCapAfter) + ' ج';
+        document.getElementById('showSplitPrevDstPct').innerText = dstPctAfter + '%';
+        document.getElementById('showSplitPrevDstInit').innerText = fmt(dstInitAfter) + ' ج';
+        document.getElementById('showSplitFullExitWarn')?.classList.toggle('d-none', !(amt > 0 && newSrcCap === 0));
+    }
 
     const chartFont = { family: 'IBM Plex Sans Arabic', size: 11 };
 

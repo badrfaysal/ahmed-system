@@ -200,6 +200,22 @@ class PartnerController extends SystemController
             ->where('type', 'capital_withdrawal')
             ->sum('amount'), 2);
 
+        $directCapitalTransfersIn = round((float) DB::table('partner_movements')
+            ->where('partner_id', $id)
+            ->where('type', 'capital_transfer_in')
+            ->sum('amount'), 2);
+
+        $directCapitalTransfersOut = round((float) DB::table('partner_movements')
+            ->where('partner_id', $id)
+            ->where('type', 'capital_transfer_out')
+            ->sum('amount'), 2);
+
+        $otherActivePartners = PartnerProfitService::regularPartnersQuery()
+            ->where('status', 'active')
+            ->where('id', '!=', $id)
+            ->orderBy('name', 'asc')
+            ->get();
+
         // إجمالي المسحوب نقداً = مسحوبات أرباح الدورات + المسحوبات المباشرة من الرصيد / رأس المال
         $totalWithdrawn = round($periodWithdrawn + $directCapitalWithdrawals, 2);
 
@@ -293,6 +309,9 @@ class PartnerController extends SystemController
             'totalReinvested',
             'directCapitalAdditions',
             'directCapitalWithdrawals',
+            'directCapitalTransfersIn',
+            'directCapitalTransfersOut',
+            'otherActivePartners',
             'chartLabels',
             'chartCapitalGrowth',
             'chartProfits',
@@ -662,6 +681,95 @@ class PartnerController extends SystemController
             return back()->with('success', 'تم سحب المبلغ وخصمه من الخزنة، وتم تحديث نسب المساهمة وتسجيلها في سجل الهيستوري.');
         } catch (\Throwable $e) {
             return back()->with('error', 'حدث خطأ: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * فصل / تقسيم أو تحويل جزء من حصة شريك إلى شريك جديد أو شريك حالي (تحويل دفتري بدون حركة خزينة)
+     */
+    public function splitCapital(Request $request, $id)
+    {
+        $targetMode = $request->input('target_mode', 'new');
+        $initMode   = $request->input('initial_capital_mode', 'auto');
+
+        $rules = [
+            'target_mode'          => 'required|in:new,existing',
+            'transfer_amount'      => 'required|numeric|min:0.01',
+            'initial_capital_mode' => 'required|in:auto,custom',
+            'notes'                => 'nullable|string|max:1000',
+        ];
+
+        if ($initMode === 'custom') {
+            $rules['custom_initial_transfer'] = 'required|numeric|min:0';
+        }
+
+        if ($targetMode === 'new') {
+            $rules['new_name']                     = 'required|string|max:255';
+            $rules['new_phone']                    = 'nullable|string|max:50';
+            $rules['new_joined_at']                = 'nullable|date';
+            $rules['new_ahmed_ratio']              = 'required|numeric|min:0|max:100';
+            $rules['new_monthly_fixed_withdrawal'] = 'nullable|numeric|min:0';
+        } else {
+            $rules['target_partner_id'] = 'required|integer|exists:partners,id';
+        }
+
+        $request->validate($rules, [
+            'transfer_amount.required'         => 'يرجى إدخال المبلغ المطلوب نقله / تقسيمه.',
+            'transfer_amount.min'              => 'يجب أن يكون المبلغ المنقول أكبر من صفر.',
+            'new_name.required'                => 'يرجى إدخال اسم الشريك الجديد.',
+            'new_ahmed_ratio.required'         => 'يرجى إدخال نسبة الإدارة من ربح الشريك الجديد.',
+            'target_partner_id.required'       => 'يرجى اختيار الشريك المستلم.',
+            'custom_initial_transfer.required' => 'يرجى إدخال قيمة رأس المال التأسيسي المنقول.',
+        ]);
+
+        try {
+            if ($targetMode === 'new') {
+                $cleanName = trim((string) $request->input('new_name'));
+                if ($dupMsg = \App\Services\UniqueNameGuardService::conflictMessage($cleanName, 'partner')) {
+                    return back()->withInput()->with('duplicate_warning', $dupMsg);
+                }
+            }
+
+            $targetData = $targetMode === 'new'
+                ? [
+                    'name'                     => trim((string) $request->input('new_name')),
+                    'phone'                    => trim((string) $request->input('new_phone', '')),
+                    'joined_at'                => $request->input('new_joined_at'),
+                    'ahmed_ratio'              => (float) $request->input('new_ahmed_ratio', 30),
+                    'monthly_fixed_withdrawal' => $request->filled('new_monthly_fixed_withdrawal')
+                        ? (float) $request->input('new_monthly_fixed_withdrawal')
+                        : null,
+                ]
+                : [
+                    'target_partner_id' => (int) $request->input('target_partner_id'),
+                ];
+
+            $customInit = $initMode === 'custom'
+                ? (float) $request->input('custom_initial_transfer')
+                : null;
+
+            $result = PartnerProfitService::splitOrTransferCapital(
+                (int) $id,
+                (float) $request->input('transfer_amount'),
+                $targetMode,
+                $targetData,
+                $customInit,
+                $request->input('notes'),
+                session('auth_user')?->id ?? 1
+            );
+
+            $amtFormatted  = number_format($result['transfer_amount'], 2);
+            $initFormatted = number_format($result['transfer_initial'], 2);
+
+            if ($targetMode === 'new') {
+                $msg = "تم فصل وتقسيم مبلغ ({$amtFormatted} ج) من الشريك «{$result['source_name']}» وإنشاء حساب الشريك الجديد «{$result['target_name']}» (شامل {$initFormatted} ج من التأسيسي) بدون لمس الخزينة، وتم تسجيل العملية في سجل تغير النسب.";
+            } else {
+                $msg = "تم تحويل مبلغ ({$amtFormatted} ج) من حصة «{$result['source_name']}» إلى حصة «{$result['target_name']}» (شامل {$initFormatted} ج من التأسيسي) بدون لمس الخزينة، وتم تسجيل العملية في سجل تغير النسب.";
+            }
+
+            return back()->with('success', $msg);
+        } catch (\Throwable $e) {
+            return back()->withInput()->with('error', 'حدث خطأ أثناء تقسيم / تحويل الحصة: ' . $e->getMessage());
         }
     }
 

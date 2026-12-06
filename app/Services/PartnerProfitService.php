@@ -1234,4 +1234,236 @@ class PartnerProfitService
             );
         });
     }
+
+    /**
+     * فصل / تقسيم أو تحويل جزء من حصة شريك إلى شريك جديد أو شريك حالي (تحويل دفتري بدون حركة خزينة)
+     * يحافظ على ثبات إجمالي رأس المال التأسيسي والمعتمد ونسب باقي الشركاء ولا يُحتسب كمسحوبات نقدية.
+     */
+    public static function splitOrTransferCapital(
+        int $sourcePartnerId,
+        float $transferAmount,
+        string $targetMode,
+        array $targetData = [],
+        ?float $customInitialTransfer = null,
+        ?string $notes = null,
+        ?int $userId = 1
+    ): array {
+        return DB::transaction(function () use (
+            $sourcePartnerId,
+            $transferAmount,
+            $targetMode,
+            $targetData,
+            $customInitialTransfer,
+            $notes,
+            $userId
+        ) {
+            $transferAmount = round($transferAmount, 2);
+            if ($transferAmount <= 0) {
+                throw new \Exception('يجب أن يكون المبلغ المنقول أكبر من صفر.');
+            }
+
+            if (!in_array($targetMode, ['new', 'existing'], true)) {
+                throw new \Exception('نوع وجهة التحويل غير صحيح.');
+            }
+
+            $source = DB::table('partners')->where('id', $sourcePartnerId)->lockForUpdate()->first();
+            if (!$source) {
+                throw new \Exception('الشريك الأصلي غير موجود.');
+            }
+            if (!empty($source->is_head)) {
+                throw new \Exception('لا يمكن تقسيم أو تحويل حصة حساب الإدارة.');
+            }
+            if ($source->status !== 'active') {
+                throw new \Exception('لا يمكن تقسيم حصة شريك غير نشط أو متخارج.');
+            }
+
+            $sourceCap  = round((float) $source->capital, 2);
+            $sourceInit = round((float) ($source->initial_capital ?? 0), 2);
+
+            if ($sourceCap <= 0) {
+                throw new \Exception('رصيد الشريك الحالي صفر ولا يمكن تقسيمه.');
+            }
+            if ($transferAmount > $sourceCap) {
+                throw new \Exception('المبلغ المطلوب نقله يتجاوز الرصيد الحالي المتاح للشريك.');
+            }
+
+            // حساب نصيب رأس المال التأسيسي المنقول (تلقائياً بنفس نسبة التقسيم أو مخصصاً يدوياً)
+            if ($customInitialTransfer !== null) {
+                $transferInitial = round($customInitialTransfer, 2);
+                if ($transferInitial < 0 || $transferInitial > $sourceInit) {
+                    throw new \Exception('قيمة رأس المال التأسيسي المنقول يجب أن تكون بين 0 و ' . number_format($sourceInit, 2) . ' ج.');
+                }
+            } else {
+                if ($sourceInit > 0) {
+                    if (abs($transferAmount - $sourceCap) < 0.005) {
+                        $transferInitial = $sourceInit;
+                    } else {
+                        $transferInitial = min($sourceInit, round($sourceInit * ($transferAmount / $sourceCap), 2));
+                    }
+                } else {
+                    $transferInitial = 0.0;
+                }
+            }
+
+            // التقاط النسب قبل العملية
+            $beforeMap = self::captureActiveSharesMap();
+
+            // تحديث رصيد ورأس المال التأسيسي للشريك الأصلي
+            $newSourceCap  = max(0.0, round($sourceCap - $transferAmount, 2));
+            $newSourceInit = max(0.0, round($sourceInit - $transferInitial, 2));
+            $sourceExited  = ($newSourceCap == 0.0);
+
+            $sourceUpdates = [
+                'capital'         => $newSourceCap,
+                'initial_capital' => $newSourceInit,
+                'updated_at'      => now(),
+            ];
+            if ($sourceExited) {
+                $sourceUpdates['status'] = 'exited';
+            }
+            DB::table('partners')->where('id', $sourcePartnerId)->update($sourceUpdates);
+
+            // إنشاء الشريك الجديد أو إضافة الحصة للشريك القائم
+            if ($targetMode === 'new') {
+                $targetName = trim((string) ($targetData['name'] ?? ''));
+                if ($targetName === '') {
+                    throw new \Exception('يرجى إدخال اسم الشريك الجديد.');
+                }
+
+                $joinedAt = !empty($targetData['joined_at'])
+                    ? $targetData['joined_at']
+                    : ($source->joined_at ?: now()->format('Y-m-d'));
+
+                $ahmedRatio = isset($targetData['ahmed_ratio']) && $targetData['ahmed_ratio'] !== ''
+                    ? (float) $targetData['ahmed_ratio']
+                    : (float) ($source->ahmed_ratio ?? 30.00);
+
+                $monthlyFixed = (isset($targetData['monthly_fixed_withdrawal']) && $targetData['monthly_fixed_withdrawal'] !== '' && $targetData['monthly_fixed_withdrawal'] !== null)
+                    ? (float) $targetData['monthly_fixed_withdrawal']
+                    : null;
+
+                $targetPartnerId = DB::table('partners')->insertGetId([
+                    'name'                     => $targetName,
+                    'phone'                    => trim((string) ($targetData['phone'] ?? '')),
+                    'capital'                  => $transferAmount,
+                    'initial_capital'          => $transferInitial,
+                    'ahmed_ratio'              => $ahmedRatio,
+                    'monthly_fixed_withdrawal' => $monthlyFixed,
+                    'default_payout_action'    => 'reinvest',
+                    'joined_at'                => $joinedAt,
+                    'status'                   => 'active',
+                    'is_head'                  => 0,
+                    'notes'                    => $notes ?: "شريك منفصل من حصة الشريك: {$source->name}",
+                    'created_at'               => now(),
+                    'updated_at'               => now(),
+                ]);
+
+                $eventType = 'capital_split';
+            } else {
+                $targetPartnerId = (int) ($targetData['target_partner_id'] ?? 0);
+                if ($targetPartnerId <= 0 || $targetPartnerId === $sourcePartnerId) {
+                    throw new \Exception('يرجى اختيار شريك مستلم صحيح ومختلف عن الشريك الأصلي.');
+                }
+
+                $target = DB::table('partners')->where('id', $targetPartnerId)->lockForUpdate()->first();
+                if (!$target) {
+                    throw new \Exception('الشريك المستلم غير موجود.');
+                }
+                if (!empty($target->is_head) || $target->status !== 'active') {
+                    throw new \Exception('يجب أن يكون الشريك المستلم شريكاً عادياً ونشطاً.');
+                }
+
+                $targetName = $target->name;
+
+                DB::table('partners')->where('id', $targetPartnerId)->update([
+                    'capital'         => round((float) $target->capital + $transferAmount, 2),
+                    'initial_capital' => round((float) ($target->initial_capital ?? 0) + $transferInitial, 2),
+                    'updated_at'      => now(),
+                ]);
+
+                $eventType = 'capital_transfer';
+            }
+
+            // تسجيل الحركتين الدفتريتين في partner_movements (بدون لمس الخزينة ولا financial_transactions)
+            $extraNote  = ($notes !== null && trim($notes) !== '') ? ' — ' . trim($notes) : '';
+            $initDetail = $transferInitial > 0
+                ? ' (منها ' . number_format($transferInitial, 2) . ' ج تأسيسي)'
+                : '';
+
+            $outNote = ($targetMode === 'new'
+                ? "فصل وتقسيم حصة إلى الشريك الجديد: {$targetName}"
+                : "تحويل حصة إلى الشريك: {$targetName}") . $initDetail . $extraNote;
+
+            $inNote = ($targetMode === 'new'
+                ? "حصة منقولة عند الفصل من الشريك: {$source->name}"
+                : "استلام حصة محوّلة من الشريك: {$source->name}") . $initDetail . $extraNote;
+
+            $movOutId = DB::table('partner_movements')->insertGetId([
+                'partner_id'     => $sourcePartnerId,
+                'period_id'      => null,
+                'type'           => 'capital_transfer_out',
+                'amount'         => $transferAmount,
+                'account_id'     => null,
+                'transaction_id' => null,
+                'notes'          => $outNote,
+                'created_by'     => $userId,
+                'created_at'     => now(),
+                'updated_at'     => now(),
+            ]);
+
+            DB::table('partner_movements')->insert([
+                'partner_id'     => $targetPartnerId,
+                'period_id'      => null,
+                'type'           => 'capital_transfer_in',
+                'amount'         => $transferAmount,
+                'account_id'     => null,
+                'transaction_id' => null,
+                'notes'          => $inNote,
+                'created_by'     => $userId,
+                'created_at'     => now(),
+                'updated_at'     => now(),
+            ]);
+
+            // تسجيل حدث واحد في سجل تغير النسب (إجمالي رأس المال ونسب باقي الشركاء ثابتة 0% تغيير)
+            $afterMap = self::captureActiveSharesMap();
+            if ($sourceExited) {
+                $afterMap[$sourcePartnerId] = [
+                    'id'      => $sourcePartnerId,
+                    'name'    => $source->name,
+                    'is_head' => false,
+                    'capital' => 0.0,
+                ];
+            }
+
+            $title = ($targetMode === 'new'
+                ? "فصل وتقسيم حصة «{$source->name}» ← «{$targetName}»"
+                : "تحويل حصة من «{$source->name}» ← «{$targetName}»")
+                . ' (' . number_format($transferAmount, 2) . ' ج)';
+
+            $histNotes = $notes ?: 'تحويل دفتري مباشر بدون حركة خزينة — إجمالي رأس المال ونسب باقي الشركاء ثابتة بدون تغيير';
+
+            self::recordShareHistory(
+                $eventType,
+                $title,
+                $beforeMap,
+                $afterMap,
+                null,
+                $movOutId,
+                $sourcePartnerId,
+                $histNotes,
+                $userId
+            );
+
+            return [
+                'source_partner_id' => $sourcePartnerId,
+                'source_name'       => $source->name,
+                'target_partner_id' => $targetPartnerId,
+                'target_name'       => $targetName,
+                'transfer_amount'   => $transferAmount,
+                'transfer_initial'  => $transferInitial,
+                'target_mode'       => $targetMode,
+                'source_exited'     => $sourceExited,
+            ];
+        });
+    }
 }
