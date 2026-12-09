@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 define('FP_APP', true);
 require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/gate.php';
+fp_enforce_coming_soon_gate('json');
 require_once __DIR__ . '/schema.php';
 require_once __DIR__ . '/ledger.php';
 

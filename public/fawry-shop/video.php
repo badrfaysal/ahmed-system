@@ -5,6 +5,11 @@
  */
 declare(strict_types=1);
 
+define('FP_APP', true);
+require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/gate.php';
+fp_enforce_coming_soon_gate('raw');
+
 $file = __DIR__ . '/guide-3d.mp4';
 if (!is_file($file)) {
     http_response_code(404);

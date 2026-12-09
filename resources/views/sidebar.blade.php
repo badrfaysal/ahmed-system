@@ -743,6 +743,7 @@ body { overflow-x: hidden; }
     <div class="sb-body">
         @php
             $showExtContracting = (!$hasCustomScreenRestrict && !$isViewer) || $canSee('contracting');
+            $showExtShop = $isAdmin || (!$hasCustomScreenRestrict && !$isViewer);
             $hasFinanceGroup = $canSee('financial_ops') || $canSee('cashflows') || $canSee('treasury') || $canSee('expenses');
             $hasLogsGroup = $canSee('notifications') || $canSee('operations') || $canSee('audit');
             $hasMainGroup = $canSee('dashboard') || $canSee('ac') || $canSee('contracting') || $canSee('reports')
@@ -760,8 +761,16 @@ body { overflow-x: hidden; }
         </a>
         @endif
 
+        {{-- ═══ رابط سيستم المحل ═══ --}}
+        @if($showExtShop)
+        <a href="{{ url('/fawry-shop') }}/" target="_blank" rel="noopener" class="sb-nav-link" data-label="سيستم المحل">
+            <div class="sb-nav-icon icon-teal">{!! $icons['cart'] !!}</div>
+            <div class="sb-nav-label">سيستم المحل <small>فوري والدفع الإلكتروني</small></div>
+        </a>
+        @endif
+
         @if($hasFinanceGroup)
-        @if($showExtContracting)<div class="sb-group-sep"></div>@endif
+        @if($showExtContracting || $showExtShop)<div class="sb-group-sep"></div>@endif
         {{-- ═══ الماليات (في الأعلى) ═══ --}}
         @if($canSee('financial_ops'))
         <a href="{{ url('/financial-ops') }}" class="sb-nav-link {{ str_starts_with($currentRoute, 'financial') ? 'active' : '' }}" data-label="العمليات المالية">
