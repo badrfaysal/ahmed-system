@@ -20,7 +20,7 @@
         $reportCode = $codePrefix . '-' . now()->format('Ymd-Hi');
         $defaultLandscape = ($mode === 'logs');
     @endphp
-    <title>{{ $docTitle }} ({{ $periodLabel }})</title>
+    <title>{{ $docTitle }}{{ ($onlySuspicious ?? false) ? ' — عربيات الهدر والشبهات فقط' : '' }} ({{ $periodLabel }})</title>
     <link href="{{ asset('vendor/fonts/fonts.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
 
@@ -179,6 +179,52 @@
             background: #f59e0b;
             color: #0f172a;
             border-color: #fbbf24;
+        }
+        .suspicious-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 7px;
+            border: 1.5px solid rgba(248, 113, 113, 0.55);
+            background: rgba(220, 38, 38, 0.16);
+            color: #fecaca !important;
+            font-size: 11.5px !important;
+            font-weight: 800 !important;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.15s ease;
+        }
+        .suspicious-toggle:hover {
+            background: rgba(220, 38, 38, 0.28);
+        }
+        .suspicious-toggle.active {
+            background: #dc2626;
+            color: #ffffff !important;
+            border-color: #fca5a5;
+            box-shadow: 0 2px 8px rgba(220, 38, 38, 0.45);
+        }
+        .suspicious-toggle .susp-count {
+            background: #ffffff;
+            color: #b91c1c;
+            border-radius: 999px;
+            padding: 0 6px;
+            font-size: 10.5px;
+            font-weight: 800;
+            line-height: 1.45;
+        }
+        .doc-suspicious-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1.5px solid #f87171;
+            padding: 3px 9px;
+            border-radius: 6px;
+            font-weight: 800;
+            font-size: 10.5px;
+            margin-right: 6px;
         }
 
         /* ── ورقة التقرير الرئيسية وإطار هوامش الطباعة المتكرر ── */
@@ -706,7 +752,7 @@
                     <button type="button" class="btn-ctrl btn-pdf" onclick="window.print()">
                         <i class="fa fa-file-pdf"></i> طباعة / حفظ كملف PDF
                     </button>
-                    <a href="{{ route('gas.index', ['tab' => $mode === 'comparisons' ? 'comparison' : 'analytics']) }}" class="btn-ctrl btn-secondary-ctrl">
+                    <a href="{{ route('gas.index', array_filter(['tab' => $mode === 'comparisons' ? 'comparison' : 'analytics', 'only_suspicious' => ($onlySuspicious ?? false) ? 1 : null], fn($v) => $v !== null)) }}" class="btn-ctrl btn-secondary-ctrl">
                         <i class="fa fa-arrow-right"></i> العودة للبنزينة
                     </a>
                 </div>
@@ -760,11 +806,21 @@
                 <input type="date" name="filter_to" id="inp_to" value="{{ $resolvedTo }}" onchange="document.getElementById('inp_period').value='custom'">
                 <button type="submit" class="period-pill" style="background:#2563eb; color:#fff; border-color:#3b82f6;">تطبيق</button>
 
-                <label style="margin-right:auto; display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:#e2e8f0;">
-                    <input type="hidden" name="show_profit" value="0">
-                    <input type="checkbox" name="show_profit" value="1" {{ $showProfit ? 'checked' : '' }} onchange="this.form.submit()">
-                    <span>إظهار ربح النظام الداخلي</span>
-                </label>
+                <div style="margin-right:auto; display:inline-flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <label class="suspicious-toggle {{ ($onlySuspicious ?? false) ? 'active' : '' }}" title="عرض وطباعة وتصدير العربيات التي عليها تنبيهات هدر أو شبهة نشطة فقط">
+                        <input type="hidden" name="only_suspicious" value="0">
+                        <input type="checkbox" name="only_suspicious" value="1" {{ ($onlySuspicious ?? false) ? 'checked' : '' }} onchange="this.form.submit()">
+                        <i class="fa fa-triangle-exclamation"></i>
+                        <span>عربيات الهدر والشبهات فقط</span>
+                        <span class="susp-count">{{ $suspiciousVehiclesCount ?? 0 }}</span>
+                    </label>
+
+                    <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:#e2e8f0;">
+                        <input type="hidden" name="show_profit" value="0">
+                        <input type="checkbox" name="show_profit" value="1" {{ $showProfit ? 'checked' : '' }} onchange="this.form.submit()">
+                        <span>إظهار ربح النظام الداخلي</span>
+                    </label>
+                </div>
 
                 @if($mode === 'comparisons')
                     <div style="width:100%; border-top:1px solid rgba(255,255,255,0.12); padding-top:8px; margin-top:2px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -836,6 +892,11 @@
                                 <i class="fa fa-receipt"></i> كشف حساب وسجل عمليات الوقود والعُهد النقدية التفصيلي
                             @endif
                         </div>
+                        @if($onlySuspicious ?? false)
+                            <div class="doc-suspicious-pill">
+                                <i class="fa fa-triangle-exclamation"></i> عربيات الهدر والشبهات النشطة فقط
+                            </div>
+                        @endif
                     </div>
 
                     <div class="meta-box">
@@ -854,6 +915,12 @@
                                     {{ $resolvedFrom ?: 'البداية' }} &larr; {{ $resolvedTo ?: now()->toDateString() }}
                                 </td>
                             </tr>
+                            @if($onlySuspicious ?? false)
+                                <tr>
+                                    <td class="k">نطاق المركبات</td>
+                                    <td class="v c-red">الهدر والشبهات فقط ({{ $suspiciousVehiclesCount ?? 0 }} من {{ $totalBaseVehiclesCount ?? 0 }})</td>
+                                </tr>
+                            @endif
                             <tr>
                                 <td class="k">تاريخ الإصدار</td>
                                 <td class="v" dir="ltr">{{ now()->format('Y-m-d H:i') }}</td>
@@ -877,10 +944,13 @@
                             @if($selectedDriver)
                                 <span style="font-size:12px; color:#0f766e;"> — سائق: {{ $selectedDriver }}</span>
                             @endif
+                            @if($onlySuspicious ?? false)
+                                <span style="font-size:12px; color:#b91c1c; font-weight:800;"> — 🚨 عربيات الهدر والشبهات فقط</span>
+                            @endif
                         </div>
                     </div>
                     <div style="text-align:left;">
-                        <div class="to-label">إجمالي الشاحنات العاملة بالفترة</div>
+                        <div class="to-label">{{ ($onlySuspicious ?? false) ? 'شاحنات الهدر والشبهات بالفترة' : 'إجمالي الشاحنات العاملة بالفترة' }}</div>
                         <div style="font-size:13px; font-weight:800; color:#0f172a;">
                             {{ $summary->active_trucks_count }} شاحنة · ({{ $summary->fuel_ops }} تفويلة وقود + {{ $summary->custody_ops }} عهدة مستقلة)
                         </div>
@@ -888,9 +958,14 @@
                 </div>
 
                 @if($reportTransactions->isEmpty())
-                    <div style="border: 2px dashed #cbd5e1; border-radius: 10px; padding: 36px; text-align: center; margin: 20px 0;">
-                        <div style="font-size: 16px; font-weight: 800; color: #334155; margin-bottom: 6px;">لا توجد عمليات مسجلة ضمن الفترة أو الفلاتر المحددة</div>
-                        <div style="color: #64748b; font-size: 12px;">يمكنك تغيير الفترة الزمنية من الشريط العلوي (مثل: آخر شهر أو كل الوقت) لإعادة عرض التقرير.</div>
+                    <div style="border: 2px dashed {{ ($onlySuspicious ?? false) ? '#fca5a5' : '#cbd5e1' }}; border-radius: 10px; padding: 36px; text-align: center; margin: 20px 0; background: {{ ($onlySuspicious ?? false) ? '#fef2f2' : 'transparent' }};">
+                        @if($onlySuspicious ?? false)
+                            <div style="font-size: 16px; font-weight: 800; color: #047857; margin-bottom: 6px;">لا توجد عربيات عليها هدر أو شبهات نشطة ضمن الفترة أو الفلاتر المحددة</div>
+                            <div style="color: #475569; font-size: 12px;">جميع المركبات في هذا النطاق تعمل ضمن معايير الرادار المعتمدة (أقل من {{ $effectiveMinEff }} كم/لتر أو أعلى من {{ $effectiveMaxCostKm }} ج/كم) أو تمت معالجة تنبيهاتها. يمكنك إلغاء خيار «عربيات الهدر والشبهات فقط» من الشريط العلوي لعرض كل المركبات.</div>
+                        @else
+                            <div style="font-size: 16px; font-weight: 800; color: #334155; margin-bottom: 6px;">لا توجد عمليات مسجلة ضمن الفترة أو الفلاتر المحددة</div>
+                            <div style="color: #64748b; font-size: 12px;">يمكنك تغيير الفترة الزمنية من الشريط العلوي (مثل: آخر شهر أو كل الوقت) لإعادة عرض التقرير.</div>
+                        @endif
                     </div>
                 @else
 
@@ -1623,8 +1698,14 @@
                         </div>
 
                         {{-- ═══════════ 5. جدول أداء وكفاءة الشاحنات التفصيلي (مضبوط 100% داخل عرض الورقة) ═══════════ --}}
-                        <div class="sec-head">
-                            <h3>🚛 بيان مسحوبات وكفاءة الشاحنات والحسابات خلال الفترة ({{ $fleetTable->count() }} بيان)</h3>
+                        <div class="sec-head" style="{{ ($onlySuspicious ?? false) ? 'border-right-color:#dc2626; background:#fef2f2;' : '' }}">
+                            <h3 style="{{ ($onlySuspicious ?? false) ? 'color:#991b1b;' : '' }}">
+                                @if($onlySuspicious ?? false)
+                                    🚨 بيان مسحوبات وكفاءة الشاحنات التي عليها هدر وشبهة فقط ({{ $fleetTable->count() }} من أصل {{ $totalBaseVehiclesCount ?? $fleetTable->count() }})
+                                @else
+                                    🚛 بيان مسحوبات وكفاءة الشاحنات والحسابات خلال الفترة ({{ $fleetTable->count() }} بيان)
+                                @endif
+                            </h3>
                             <span>التصنيف يفصل بدقة بين التفويل (كامل / جزئي) وعمليات (العهدة) المستقلة بدون وقود</span>
                         </div>
 
@@ -1632,7 +1713,7 @@
                             <colgroup>
                                 <col style="width:3.5%;">
                                 <col style="width:10.5%;">
-                                <col style="width:{{ $showProfit ? '12%' : '15%' }};">
+                                <col style="width:{{ $showProfit ? '10%' : '14%' }};">
                                 <col style="width:11%;">
                                 <col style="width:7.5%;">
                                 <col style="width:7%;">
@@ -1644,7 +1725,7 @@
                                 @endif
                                 <col style="width:6.5%;">
                                 <col style="width:5.5%;">
-                                <col style="width:{{ $showProfit ? '4.5%' : '8%' }};">
+                                <col style="width:{{ $showProfit ? '6.5%' : '9%' }};">
                             </colgroup>
                             <thead>
                                 <tr>
@@ -1703,7 +1784,9 @@
                                             @if($fRow->total_liters <= 0)
                                                 <span class="b-custody">عهدة</span>
                                             @elseif($fRow->is_suspicious)
-                                                <span class="b-alert">مراجعة ⚠️</span>
+                                                <span class="b-alert">مراجعة ⚠️{{ ($fRow->unsolved_alerts_count ?? 0) > 0 ? ' (' . $fRow->unsolved_alerts_count . ')' : '' }}</span>
+                                            @elseif(($fRow->solved_alerts_count ?? 0) > 0)
+                                                <span class="b-partial">معالج ✓</span>
                                             @else
                                                 <span class="b-ok">طبيعي ✓</span>
                                             @endif
@@ -1801,7 +1884,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @foreach(array_slice($radarAlerts, 0, 15) as $al)
+                                    @foreach(($onlySuspicious ?? false) ? $radarAlerts : array_slice($radarAlerts, 0, 15) as $al)
                                         <tr class="row-alert">
                                             <td class="fw-bold">#{{ $al->id }}</td>
                                             <td dir="ltr">{{ $al->date }}</td>
@@ -1843,7 +1926,13 @@
                     <div id="detailedLedgerSection" style="{{ $mode === 'comparisons' ? 'display:none;' : '' }}">
                         <div class="sec-head">
                             <h3>📋 كشف سجل العمليات التفصيلي ({{ $reportTransactions->count() }} حركة)</h3>
-                            <span>يشمل كافة عمليات التفويل والعُهد النقدية خلال الفترة المحددة</span>
+                            <span>
+                                @if($onlySuspicious ?? false)
+                                    يشمل حركات الشاحنات التي عليها هدر أو شبهة نشطة فقط خلال الفترة (الصفوف الحمراء تمثل رحلات الهدر)
+                                @else
+                                    يشمل كافة عمليات التفويل والعُهد النقدية خلال الفترة المحددة
+                                @endif
+                            </span>
                         </div>
 
                         <table class="tbl tbl-dense">
@@ -1946,7 +2035,12 @@
                                         @if($showProfit)
                                             <td class="fw-bold c-green">+{{ number_format($tx->ahmed_profit, 2) }}</td>
                                         @endif
-                                        <td class="text-right">{{ $tx->notes ?: '—' }}</td>
+                                        <td class="text-right">
+                                            {{ $tx->notes ?: '—' }}
+                                            @if(isset($solvedRadarAlertIds[$tx->id]))
+                                                <span class="b-partial">هدر معالج</span>
+                                            @endif
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>

@@ -106,6 +106,167 @@ class GasStationController extends SystemController
         }
     }
 
+    /**
+     * قراءة معايير رادار كشف الشبهات والهدر بعد احتساب نسبة السماح
+     */
+    protected function getRadarThresholds(): array
+    {
+        $radarMinEff        = (float) \App\Services\SystemSetting::get('fuel_radar_min_efficiency', 4.0);
+        $radarMaxCostKm     = (float) \App\Services\SystemSetting::get('fuel_radar_max_cost_km', 7.0);
+        $radarTolerancePct  = (float) \App\Services\SystemSetting::get('fuel_radar_tolerance_pct', 10.0);
+        $effectiveMinEff    = round($radarMinEff * (1 - ($radarTolerancePct / 100)), 2);
+        $effectiveMaxCostKm = round($radarMaxCostKm * (1 + ($radarTolerancePct / 100)), 2);
+
+        return compact(
+            'radarMinEff',
+            'radarMaxCostKm',
+            'radarTolerancePct',
+            'effectiveMinEff',
+            'effectiveMaxCostKm'
+        );
+    }
+
+    /**
+     * توحيد المفتاح التعريفي للشاحنة / المركبة عبر كل استعلامات وتقارير البنزينة
+     */
+    protected function resolveVehicleKey(object $tx): string
+    {
+        $car = trim((string) ($tx->car_number ?? ''));
+        if ($car !== '' && $car !== '-') {
+            return $car;
+        }
+        $driver = trim((string) ($tx->driver_name ?? ''));
+        return $driver !== '' ? $driver : 'غير محدد';
+    }
+
+    /**
+     * فحص ما إذا كانت حركة الوقود تُعد تنبيه هدر أو شبهة وفق معايير الرادار الفعلية
+     */
+    protected function isRadarAlertTransaction(object $tx, float $effectiveMinEff, float $effectiveMaxCostKm): bool
+    {
+        if (floatval($tx->liters ?? 0) <= 0) {
+            return false;
+        }
+        $rate      = floatval($tx->consumption_rate ?? 0);
+        $costKm    = floatval($tx->cost_per_km ?? 0);
+        $isLowEff  = ((int) ($tx->is_full_tank ?? 0) === 1 && $rate > 0 && $rate < $effectiveMinEff);
+        $isHighCKm = ($costKm > 0 && $costKm > $effectiveMaxCostKm);
+
+        return $isLowEff || $isHighCKm;
+    }
+
+    /**
+     * تحليل مجموعة حركات الوقود لتحديد المركبات (والسيارات/السائقين) التي عليها هدر أو شبهة نشطة (غير معالجة)
+     */
+    protected function analyzeSuspiciousVehicles($rows, float $effectiveMinEff, float $effectiveMaxCostKm): array
+    {
+        $unsolvedVehicles   = [];
+        $solvedVehicles     = [];
+        $suspiciousVehicles = [];
+        $unsolvedCars       = [];
+        $solvedCars         = [];
+        $unsolvedDrivers    = [];
+        $solvedDrivers      = [];
+        $grouped            = [];
+
+        foreach ($rows as $row) {
+            $vehKey = $this->resolveVehicleKey($row);
+            $grouped[$vehKey][] = $row;
+
+            if (!$this->isRadarAlertTransaction($row, $effectiveMinEff, $effectiveMaxCostKm)) {
+                continue;
+            }
+
+            $car    = trim((string) ($row->car_number ?? ''));
+            $driver = trim((string) ($row->driver_name ?? ''));
+            $hasCar = ($car !== '' && $car !== '-');
+            $hasDrv = ($driver !== '' && $driver !== '-');
+
+            if (!empty($row->radar_solved)) {
+                $solvedVehicles[$vehKey] = ($solvedVehicles[$vehKey] ?? 0) + 1;
+                if ($hasCar) {
+                    $solvedCars[$car] = ($solvedCars[$car] ?? 0) + 1;
+                }
+                if ($hasDrv) {
+                    $solvedDrivers[$driver] = ($solvedDrivers[$driver] ?? 0) + 1;
+                }
+            } else {
+                $unsolvedVehicles[$vehKey] = ($unsolvedVehicles[$vehKey] ?? 0) + 1;
+                if ($hasCar) {
+                    $unsolvedCars[$car] = ($unsolvedCars[$car] ?? 0) + 1;
+                }
+                if ($hasDrv) {
+                    $unsolvedDrivers[$driver] = ($unsolvedDrivers[$driver] ?? 0) + 1;
+                }
+            }
+        }
+
+        foreach ($grouped as $vehKey => $vehRows) {
+            $unsolvedCnt = $unsolvedVehicles[$vehKey] ?? 0;
+            $solvedCnt   = $solvedVehicles[$vehKey] ?? 0;
+
+            if ($unsolvedCnt > 0) {
+                $suspiciousVehicles[$vehKey] = true;
+                continue;
+            }
+
+            if ($solvedCnt === 0) {
+                $rateSum = 0.0;
+                $rateCnt = 0;
+                $costSum = 0.0;
+                $costCnt = 0;
+                foreach ($vehRows as $vr) {
+                    if (floatval($vr->liters ?? 0) <= 0) {
+                        continue;
+                    }
+                    $r = floatval($vr->consumption_rate ?? 0);
+                    $c = floatval($vr->cost_per_km ?? 0);
+                    if ($r > 0) {
+                        $rateSum += $r;
+                        $rateCnt++;
+                    }
+                    if ($c > 0) {
+                        $costSum += $c;
+                        $costCnt++;
+                    }
+                }
+                $avgEff  = $rateCnt > 0 ? round($rateSum / $rateCnt, 2) : 0.0;
+                $avgCost = $costCnt > 0 ? round($costSum / $costCnt, 2) : 0.0;
+                if (($avgEff > 0 && $avgEff < $effectiveMinEff) || ($avgCost > 0 && $avgCost > $effectiveMaxCostKm)) {
+                    $suspiciousVehicles[$vehKey] = true;
+                }
+            }
+        }
+
+        return [
+            'vehicle_keys'        => array_map('strval', array_keys($suspiciousVehicles)),
+            'suspicious_vehicles' => $suspiciousVehicles,
+            'unsolved_vehicles'   => $unsolvedVehicles,
+            'solved_vehicles'     => $solvedVehicles,
+            'unsolved_cars'       => $unsolvedCars,
+            'solved_cars'         => $solvedCars,
+            'unsolved_drivers'    => $unsolvedDrivers,
+            'solved_drivers'      => $solvedDrivers,
+            'total_vehicles'      => count($grouped),
+        ];
+    }
+
+    /**
+     * تقييد استعلام fuel_transactions بالمركبات التي عليها هدر أو شبهة نشطة فقط
+     */
+    protected function applySuspiciousVehicleFilter($query, array $suspiciousVehicleKeys, string $prefix = ''): void
+    {
+        if (empty($suspiciousVehicleKeys)) {
+            $query->whereRaw('1 = 0');
+            return;
+        }
+        $p = $prefix ? rtrim($prefix, '.') . '.' : '';
+        $query->whereIn(
+            DB::raw("COALESCE(NULLIF(NULLIF(TRIM({$p}car_number), ''), '-'), NULLIF(TRIM({$p}driver_name), ''), 'غير محدد')"),
+            array_map('strval', $suspiciousVehicleKeys)
+        );
+    }
+
     public function gasStation(Request $request)
     {
         $this->ensureRadarSolvedColumns();
@@ -208,9 +369,14 @@ class GasStationController extends SystemController
         $resolvedTo   = $periodInfo['to'];
         $periodLabel  = $periodInfo['label'];
         $hasSupersededCol = Schema::hasColumn('fuel_transactions', 'superseded_by');
+        $hasRadarSolvedCol = Schema::hasColumn('fuel_transactions', 'radar_solved');
+        $onlySuspicious   = $request->boolean('only_suspicious');
 
-        // إعداد دالة الفلترة الشاملة لتطبيقها على جميع استعلامات الشاشة والتقارير
-        $applyFilters = function($q, $prefix = '') use ($request, $resolvedFrom, $resolvedTo, $hasSupersededCol) {
+        // جلب معايير الرادار ونسبة السماح
+        extract($this->getRadarThresholds());
+
+        // دالة الفلترة الأساسية (بدون فلتر عربيات الهدر) لحساب إجمالي العربيات المشبوهة وتنبيهات الرادار بدقة
+        $applyBaseFilters = function($q, $prefix = '') use ($request, $resolvedFrom, $resolvedTo, $hasSupersededCol) {
             $p = $prefix ? rtrim($prefix, '.') . '.' : '';
 
             if ($hasSupersededCol) {
@@ -240,6 +406,28 @@ class GasStationController extends SystemController
             }
             if ($resolvedTo) {
                 $q->whereDate($p . 'created_at', '<=', $resolvedTo);
+            }
+            return $q;
+        };
+
+        $suspicionScanCols = ['id', 'car_number', 'driver_name', 'liters', 'is_full_tank', 'consumption_rate', 'cost_per_km'];
+        if ($hasRadarSolvedCol) {
+            $suspicionScanCols[] = 'radar_solved';
+        }
+        $suspicionScanQuery = DB::table('fuel_transactions')->select($suspicionScanCols);
+        $applyBaseFilters($suspicionScanQuery);
+        $suspicionStats          = $this->analyzeSuspiciousVehicles($suspicionScanQuery->get(), $effectiveMinEff, $effectiveMaxCostKm);
+        $suspiciousVehicleKeys   = $suspicionStats['vehicle_keys'];
+        $suspiciousVehiclesCount = count($suspiciousVehicleKeys);
+        $totalBaseVehiclesCount  = $suspicionStats['total_vehicles'];
+        $unsolvedVehiclesMap     = $suspicionStats['unsolved_vehicles'];
+        $solvedVehiclesMap       = $suspicionStats['solved_vehicles'];
+
+        // إعداد دالة الفلترة الشاملة لتطبيقها على جميع استعلامات الشاشة والتقارير
+        $applyFilters = function($q, $prefix = '') use ($applyBaseFilters, $onlySuspicious, $suspiciousVehicleKeys) {
+            $applyBaseFilters($q, $prefix);
+            if ($onlySuspicious) {
+                $this->applySuspiciousVehicleFilter($q, $suspiciousVehicleKeys, (string) $prefix);
             }
             return $q;
         };
@@ -387,26 +575,17 @@ class GasStationController extends SystemController
             ->get();
 
         // 🚨 رادار كشف الشبهات والهدر (Suspicious Activity Alerts)
-        // جلب المعايير من الإعدادات مع نسبة التفاوت والسماح %
-        $radarMinEff = (float) \App\Services\SystemSetting::get('fuel_radar_min_efficiency', 4.0);
-        $radarMaxCostKm = (float) \App\Services\SystemSetting::get('fuel_radar_max_cost_km', 7.0);
-        $radarTolerancePct = (float) \App\Services\SystemSetting::get('fuel_radar_tolerance_pct', 10.0);
-
-        // الحدود الفعلية مع تطبيق نسبة السماح (مثلاً: 4.0 - 10% = 3.6 كم/لتر ، و 7.0 + 10% = 7.7 ج/كم)
-        $effectiveMinEff = round($radarMinEff * (1 - ($radarTolerancePct / 100)), 2);
-        $effectiveMaxCostKm = round($radarMaxCostKm * (1 + ($radarTolerancePct / 100)), 2);
-
         $suspiciousAlerts = [];
         $solvedRadarAlerts = [];
         $suspiciousMap = [];
         $solvedSuspiciousMap = [];
-        $unsolvedCarsMap = [];
-        $unsolvedDriversMap = [];
-        $solvedCarsMap = [];
-        $solvedDriversMap = [];
+        $unsolvedCarsMap = $suspicionStats['unsolved_cars'];
+        $unsolvedDriversMap = $suspicionStats['unsolved_drivers'];
+        $solvedCarsMap = $suspicionStats['solved_cars'];
+        $solvedDriversMap = $suspicionStats['solved_drivers'];
         $allHandledAlertIds = [];
 
-        // أ) كشف استهلاك مفرط (أقل من الحد المعتمد بعد احتساب نسبة السماح) مع تطبيق الفلاتر
+        // أ) كشف استهلاك مفرط (أقل من الحد المعتمد بعد احتساب نسبة السماح) مع تطبيق الفلاتر الأساسية
         $abnormalQuery = DB::table('fuel_transactions as ft')
             ->leftJoin('transport_companies as tc', 'ft.company_id', '=', 'tc.id')
             ->leftJoin('gas_stations as gs', 'ft.station_id', '=', 'gs.id')
@@ -414,7 +593,7 @@ class GasStationController extends SystemController
             ->whereNotNull('ft.consumption_rate')
             ->where('ft.consumption_rate', '>', 0)
             ->where('ft.consumption_rate', '<', $effectiveMinEff);
-        $applyFilters($abnormalQuery, 'ft');
+        $applyBaseFilters($abnormalQuery, 'ft');
         $abnormalConsumption = $abnormalQuery
             ->select('ft.*', 'tc.company_name', 'gs.station_name')
             ->orderByDesc('ft.id')
@@ -474,14 +653,14 @@ class GasStationController extends SystemController
             }
         }
 
-        // ب) كشف تكلفة الكيلومتر المرتفعة بشكل شاذ (> الحد المعتمد بعد احتساب نسبة السماح) مع تطبيق الفلاتر
+        // ب) كشف تكلفة الكيلومتر المرتفعة بشكل شاذ (> الحد المعتمد بعد احتساب نسبة السماح) مع تطبيق الفلاتر الأساسية
         $highCostQuery = DB::table('fuel_transactions as ft')
             ->leftJoin('transport_companies as tc', 'ft.company_id', '=', 'tc.id')
             ->leftJoin('gas_stations as gs', 'ft.station_id', '=', 'gs.id')
             ->whereNotNull('ft.cost_per_km')
             ->where('ft.cost_per_km', '>', $effectiveMaxCostKm)
             ->whereNotIn('ft.id', $allHandledAlertIds);
-        $applyFilters($highCostQuery, 'ft');
+        $applyBaseFilters($highCostQuery, 'ft');
         $highCostTrips = $highCostQuery
             ->select('ft.*', 'tc.company_name', 'gs.station_name')
             ->orderByDesc('ft.id')
@@ -651,6 +830,8 @@ class GasStationController extends SystemController
             'topVehicles', 'fuelDistribution', 'detailedFleetReport', 'detailedCarsReport', 'detailedDriversReport', 'companyBreakdown',
             'suspiciousAlerts', 'solvedRadarAlerts', 'suspiciousMap', 'solvedSuspiciousMap',
             'unsolvedCarsMap', 'unsolvedDriversMap', 'solvedCarsMap', 'solvedDriversMap',
+            'unsolvedVehiclesMap', 'solvedVehiclesMap',
+            'onlySuspicious', 'suspiciousVehiclesCount', 'totalBaseVehiclesCount',
             'radarMinEff', 'radarMaxCostKm', 'radarTolerancePct', 'effectiveMinEff', 'effectiveMaxCostKm',
             'filterCarOptions', 'filterDriverOptions', 'destinations',
             'defaultCompany', 'defaultFuelItem', 'compareStationOptions', 'compareDestinationOptions',
@@ -990,15 +1171,38 @@ class GasStationController extends SystemController
         }
 
         // معايير الرادار
-        $radarMinEff = (float) \App\Services\SystemSetting::get('fuel_radar_min_efficiency', 4.0);
-        $radarMaxCostKm = (float) \App\Services\SystemSetting::get('fuel_radar_max_cost_km', 7.0);
-        $radarTolerancePct = (float) \App\Services\SystemSetting::get('fuel_radar_tolerance_pct', 10.0);
-        $effectiveMinEff = round($radarMinEff * (1 - ($radarTolerancePct / 100)), 2);
-        $effectiveMaxCostKm = round($radarMaxCostKm * (1 + ($radarTolerancePct / 100)), 2);
+        extract($this->getRadarThresholds());
 
-        $hasSupersededCol = Schema::hasColumn('fuel_transactions', 'superseded_by');
+        $hasSupersededCol  = Schema::hasColumn('fuel_transactions', 'superseded_by');
+        $hasRadarSolvedCol = Schema::hasColumn('fuel_transactions', 'radar_solved');
+        $onlySuspicious    = $request->boolean('only_suspicious');
+        $suspiciousVehicleKeys = [];
 
-        $getStats = function ($vehicleKey) use ($request, $effectiveMinEff, $effectiveMaxCostKm, $compareType, $hasSupersededCol) {
+        if ($onlySuspicious) {
+            $scanCols = ['id', 'car_number', 'driver_name', 'liters', 'is_full_tank', 'consumption_rate', 'cost_per_km'];
+            if ($hasRadarSolvedCol) {
+                $scanCols[] = 'radar_solved';
+            }
+            $scanQuery = DB::table('fuel_transactions')->select($scanCols);
+            if ($hasSupersededCol) {
+                $scanQuery->whereNull('superseded_by');
+            }
+            if ($request->filled('company_id')) {
+                $scanQuery->where('company_id', $request->company_id);
+            }
+            if ($compareType !== 'station' && $request->filled('station_id')) {
+                $scanQuery->where('station_id', $request->station_id);
+            }
+            if ($request->filled('from')) {
+                $scanQuery->whereDate('created_at', '>=', $request->from);
+            }
+            if ($request->filled('to')) {
+                $scanQuery->whereDate('created_at', '<=', $request->to);
+            }
+            $suspiciousVehicleKeys = $this->analyzeSuspiciousVehicles($scanQuery->get(), $effectiveMinEff, $effectiveMaxCostKm)['vehicle_keys'];
+        }
+
+        $getStats = function ($vehicleKey) use ($request, $effectiveMinEff, $effectiveMaxCostKm, $compareType, $hasSupersededCol, $onlySuspicious, $suspiciousVehicleKeys) {
             $txQuery = DB::table('fuel_transactions as ft')
                 ->leftJoin('transport_companies as tc', 'ft.company_id', '=', 'tc.id')
                 ->leftJoin('gas_stations as gs', 'ft.station_id', '=', 'gs.id');
@@ -1009,11 +1213,17 @@ class GasStationController extends SystemController
             if ($request->filled('company_id')) {
                 $txQuery->where('ft.company_id', $request->company_id);
             }
+            if ($compareType !== 'station' && $request->filled('station_id')) {
+                $txQuery->where('ft.station_id', $request->station_id);
+            }
             if ($request->filled('from')) {
                 $txQuery->whereDate('ft.created_at', '>=', $request->from);
             }
             if ($request->filled('to')) {
                 $txQuery->whereDate('ft.created_at', '<=', $request->to);
+            }
+            if ($onlySuspicious) {
+                $this->applySuspiciousVehicleFilter($txQuery, $suspiciousVehicleKeys, 'ft');
             }
 
             if ($compareType === 'station') {
@@ -1563,7 +1773,10 @@ class GasStationController extends SystemController
      */
     public function exportGasReport(Request $request)
     {
+        $this->ensureRadarSolvedColumns();
         $this->syncAndRecalculateFuelTrips();
+
+        $onlySuspicious = $request->boolean('only_suspicious');
 
         $mode = trim((string) $request->input('mode', 'company_report'));
         if (!in_array($mode, ['company_report', 'analytics', 'comparisons', 'logs'], true)) {
@@ -1662,16 +1875,24 @@ class GasStationController extends SystemController
         }
 
         // ترتيب تصاعدي في تقرير شركة النقل لتسلسل الأسبوع، وتنازلي في سجل العمليات العام
-        $reportTransactions = ($mode === 'company_report')
+        $baseTransactions = ($mode === 'company_report')
             ? $query->orderBy('ft.id', 'asc')->get()
             : $query->orderBy('ft.id', 'desc')->get();
 
         // معايير الرادار
-        $radarMinEff        = (float) \App\Services\SystemSetting::get('fuel_radar_min_efficiency', 4.0);
-        $radarMaxCostKm     = (float) \App\Services\SystemSetting::get('fuel_radar_max_cost_km', 7.0);
-        $radarTolerancePct  = (float) \App\Services\SystemSetting::get('fuel_radar_tolerance_pct', 10.0);
-        $effectiveMinEff    = round($radarMinEff * (1 - ($radarTolerancePct / 100)), 2);
-        $effectiveMaxCostKm = round($radarMaxCostKm * (1 + ($radarTolerancePct / 100)), 2);
+        extract($this->getRadarThresholds());
+
+        // تحليل المركبات التي عليها هدر أو شبهة نشطة (غير معالجة) قبل تطبيق الفلتر لإظهار العداد بدقة
+        $suspicionStats          = $this->analyzeSuspiciousVehicles($baseTransactions, $effectiveMinEff, $effectiveMaxCostKm);
+        $suspiciousVehiclesMap   = $suspicionStats['suspicious_vehicles'];
+        $unsolvedVehiclesMap     = $suspicionStats['unsolved_vehicles'];
+        $solvedVehiclesMap       = $suspicionStats['solved_vehicles'];
+        $suspiciousVehiclesCount = count($suspicionStats['vehicle_keys']);
+        $totalBaseVehiclesCount  = $suspicionStats['total_vehicles'];
+
+        $reportTransactions = $onlySuspicious
+            ? $baseTransactions->filter(fn($t) => isset($suspiciousVehiclesMap[$this->resolveVehicleKey($t)]))->values()
+            : $baseTransactions;
 
         $fuelOnlyRows    = $reportTransactions->filter(fn($t) => floatval($t->liters ?? 0) > 0);
         $custodyOnlyRows = $reportTransactions->filter(fn($t) => floatval($t->liters ?? 0) <= 0 && floatval($t->cash_advance ?? 0) > 0);
@@ -1745,11 +1966,9 @@ class GasStationController extends SystemController
 
         // 🚛 2) جدول كفاءة وأداء شاحنات الأسطول التفصيلي
         $fleetTable = $reportTransactions
-            ->groupBy(function ($t) {
-                $c = trim((string) ($t->car_number ?? ''));
-                return ($c !== '' && $c !== '-') ? $c : trim((string) ($t->driver_name ?? 'غير محدد'));
-            })
-            ->map(function ($items, $vehKey) use ($effectiveMinEff, $effectiveMaxCostKm) {
+            ->groupBy(fn($t) => $this->resolveVehicleKey($t))
+            ->map(function ($items, $vehKey) use ($suspiciousVehiclesMap, $unsolvedVehiclesMap, $solvedVehiclesMap) {
+                $vehKey   = (string) $vehKey;
                 $fRows    = $items->filter(fn($x) => floatval($x->liters ?? 0) > 0);
                 $cRows    = $items->filter(fn($x) => floatval($x->liters ?? 0) <= 0 && floatval($x->cash_advance ?? 0) > 0);
                 $vRates   = $fRows->pluck('consumption_rate')->filter(fn($r) => floatval($r) > 0);
@@ -1759,32 +1978,36 @@ class GasStationController extends SystemController
                     ->unique()
                     ->values()
                     ->implode('، ');
-                $carNum   = $items->pluck('car_number')->filter(fn($c) => $c && $c !== '-')->first() ?: '—';
-                $avgEff   = $vRates->isNotEmpty() ? round($vRates->avg(), 2) : 0;
-                $avgCKm   = $vCostKm->isNotEmpty() ? round($vCostKm->avg(), 2) : 0;
-                $totCost  = round((float) $items->sum('total_on_company'), 2);
-                $totAdv   = round((float) $items->sum('cash_advance'), 2);
-                $isSusp   = ($avgEff > 0 && $avgEff < $effectiveMinEff) || ($avgCKm > 0 && $avgCKm > $effectiveMaxCostKm);
+                $carNum      = $items->pluck('car_number')->filter(fn($c) => $c && $c !== '-')->first() ?: '—';
+                $avgEff      = $vRates->isNotEmpty() ? round($vRates->avg(), 2) : 0;
+                $avgCKm      = $vCostKm->isNotEmpty() ? round($vCostKm->avg(), 2) : 0;
+                $totCost     = round((float) $items->sum('total_on_company'), 2);
+                $totAdv      = round((float) $items->sum('cash_advance'), 2);
+                $unsolvedCnt = (int) ($unsolvedVehiclesMap[$vehKey] ?? 0);
+                $solvedCnt   = (int) ($solvedVehiclesMap[$vehKey] ?? 0);
+                $isSusp      = isset($suspiciousVehiclesMap[$vehKey]);
 
                 return (object) [
-                    'vehicle_key'    => $vehKey,
-                    'car_number'     => $carNum,
-                    'drivers_list'   => $drivers ?: ($carNum === '—' ? $vehKey : '—'),
-                    'total_ops'      => $items->count(),
-                    'fuel_ops'       => $fRows->count(),
-                    'full_fills'     => $fRows->where('is_full_tank', 1)->count(),
-                    'partial_fills'  => $fRows->filter(fn($x) => !$x->is_full_tank)->count(),
-                    'custody_fills'  => $cRows->count(),
-                    'total_liters'   => round((float) $fRows->sum('liters'), 1),
-                    'total_distance' => round((float) $fRows->sum('distance_km'), 1),
-                    'total_advance'  => $totAdv,
-                    'fuel_billing'   => max(0.0, round($totCost - $totAdv, 2)),
-                    'total_cost'     => $totCost,
-                    'total_profit'   => round((float) $items->sum('ahmed_profit'), 2),
-                    'avg_efficiency' => $avgEff,
-                    'avg_cost_km'    => $avgCKm,
-                    'last_odometer'  => $fRows->max('odometer'),
-                    'is_suspicious'  => $isSusp,
+                    'vehicle_key'           => $vehKey,
+                    'car_number'            => $carNum,
+                    'drivers_list'          => $drivers ?: ($carNum === '—' ? $vehKey : '—'),
+                    'total_ops'             => $items->count(),
+                    'fuel_ops'              => $fRows->count(),
+                    'full_fills'            => $fRows->where('is_full_tank', 1)->count(),
+                    'partial_fills'         => $fRows->filter(fn($x) => !$x->is_full_tank)->count(),
+                    'custody_fills'         => $cRows->count(),
+                    'total_liters'          => round((float) $fRows->sum('liters'), 1),
+                    'total_distance'        => round((float) $fRows->sum('distance_km'), 1),
+                    'total_advance'         => $totAdv,
+                    'fuel_billing'          => max(0.0, round($totCost - $totAdv, 2)),
+                    'total_cost'            => $totCost,
+                    'total_profit'          => round((float) $items->sum('ahmed_profit'), 2),
+                    'avg_efficiency'        => $avgEff,
+                    'avg_cost_km'           => $avgCKm,
+                    'last_odometer'         => $fRows->max('odometer'),
+                    'is_suspicious'         => $isSusp,
+                    'unsolved_alerts_count' => $unsolvedCnt,
+                    'solved_alerts_count'   => $solvedCnt,
                 ];
             })
             ->sortByDesc(fn($row) => ($row->total_liters * 100000) + $row->total_cost)
@@ -1864,35 +2087,40 @@ class GasStationController extends SystemController
             ->sortByDesc('total_cost')
             ->values();
 
-        // 🚨 8) تنبيهات الرادار والهدر خلال الفترة
+        // 🚨 8) تنبيهات الرادار والهدر النشطة خلال الفترة (مع استبعاد الاستثناءات المعالجة Solved)
         $radarAlerts = [];
         $radarAlertIds = [];
+        $solvedRadarAlertIds = [];
         foreach ($fuelOnlyRows->sortByDesc('id') as $ftRow) {
-            $rate   = floatval($ftRow->consumption_rate ?? 0);
-            $costKm = floatval($ftRow->cost_per_km ?? 0);
-            $isLowEff  = ($ftRow->is_full_tank == 1 && $rate > 0 && $rate < $effectiveMinEff);
-            $isHighCKm = ($costKm > 0 && $costKm > $effectiveMaxCostKm);
-            if ($isLowEff || $isHighCKm) {
-                $vehTitle = ($ftRow->car_number && $ftRow->car_number !== '-') ? $ftRow->car_number : $ftRow->driver_name;
-                $burned   = ($ftRow->distance_km > 0 && $rate > 0) ? round($ftRow->distance_km / $rate, 1) : floatval($ftRow->liters);
-                $radarAlerts[] = (object) [
-                    'id'               => $ftRow->id,
-                    'date'             => $ftRow->created_at ? \Carbon\Carbon::parse($ftRow->created_at)->format('Y-m-d H:i') : '—',
-                    'vehicle_title'    => $vehTitle,
-                    'driver_name'      => $ftRow->driver_name ?: '—',
-                    'station_name'     => $ftRow->station_name ?: '—',
-                    'route'            => $ftRow->notes ?: '—',
-                    'distance_km'      => floatval($ftRow->distance_km ?? 0),
-                    'liters'           => $burned,
-                    'consumption_rate' => $rate,
-                    'cost_per_km'      => $costKm,
-                    'total_cost'       => floatval($ftRow->total_on_company ?? 0),
-                    'issue_label'      => $isLowEff
-                        ? 'استهلاك وقود مرتفع (' . number_format($rate, 2) . ' كم/لتر أقل من ' . $effectiveMinEff . ')'
-                        : 'تكلفة كيلومتر مرتفعة (' . number_format($costKm, 2) . ' ج/كم أعلى من ' . $effectiveMaxCostKm . ')',
-                ];
-                $radarAlertIds[$ftRow->id] = true;
+            if (!$this->isRadarAlertTransaction($ftRow, $effectiveMinEff, $effectiveMaxCostKm)) {
+                continue;
             }
+            if (!empty($ftRow->radar_solved)) {
+                $solvedRadarAlertIds[$ftRow->id] = true;
+                continue;
+            }
+            $rate     = floatval($ftRow->consumption_rate ?? 0);
+            $costKm   = floatval($ftRow->cost_per_km ?? 0);
+            $isLowEff = ((int) ($ftRow->is_full_tank ?? 0) === 1 && $rate > 0 && $rate < $effectiveMinEff);
+            $vehTitle = $this->resolveVehicleKey($ftRow);
+            $burned   = ($ftRow->distance_km > 0 && $rate > 0) ? round($ftRow->distance_km / $rate, 1) : floatval($ftRow->liters);
+            $radarAlerts[] = (object) [
+                'id'               => $ftRow->id,
+                'date'             => $ftRow->created_at ? \Carbon\Carbon::parse($ftRow->created_at)->format('Y-m-d H:i') : '—',
+                'vehicle_title'    => $vehTitle,
+                'driver_name'      => $ftRow->driver_name ?: '—',
+                'station_name'     => $ftRow->station_name ?: '—',
+                'route'            => $ftRow->notes ?: '—',
+                'distance_km'      => floatval($ftRow->distance_km ?? 0),
+                'liters'           => $burned,
+                'consumption_rate' => $rate,
+                'cost_per_km'      => $costKm,
+                'total_cost'       => floatval($ftRow->total_on_company ?? 0),
+                'issue_label'      => $isLowEff
+                    ? 'استهلاك وقود مرتفع (' . number_format($rate, 2) . ' كم/لتر أقل من ' . $effectiveMinEff . ')'
+                    : 'تكلفة كيلومتر مرتفعة (' . number_format($costKm, 2) . ' ج/كم أعلى من ' . $effectiveMaxCostKm . ')',
+            ];
+            $radarAlertIds[$ftRow->id] = true;
         }
 
         // ⚖️ 9) بيانات وتصنيفات وضع المقارنات والشارتات (mode = comparisons)
@@ -2003,8 +2231,16 @@ class GasStationController extends SystemController
                 }
             }
 
-            // اختيار تلقائي لأول طرفين إذا لم يُحددا في الرابط
+            // اختيار تلقائي لأول طرفين إذا لم يُحددا في الرابط (أو خرجا عن نطاق الفلتر عند تفعيل الهدر فقط)
             $validOptionKeys = array_values(array_unique(array_column($comparePartiesOptions, 'value')));
+            if ($onlySuspicious) {
+                if ($compareA !== '' && !in_array($compareA, $validOptionKeys, true)) {
+                    $compareA = '';
+                }
+                if ($compareB !== '' && !in_array($compareB, $validOptionKeys, true)) {
+                    $compareB = '';
+                }
+            }
             if ($compareA === '' && isset($validOptionKeys[0])) {
                 $compareA = $validOptionKeys[0];
             }
@@ -2019,12 +2255,14 @@ class GasStationController extends SystemController
 
             if ($compareA !== '' && $compareB !== '' && $compareA !== $compareB) {
                 $subReq = Request::create('/gas-station/compare-vehicles', 'GET', [
-                    'type'       => $compareType,
-                    'vehicle_a'  => $compareA,
-                    'vehicle_b'  => $compareB,
-                    'company_id' => $selectedCompanyId,
-                    'from'       => $resolvedFrom,
-                    'to'         => $resolvedTo,
+                    'type'            => $compareType,
+                    'vehicle_a'       => $compareA,
+                    'vehicle_b'       => $compareB,
+                    'company_id'      => $selectedCompanyId,
+                    'station_id'      => $compareType !== 'station' ? $selectedStationId : '',
+                    'from'            => $resolvedFrom,
+                    'to'              => $resolvedTo,
+                    'only_suspicious' => $onlySuspicious ? 1 : 0,
                 ]);
                 $cmpResponse = $this->getVehicleComparison($subReq);
                 $cmpDecoded  = json_decode($cmpResponse->getContent(), true);
@@ -2035,14 +2273,15 @@ class GasStationController extends SystemController
         }
 
         return view('gas_station_pdf', compact(
-            'mode', 'showProfit', 'companies', 'stations', 'defaultCompany',
+            'mode', 'showProfit', 'onlySuspicious', 'suspiciousVehiclesCount', 'totalBaseVehiclesCount',
+            'companies', 'stations', 'defaultCompany',
             'selectedCompanyId', 'selectedCompany', 'companyTitle',
             'selectedStationId', 'selectedStation', 'selectedCar', 'selectedDriver',
             'filterPeriod', 'resolvedFrom', 'resolvedTo', 'periodLabel',
             'radarMinEff', 'radarMaxCostKm', 'radarTolerancePct', 'effectiveMinEff', 'effectiveMaxCostKm',
             'summary', 'dailyFuelSeries', 'fleetTable', 'topVehiclesChart', 'efficiencyChart',
             'stationSummary', 'routeSummary', 'companySummary',
-            'radarAlerts', 'radarAlertIds', 'reportTransactions',
+            'radarAlerts', 'radarAlertIds', 'solvedRadarAlertIds', 'reportTransactions',
             'compareType', 'criterion', 'compareA', 'compareB',
             'comparisonRankings', 'comparePartiesOptions', 'comparisonHeadToHead'
         ));

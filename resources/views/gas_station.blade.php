@@ -629,7 +629,7 @@
         $hasActiveFilters = (
             request()->hasAny(['filter_company','filter_station','filter_car','filter_driver','filter_from','filter_to'])
             && collect(request()->only(['filter_company','filter_station','filter_car','filter_driver','filter_from','filter_to']))->filter(fn($v) => $v !== null && $v !== '')->isNotEmpty()
-        ) || $hasExplicitPeriod;
+        ) || $hasExplicitPeriod || request()->boolean('only_suspicious');
         $activeTab = request('tab', 'entry');
         if (!in_array($activeTab, ['entry', 'analytics', 'comparison'])) $activeTab = 'entry';
         if (($hasActiveFilters || request()->has('period')) && !request()->has('tab')) $activeTab = 'analytics';
@@ -657,7 +657,8 @@
         </ul>
 
         <div class="d-flex align-items-center gap-2 flex-wrap no-print">
-            <a href="{{ route('gas.export_report', ['mode' => 'company_report', 'period' => 'week', 'filter_company' => request('filter_company', $defaultCompany->id ?? '')]) }}"
+            <a href="{{ route('gas.export_report', array_filter(['mode' => 'company_report', 'period' => 'week', 'filter_company' => request('filter_company', $defaultCompany->id ?? ''), 'only_suspicious' => ($onlySuspicious ?? false) ? 1 : null], fn($v) => $v !== null)) }}"
+               id="topCompanyWeeklyPdfLink"
                target="_blank"
                class="btn btn-primary fw-bold px-3 py-2 rounded-3 shadow-sm d-inline-flex align-items-center gap-2"
                style="background: linear-gradient(135deg, #1d4ed8 0%, #0f172a 100%); border: none;"
@@ -1359,10 +1360,28 @@
                     <input type="date" name="filter_to" id="analytics_filter_to" class="form-control form-control-sm" value="{{ $resolvedTo ?? request('filter_to') }}" onchange="onCustomAnalyticsDateChange()">
                 </div>
                 <div class="col-12 d-flex gap-2 justify-content-between align-items-center mt-2 pt-2 border-top flex-wrap">
-                    <div class="small text-muted">
-                        <i class="fa fa-circle-info text-primary me-1"></i>
-                        إجمالي العمليات بالفترة: <strong>{{ $kpi->total_ops ?? 0 }}</strong>
-                        ({{ $kpi->fuel_ops ?? 0 }} تفويلة وقود · {{ $kpi->custody_ops ?? 0 }} عهدة بدون وقود)
+                    <div class="d-flex align-items-center gap-3 flex-wrap">
+                        <div class="small text-muted">
+                            <i class="fa fa-circle-info text-primary me-1"></i>
+                            إجمالي العمليات بالفترة: <strong>{{ $kpi->total_ops ?? 0 }}</strong>
+                            ({{ $kpi->fuel_ops ?? 0 }} تفويلة وقود · {{ $kpi->custody_ops ?? 0 }} عهدة بدون وقود)
+                        </div>
+                        <label id="analytics_filter_suspicious_label"
+                               for="analytics_filter_suspicious"
+                               class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-3 border fw-bold small mb-0 {{ ($onlySuspicious ?? false) ? 'bg-danger text-white border-danger shadow-sm' : 'bg-danger-subtle text-danger border-danger-subtle' }}"
+                               style="cursor:pointer; user-select:none;"
+                               title="تصفية التقارير والطباعة والتصدير لعرض العربيات التي عليها تنبيهات هدر أو شبهة نشطة فقط">
+                            <input type="checkbox"
+                                   class="form-check-input m-0"
+                                   id="analytics_filter_suspicious"
+                                   name="only_suspicious"
+                                   value="1"
+                                   {{ ($onlySuspicious ?? false) ? 'checked' : '' }}
+                                   onchange="syncSuspiciousToggleStyle(this)">
+                            <i class="fa fa-triangle-exclamation"></i>
+                            <span>عربيات الهدر والشبهات فقط</span>
+                            <span id="analytics_filter_suspicious_badge" class="badge {{ ($onlySuspicious ?? false) ? 'bg-white text-danger' : 'bg-danger text-white' }} fw-bolder">{{ $suspiciousVehiclesCount ?? 0 }}</span>
+                        </label>
                     </div>
                     <div class="d-flex gap-2 flex-wrap">
                         <button type="submit" class="btn-report-solid primary-btn">
@@ -1388,6 +1407,7 @@
                         @if($fStation)<span class="badge bg-dark">⛽ {{ $fStation->station_name ?? $fStation->name }}</span>@endif
                         @if(request('filter_car'))<span class="badge bg-primary">🚗 {{ request('filter_car') }}</span>@endif
                         @if(request('filter_driver'))<span class="badge bg-secondary">👤 {{ request('filter_driver') }}</span>@endif
+                        @if($onlySuspicious ?? false)<span class="badge bg-danger">🚨 عربيات الهدر والشبهات فقط ({{ $suspiciousVehiclesCount ?? 0 }})</span>@endif
                         <span class="badge bg-light text-dark border">{{ $kpi->total_ops ?? 0 }} عملية</span>
                     </div>
                     <a href="{{ url('/gas-station?tab=analytics') }}" class="btn btn-sm btn-danger fw-bold shadow-sm">
@@ -1542,8 +1562,9 @@
                                 $cCost        = $car->total_cost ?? 0;
                                 $cEff         = $car->avg_efficiency ?? 0;
                                 $cCostKm      = $car->avg_cost_km ?? 0;
-                                $cHasUnsolved = !empty($unsolvedCarsMap[$cCarNumber]);
-                                $cHasSolved   = !empty($solvedCarsMap[$cCarNumber]);
+                                $cLookupKey   = trim((string) $cCarNumber);
+                                $cHasUnsolved = !empty($unsolvedCarsMap[$cLookupKey]);
+                                $cHasSolved   = !empty($solvedCarsMap[$cLookupKey]);
                                 $cSuspicious  = $cHasUnsolved || (!$cHasSolved && (($cEff > 0 && $cEff < ($effectiveMinEff ?? 4.0)) || ($cCostKm > ($effectiveMaxCostKm ?? 7.0))));
                             @endphp
                             <tr class="fleet-row {{ $cSuspicious ? 'table-danger bg-opacity-25' : '' }}" data-search="{{ mb_strtolower($cCarNumber . ' ' . $cDriversList) }}">
@@ -1637,8 +1658,9 @@
                                 $dCost        = $driver->total_cost ?? 0;
                                 $dEff         = $driver->avg_efficiency ?? 0;
                                 $dCostKm      = $driver->avg_cost_km ?? 0;
-                                $dHasUnsolved = !empty($unsolvedDriversMap[$dDriverName]);
-                                $dHasSolved   = !empty($solvedDriversMap[$dDriverName]);
+                                $dLookupKey   = trim((string) $dDriverName);
+                                $dHasUnsolved = !empty($unsolvedDriversMap[$dLookupKey]);
+                                $dHasSolved   = !empty($solvedDriversMap[$dLookupKey]);
                                 $dSuspicious  = $dHasUnsolved || (!$dHasSolved && (($dEff > 0 && $dEff < ($effectiveMinEff ?? 4.0)) || ($dCostKm > ($effectiveMaxCostKm ?? 7.0))));
                             @endphp
                             <tr class="fleet-row {{ $dSuspicious ? 'table-danger bg-opacity-25' : '' }}" data-search="{{ mb_strtolower($dDriverName . ' ' . $dCarsList) }}">
@@ -1732,7 +1754,11 @@
                                 $dTotalCost   = is_array($driver) ? ($driver['total_cost'] ?? 0) : ($driver->total_cost ?? 0);
                                 $avgEff       = is_array($driver) ? ($driver['avg_efficiency'] ?? 0) : ($driver->avg_efficiency ?? 0);
                                 $costKm       = is_array($driver) ? ($driver['avg_cost_km'] ?? $driver['avg_cost_per_km'] ?? 0) : ($driver->avg_cost_km ?? $driver->avg_cost_per_km ?? 0);
-                                $hasSuspicion = ($avgEff > 0 && $avgEff < ($effectiveMinEff ?? 4.0)) || ($costKm > ($effectiveMaxCostKm ?? 7.0));
+                                $vTrimCar     = trim((string) ($dCarNumber ?? ''));
+                                $vLookupKey   = ($vTrimCar !== '' && $vTrimCar !== '-') ? $vTrimCar : trim((string) $dDriverName);
+                                $vHasUnsolved = !empty($unsolvedVehiclesMap[$vLookupKey]);
+                                $vHasSolved   = !empty($solvedVehiclesMap[$vLookupKey]);
+                                $hasSuspicion = $vHasUnsolved || (!$vHasSolved && (($avgEff > 0 && $avgEff < ($effectiveMinEff ?? 4.0)) || ($costKm > ($effectiveMaxCostKm ?? 7.0))));
                             @endphp
                             <tr class="fleet-row {{ $hasSuspicion ? 'table-danger bg-opacity-25' : '' }}" data-search="{{ mb_strtolower($dDriverName . ' ' . ($dCarNumber ?? '')) }}">
                                 <td class="fw-bold text-muted">{{ $idx + 1 }}</td>
@@ -1751,6 +1777,10 @@
                                             <button type="button" class="btn btn-xs btn-danger text-white fw-bold py-0 px-2 rounded-2 shadow-xs" onclick="openDriverReportModal('{{ addslashes($dDriverName) }}', 'auto')" title="تم رصد عمليات استهلاك شاذة أو تكلفة مرتفعة">
                                                 <i class="fa fa-triangle-exclamation"></i> هدر 🚨
                                             </button>
+                                        @elseif($vHasSolved)
+                                            <span class="badge bg-warning-subtle text-dark border border-warning fw-bold py-1 px-2 rounded-2" title="كان بها مشوار هدر وتمت معالجته كاستثناء (Solved)">
+                                                <i class="fa fa-check-double text-success"></i> هدر معالج
+                                            </span>
                                         @endif
                                     </div>
                                 </td>
@@ -3165,7 +3195,7 @@
                 tabInstance.show();
                 initComparisonTab();
             }
-        } else if (urlParams.get('tab') === 'analytics' || ['filter_company','filter_station','filter_car','filter_driver','filter_from','filter_to'].some(k => urlParams.get(k))) {
+        } else if (urlParams.get('tab') === 'analytics' || urlParams.get('only_suspicious') === '1' || ['filter_company','filter_station','filter_car','filter_driver','filter_from','filter_to'].some(k => urlParams.get(k))) {
             const analyticsTabBtn = document.getElementById('tab-analytics-btn');
             if (analyticsTabBtn) {
                 const tabInstance = bootstrap.Tab.getOrCreateInstance(analyticsTabBtn);
@@ -3255,9 +3285,41 @@
     const ACTIVE_FILTER_PERIOD  = @json($filterPeriod ?? 'month');
     const ACTIVE_FILTER_FROM    = @json($resolvedFrom ?? '');
     const ACTIVE_FILTER_TO      = @json($resolvedTo ?? '');
-    const ACTIVE_FILTER_COMPANY = @json(request('filter_company', ''));
-    const ACTIVE_PERIOD_LABEL   = @json($periodLabel ?? 'آخر شهر (30 يوماً)');
-    const DEFAULT_COMPANY_ID    = @json($defaultCompany->id ?? '');
+    const ACTIVE_FILTER_COMPANY  = @json(request('filter_company', ''));
+    const ACTIVE_ONLY_SUSPICIOUS = @json((bool) ($onlySuspicious ?? false));
+    const ACTIVE_PERIOD_LABEL    = @json($periodLabel ?? 'آخر شهر (30 يوماً)');
+    const DEFAULT_COMPANY_ID     = @json($defaultCompany->id ?? '');
+
+    function syncSuspiciousToggleStyle(cb) {
+        const lbl = document.getElementById('analytics_filter_suspicious_label');
+        const badge = document.getElementById('analytics_filter_suspicious_badge');
+        const active = Boolean(cb && cb.checked);
+        if (lbl) {
+            lbl.classList.toggle('bg-danger', active);
+            lbl.classList.toggle('text-white', active);
+            lbl.classList.toggle('border-danger', active);
+            lbl.classList.toggle('shadow-sm', active);
+            lbl.classList.toggle('bg-danger-subtle', !active);
+            lbl.classList.toggle('text-danger', !active);
+            lbl.classList.toggle('border-danger-subtle', !active);
+        }
+        if (badge) {
+            badge.classList.toggle('bg-white', active);
+            badge.classList.toggle('text-danger', active);
+            badge.classList.toggle('bg-danger', !active);
+            badge.classList.toggle('text-white', !active);
+        }
+        const topLink = document.getElementById('topCompanyWeeklyPdfLink');
+        if (topLink) {
+            const u = new URL(topLink.href, window.location.origin);
+            if (active) {
+                u.searchParams.set('only_suspicious', '1');
+            } else {
+                u.searchParams.delete('only_suspicious');
+            }
+            topLink.href = u.toString();
+        }
+    }
 
     function setAnalyticsPeriod(period) {
         const periodInp = document.getElementById('analytics_period_input');
@@ -3275,18 +3337,21 @@
         if (periodInp) periodInp.value = 'custom';
     }
 
-    function openGasPdfExport(mode, customPeriod) {
+    function openGasPdfExport(mode, customPeriod, forceSuspicious) {
         mode = mode || 'analytics';
         const params = new URLSearchParams();
         params.set('mode', mode);
 
-        const periodVal  = customPeriod || document.getElementById('analytics_period_input')?.value || (mode === 'company_report' ? 'week' : 'month');
-        const companyVal = document.getElementById('analytics_filter_company')?.value || (mode === 'company_report' ? DEFAULT_COMPANY_ID : '');
-        const stationVal = document.getElementById('analytics_filter_station')?.value || '';
-        const carVal     = document.getElementById('analytics_filter_car')?.value || '';
-        const driverVal  = document.getElementById('analytics_filter_driver')?.value || '';
-        const fromVal    = document.getElementById('analytics_filter_from')?.value || '';
-        const toVal      = document.getElementById('analytics_filter_to')?.value || '';
+        const periodVal      = customPeriod || document.getElementById('analytics_period_input')?.value || (mode === 'company_report' ? 'week' : 'month');
+        const companyVal     = document.getElementById('analytics_filter_company')?.value || (mode === 'company_report' ? DEFAULT_COMPANY_ID : '');
+        const stationVal     = document.getElementById('analytics_filter_station')?.value || '';
+        const carVal         = document.getElementById('analytics_filter_car')?.value || '';
+        const driverVal      = document.getElementById('analytics_filter_driver')?.value || '';
+        const fromVal        = document.getElementById('analytics_filter_from')?.value || '';
+        const toVal          = document.getElementById('analytics_filter_to')?.value || '';
+        const suspiciousOnly = (typeof forceSuspicious === 'boolean')
+            ? forceSuspicious
+            : Boolean(document.getElementById('analytics_filter_suspicious')?.checked);
 
         const activeCmpType = (typeof compareMode !== 'undefined' && compareMode) ? compareMode : 'vehicle';
 
@@ -3297,6 +3362,7 @@
         }
         if (carVal && mode !== 'comparisons')    params.set('filter_car', carVal);
         if (driverVal && mode !== 'comparisons') params.set('filter_driver', driverVal);
+        if (suspiciousOnly) params.set('only_suspicious', '1');
         if (periodVal === 'custom') {
             if (fromVal) params.set('filter_from', fromVal);
             if (toVal)   params.set('filter_to', toVal);
@@ -4106,6 +4172,7 @@
         if (ACTIVE_FILTER_FROM) cmpUrl += `&from=${encodeURIComponent(ACTIVE_FILTER_FROM)}`;
         if (ACTIVE_FILTER_TO) cmpUrl += `&to=${encodeURIComponent(ACTIVE_FILTER_TO)}`;
         if (ACTIVE_FILTER_COMPANY) cmpUrl += `&company_id=${encodeURIComponent(ACTIVE_FILTER_COMPANY)}`;
+        if (ACTIVE_ONLY_SUSPICIOUS) cmpUrl += '&only_suspicious=1';
 
         fetch(cmpUrl)
             .then(res => res.json())
@@ -6405,7 +6472,12 @@
                         <small style="opacity:0.9;">فحص ذكي آلي لكفاءة الاستهلاك ومعدل تكلفة الكيلومتر ورصد أي تلاعب أو تسريب</small>
                     </div>
                 </div>
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    @if(count($suspiciousAlerts ?? []) > 0)
+                        <button type="button" class="btn btn-sm btn-warning fw-bold text-dark px-3 py-1 shadow-sm" onclick="openGasPdfExport('analytics', null, true)" title="فتح تقرير PDF للطباعة والتصدير خاص بعربيات الهدر والشبهات النشطة فقط">
+                            <i class="fa fa-print me-1"></i> طباعة / تصدير عربيات الهدر PDF
+                        </button>
+                    @endif
                     <button type="button" class="btn btn-sm btn-light fw-bold text-dark px-3 py-1 shadow-sm" onclick="openRadarSettingsModal()">
                         <i class="fa fa-sliders text-danger me-1"></i> ضبط المعايير والسماح
                     </button>
