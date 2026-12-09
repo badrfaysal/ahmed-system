@@ -624,6 +624,70 @@ try {
         .stmt-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 22px; padding-top: 12px; border-top: 1px dashed #b9c8c3; font-size: 0.78rem; color: #546662; }
         .stmt-sign div { text-align: center; }
         .stmt-sign b { display: block; margin-bottom: 26px; color: #162421; }
+        /* ═══ 4-PILLAR SIMPLIFIED ANALYTICS HUB ═══ */
+        .an-wrap { margin-bottom: 16px; }
+        .an-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 11px; }
+        .an-head-title { display: flex; flex-direction: column; gap: 1px; }
+        .an-head-title strong { font-size: 0.98rem; font-weight: 900; color: var(--accent-dark); }
+        .an-head-title small { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+        .an-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; }
+        .an-grid.is-single { grid-template-columns: 1fr; }
+        .an-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-xl); box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; border-top: 4px solid var(--an-tone, var(--accent)); transition: transform .22s cubic-bezier(.34,1.56,.64,1), box-shadow .22s ease; }
+        .an-card:hover { transform: translateY(-2.5px); box-shadow: 0 12px 26px rgba(15, 76, 70, .11); }
+        .an-card.t-desc { --an-tone: #0f766e; --an-soft: #eef8f6; }
+        .an-card.t-diag { --an-tone: #1d5f8a; --an-soft: #eef5fa; }
+        .an-card.t-pred { --an-tone: #5b469b; --an-soft: #f4f1fb; }
+        .an-card.t-pres { --an-tone: #b47412; --an-soft: #fdf7ea; }
+        .an-card-head { padding: 12px 16px; background: var(--an-soft); border-bottom: 1px solid var(--line); display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+        .an-step { display: inline-flex; align-items: center; gap: 7px; }
+        .an-num { width: 25px; height: 25px; border-radius: 8px; background: var(--an-tone); color: #fff; font-size: 0.78rem; font-weight: 900; display: grid; place-items: center; flex-shrink: 0; }
+        .an-q { font-size: 0.94rem; font-weight: 900; color: var(--ink); line-height: 1.2; }
+        .an-en { display: block; font-size: 0.69rem; font-weight: 700; color: var(--an-tone); margin-top: 1px; }
+        .an-card-body { padding: 13px 16px 15px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+        .an-lead { font-size: 0.82rem; font-weight: 700; color: var(--ink); line-height: 1.65; background: var(--soft); border-right: 3px solid var(--an-tone); padding: 9px 12px; border-radius: 9px; }
+        .an-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .an-grid.is-single .an-stats { grid-template-columns: repeat(4, 1fr); }
+        .an-stat { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; cursor: pointer; }
+        .an-stat small { display: block; font-size: 0.7rem; color: var(--muted); font-weight: 700; }
+        .an-stat strong { display: block; font-size: 1rem; font-weight: 900; color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; }
+        .an-stat span.sub { display: block; font-size: 0.68rem; color: var(--muted); margin-top: 1px; }
+        .an-mix-bar { height: 10px; border-radius: 999px; background: #e6ecea; overflow: hidden; display: flex; }
+        .an-mix-bar i { display: block; height: 100%; transition: width .45s ease; }
+        .an-mix-leg { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.72rem; font-weight: 700; color: var(--muted); margin-top: 5px; }
+        .an-mix-leg b { color: var(--ink); }
+        .an-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 4px; vertical-align: middle; }
+        .an-reason { display: flex; align-items: flex-start; gap: 9px; padding: 8px 11px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-size: 0.78rem; line-height: 1.55; }
+        .an-reason.is-good { background: #f3fbf7; border-color: #c5e8d6; }
+        .an-reason.is-warn { background: #fff9ee; border-color: #efd49f; }
+        .an-reason.is-info { background: #f5f8fb; border-color: #d2e0ec; }
+        .an-rdot { width: 9px; height: 9px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; background: #1d5f8a; }
+        .an-reason.is-good .an-rdot { background: #16935f; }
+        .an-reason.is-warn .an-rdot { background: #cf8514; }
+        .an-reason b { display: block; font-size: 0.8rem; color: var(--ink); margin-bottom: 1px; }
+        .an-proj-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .an-proj { background: #f7f4fc; border: 1px solid #dfd7f3; border-radius: 10px; padding: 9px 11px; text-align: center; cursor: pointer; }
+        .an-proj small { display: block; font-size: 0.69rem; color: #52457a; font-weight: 700; }
+        .an-proj .an-proj-v { display: block; font-size: 1.02rem; font-weight: 900; color: #3d2c73; margin-top: 2px; font-variant-numeric: tabular-nums; }
+        .an-proj span.rng { display: block; font-size: 0.66rem; color: var(--muted); margin-top: 2px; }
+        .an-rail { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; text-align: center; }
+        .an-rail div small { display: block; font-size: 0.66rem; color: var(--muted); font-weight: 700; }
+        .an-rail div b { font-size: 0.78rem; font-weight: 900; color: var(--accent-dark); font-variant-numeric: tabular-nums; }
+        .an-rw-item { display: flex; flex-direction: column; gap: 3px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 0.75rem; }
+        .an-rw-item:last-child { border-bottom: 0; }
+        .an-rw-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+        .an-rw-bar { height: 6px; border-radius: 999px; background: #e8eceb; overflow: hidden; }
+        .an-rw-bar i { display: block; height: 100%; border-radius: 999px; }
+        .an-act { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--line); border-right: 4px solid var(--act-c, #b47412); background: #fff; }
+        .an-act.p-high { --act-c: #c84343; background: #fff7f7; border-color: #f2cccc; }
+        .an-act.p-medium { --act-c: #c78114; background: #fffaf0; border-color: #f0dab0; }
+        .an-act.p-opportunity { --act-c: #0f766e; background: #f2faf8; border-color: #c2e5de; }
+        .an-act.p-good { --act-c: #16935f; background: #f2fbf6; border-color: #c2e8d4; }
+        .an-act-tag { display: inline-block; font-size: 0.66rem; font-weight: 800; color: #fff; background: var(--act-c); padding: 1px 7px; border-radius: 999px; margin-bottom: 3px; }
+        .an-act b { display: block; font-size: 0.82rem; color: var(--ink); }
+        .an-act p { font-size: 0.74rem; color: var(--muted); line-height: 1.52; margin-top: 2px; }
+        @media (max-width: 1020px) { .an-grid { grid-template-columns: 1fr; } .an-grid.is-single .an-stats { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 600px) { .an-proj-row, .an-rail { grid-template-columns: 1fr 1fr; } }
+
         /* ═══ SYSTEM-WIDE MOTION, SPRING INTERACTIONS & COUNT-UP POLISH ═══ */
         .view.active { animation: viewGlideIn .34s cubic-bezier(.22,1,.36,1) both; }
         @keyframes viewGlideIn {
@@ -1364,6 +1428,28 @@ try {
 
             <div class="dash-kpis" id="rKpis"></div>
 
+            <!-- 4-Pillar Simplified Analytics Hub -->
+            <div class="an-wrap">
+                <div class="an-head no-print">
+                    <div class="an-head-title">
+                        <strong>التحليلات الذكية المبسطة (افهم شغلك في 4 خطوات)</strong>
+                        <small>إجابات مباشرة من أرقامك الفعلية: إيه اللي حصل؟ ليه حصل؟ إيه المتوقع؟ وأعمل إيه دلوقتي؟</small>
+                    </div>
+                    <div class="filter-pills" id="anFocusPills">
+                        <button type="button" class="f-pill active" data-af="all" onclick="setAnalyticsFocus('all')">عرض الأربعة معاً</button>
+                        <button type="button" class="f-pill" data-af="desc" onclick="setAnalyticsFocus('desc')">1 · الوصفي</button>
+                        <button type="button" class="f-pill" data-af="diag" onclick="setAnalyticsFocus('diag')">2 · التشخيصي</button>
+                        <button type="button" class="f-pill" data-af="pred" onclick="setAnalyticsFocus('pred')">3 · التنبؤي</button>
+                        <button type="button" class="f-pill" data-af="pres" onclick="setAnalyticsFocus('pres')">4 · التوجيهي</button>
+                    </div>
+                </div>
+                <div class="an-grid" id="rAnalyticsHub"></div>
+            </div>
+
+            <div class="section-head" style="margin-top:6px;margin-bottom:10px;">
+                <div class="section-title" style="font-size:0.9rem;">الرسوم البيانية والتفاصيل الكاملة</div>
+            </div>
+
             <div class="dash-grid-wide">
                 <div class="table-card panel">
                     <h3><span>نمو رأس المال شهرياً (كان كام وبقى كام)</span><span id="rCapGrowthBadge" class="badge b-green">—</span></h3>
@@ -2053,7 +2139,7 @@ function toggleSound() {
 
 // ═══ GLOBAL RIPPLE, TACTILE SOUND, STAGGER REVEAL & SMOOTH COUNT-UP ENGINE ═══
 const FX_REDUCED = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const FX_BOX_SEL = '.tile, .sub-tile, .hero-box, .day-kpi, .day-mini-stat, .group-card, .guide-item, .brief-item, .bal-row, .day-srv-row, .eq-chip';
+const FX_BOX_SEL = '.tile, .sub-tile, .hero-box, .day-kpi, .day-mini-stat, .an-stat, .an-proj, .group-card, .guide-item, .brief-item, .bal-row, .day-srv-row, .eq-chip';
 const FX_BTN_SEL = 'button, .nav-tab, .m-btn, .f-pill, .dq-pill, .act-btn, .day-btn, .submit-btn, .del-btn, .set-tab, .new-op, .fab, .brand, .nav-right-btn';
 
 function spawnRipple(el, clientX, clientY) {
@@ -2195,6 +2281,8 @@ const FX_NUM_SEL = [
     '.bal-row b',
     '.bal-row.is-hi span:last-child',
     '.day-srv-row .maskable',
+    '.an-stat strong',
+    '.an-proj-v',
     '#step1Tiles .tile-sub',
 ].join(', ');
 
@@ -2221,7 +2309,7 @@ function animateNumbersIn(root, duration = 660) {
 function staggerReveal(root, { cards = true, rows = true } = {}) {
     if (!root || FX_REDUCED() || document.body.classList.contains('is-printing-stmt')) return;
     if (cards) {
-        const cardEls = root.querySelectorAll('.hero-box, .day-kpi, .group-card, .day-box, .table-card, .brief-card, .bal-side, .day-story, .day-bar, .eq-bar, .entry-card, .staff-strip, .je-card');
+        const cardEls = root.querySelectorAll('.hero-box, .day-kpi, .an-card, .group-card, .day-box, .table-card, .brief-card, .bal-side, .day-story, .day-bar, .eq-bar, .entry-card, .staff-strip, .je-card');
         cardEls.forEach((el, i) => {
             if (i > 18) return;
             el.classList.remove('fx-stagger-in');
@@ -4348,6 +4436,216 @@ function resetReportFilters() {
     loadReports();
 }
 
+let anFocus = 'all';
+function setAnalyticsFocus(mode) {
+    anFocus = mode;
+    document.querySelectorAll('#anFocusPills .f-pill').forEach(b => b.classList.toggle('active', b.dataset.af === mode));
+    if (lastReport) {
+        renderAnalyticsHub(lastReport);
+        const hub = document.getElementById('rAnalyticsHub');
+        staggerReveal(hub?.parentElement, { cards: true, rows: false });
+        animateNumbersIn(hub, 520);
+    }
+}
+
+function runAnalyticsAction(act) {
+    if (!act) return;
+    if (act.startsWith('rep_pay:')) { jumpRepOp('rep_pay', Number(act.slice(8))); return; }
+    if (act.startsWith('rep_use:')) { jumpRepOp('rep_use_advance', Number(act.slice(8))); return; }
+    if (act === 'entry') { newOp(); return; }
+    go(act);
+}
+
+function renderAnalyticsHub(d) {
+    const hub = document.getElementById('rAnalyticsHub');
+    if (!hub) return;
+    const an = d.analytics;
+    if (!an) { hub.innerHTML = ''; return; }
+    const desc = an.descriptive, diag = an.diagnostic, pred = an.predictive, pres = an.prescriptive || [];
+    const mix = desc.profit_mix || {};
+
+    // 1. Descriptive (الوصفي — إيه اللي حصل؟)
+    const bestTxt = desc.best_day ? `${fmt(desc.best_day.net)} ج` : '—';
+    const bestSub = desc.best_day ? `${esc(desc.best_day.date)} · ${desc.best_day.ops} عملية` : 'لا توجد أيام نشطة';
+    const topSTxt = desc.top_service ? `${fmt(desc.top_service.total)} ج` : '—';
+    const topSSub = desc.top_service ? `${esc(desc.top_service.name)} (${desc.top_service.share}%)` : 'لا توجد خدمات رابحة';
+    const descCard = `
+        <article class="an-card t-desc">
+            <div class="an-card-head">
+                <div class="an-step">
+                    <span class="an-num">1</span>
+                    <div>
+                        <div class="an-q">إيه اللي حصل؟ (التحليل الوصفي)</div>
+                        <span class="an-en" dir="ltr">Descriptive Analytics</span>
+                    </div>
+                </div>
+                <span class="badge b-teal">${desc.active_days} يوم عمل</span>
+            </div>
+            <div class="an-card-body">
+                <div class="an-lead">${esc(desc.summary_line)}</div>
+                <div class="an-stats">
+                    <div class="an-stat">
+                        <small>متوسط صافي الربح اليومي</small>
+                        <strong class="maskable">${fmt(desc.avg_net_per_day)} ج</strong>
+                        <span class="sub">متوسط ${desc.avg_ops_per_day} عملية / يوم</span>
+                    </div>
+                    <div class="an-stat">
+                        <small>متوسط الربح في العملية</small>
+                        <strong class="maskable">${fmt(desc.avg_profit_per_op)} ج</strong>
+                        <span class="sub">هامش صافي ${desc.profit_margin_pct}%</span>
+                    </div>
+                    <div class="an-stat">
+                        <small>أعلى يوم في الربح</small>
+                        <strong class="maskable">${bestTxt}</strong>
+                        <span class="sub">${bestSub}</span>
+                    </div>
+                    <div class="an-stat">
+                        <small>أكثر خدمة جابت مكسب</small>
+                        <strong class="maskable">${topSTxt}</strong>
+                        <span class="sub">${topSSub}</span>
+                    </div>
+                </div>
+                <div>
+                    <div style="font-size:0.72rem;font-weight:800;color:var(--muted);margin-bottom:4px;">مكسبك دخل فين؟</div>
+                    <div class="an-mix-bar">
+                        <i style="width:${mix.cash_pct||0}%;background:#16935f;" title="كاش بالدرج"></i>
+                        <i style="width:${mix.bal_pct||0}%;background:#256892;" title="رصيد على المكنة/المحفظة"></i>
+                        <i style="width:${mix.cred_pct||0}%;background:#cf8514;" title="آجل برّه"></i>
+                    </div>
+                    <div class="an-mix-leg">
+                        <span><i class="an-dot" style="background:#16935f;"></i> كاش بالدرج: <b>${fmt(mix.cash||0)} ج</b> (${mix.cash_pct||0}%)</span>
+                        <span><i class="an-dot" style="background:#256892;"></i> رصيد: <b>${fmt(mix.bal||0)} ج</b> (${mix.bal_pct||0}%)</span>
+                        <span><i class="an-dot" style="background:#cf8514;"></i> آجل: <b>${fmt(mix.credit||0)} ج</b> (${mix.cred_pct||0}%)</span>
+                    </div>
+                </div>
+            </div>
+        </article>`;
+
+    // 2. Diagnostic (التشخيصي — ليه حصل كده؟)
+    const chBadge = !diag.has_prev
+        ? `<span class="badge b-gray">أول فترة قياس</span>`
+        : (diag.net_diff >= 0
+            ? `<span class="badge b-green"><span dir="ltr">${diag.net_change_pct!==null?'+'+diag.net_change_pct+'%':'+'+fmt(diag.net_diff)}</span> عن السابقة</span>`
+            : `<span class="badge b-red"><span dir="ltr">${diag.net_change_pct!==null?diag.net_change_pct+'%':'−'+fmt(Math.abs(diag.net_diff))}</span> عن السابقة</span>`);
+    const diagCard = `
+        <article class="an-card t-diag">
+            <div class="an-card-head">
+                <div class="an-step">
+                    <span class="an-num">2</span>
+                    <div>
+                        <div class="an-q">ليه حصل كده؟ (التحليل التشخيصي)</div>
+                        <span class="an-en" dir="ltr">Diagnostic Analytics</span>
+                    </div>
+                </div>
+                ${chBadge}
+            </div>
+            <div class="an-card-body">
+                ${(diag.reasons || []).map(r => `
+                    <div class="an-reason is-${esc(r.tone||'info')}">
+                        <span class="an-rdot"></span>
+                        <div><b>${esc(r.title)}</b>${esc(r.detail)}</div>
+                    </div>`).join('')}
+            </div>
+        </article>`;
+
+    // 3. Predictive (التنبؤي — إيه اللي متوقع يحصل؟)
+    const trBadge = pred.trend === 'up'
+        ? `<span class="badge b-green">${esc(pred.trend_lbl)}</span>`
+        : (pred.trend === 'down'
+            ? `<span class="badge b-red">${esc(pred.trend_lbl)}</span>`
+            : `<span class="badge" style="background:#e9e3f9;color:#4a3586;">${esc(pred.trend_lbl)}</span>`);
+    const p30Sign = pred.proj_30 >= 0 ? '+' : '−';
+    const c30Sign = pred.cap_30_pct >= 0 ? '+' : '−';
+    const rwHtml = (pred.runways || []).length
+        ? `<div style="margin-top:2px;">
+            <div style="font-size:0.72rem;font-weight:800;color:var(--muted);margin-bottom:3px;">الرصيد الحالي يكفي تقريباً كام يوم؟ (بناءً على آخر ${pred.rw_base_days} ${pred.rw_base_days===1?'يوم':'أيام'} شغل)</div>
+            ${pred.runways.map(rw => {
+                const col = rw.status === 'urgent' ? '#c84343' : (rw.status === 'watch' ? '#cf8514' : '#16935f');
+                const pctBar = Math.max(6, Math.min(100, Math.round((rw.days_left / 10) * 100)));
+                const dLbl = rw.days_left >= 30 ? 'أكثر من شهر' : `~${rw.days_left} يوم`;
+                return `<div class="an-rw-item">
+                    <div class="an-rw-top">
+                        <span><b>${esc(rw.name)}</b> <small style="color:var(--muted);">(${fmt(rw.balance)} ج · صرف ~${fmt(rw.avg_daily_out)}/يوم)</small></span>
+                        <b style="color:${col};white-space:nowrap;">${dLbl}</b>
+                    </div>
+                    <div class="an-rw-bar"><i style="width:${pctBar}%;background:${col};"></i></div>
+                </div>`;
+            }).join('')}
+           </div>`
+        : `<div style="font-size:0.75rem;color:var(--muted);padding:6px 0;">سيظهر توقع كفاية أرصدة المكن والمحافظ تلقائياً بمجرد وجود عمليات سحب يومية.</div>`;
+
+    const predCard = `
+        <article class="an-card t-pred">
+            <div class="an-card-head">
+                <div class="an-step">
+                    <span class="an-num">3</span>
+                    <div>
+                        <div class="an-q">إيه اللي متوقع يحصل؟ (التحليل التنبؤي)</div>
+                        <span class="an-en" dir="ltr">Predictive Analytics</span>
+                    </div>
+                </div>
+                ${trBadge}
+            </div>
+            <div class="an-card-body">
+                <div class="an-proj-row">
+                    <div class="an-proj">
+                        <small>توقع ربح 7 أيام قادمة</small>
+                        <span class="an-proj-v maskable">${fmt(pred.proj_7)} ج</span>
+                        <span class="rng">النطاق: ${fmt(pred.proj_7_low)} ← ${fmt(pred.proj_7_high)}</span>
+                    </div>
+                    <div class="an-proj">
+                        <small>توقع صافي 30 يوم</small>
+                        <span class="an-proj-v maskable"><span dir="ltr">${p30Sign}${fmt(Math.abs(pred.proj_30))}</span> ج</span>
+                        <span class="rng">متوسط ${fmt(pred.avg_daily_net)} ج / يوم</span>
+                    </div>
+                    <div class="an-proj">
+                        <small>رأس المال بعد شهر</small>
+                        <span class="an-proj-v maskable">${fmt(pred.cap_30)} ج</span>
+                        <span class="rng">نمو متوقع <span dir="ltr">${c30Sign}${Math.abs(pred.cap_30_pct)}%</span></span>
+                    </div>
+                </div>
+                <div class="an-rail">
+                    <div><small>الآن</small><b class="maskable">${fmt(pred.cur_capital)} ج</b></div>
+                    <div><small>بعد 30 يوم</small><b class="maskable">${fmt(pred.cap_30)} ج</b></div>
+                    <div><small>بعد 60 يوم</small><b class="maskable">${fmt(pred.cap_60)} ج</b></div>
+                    <div><small>بعد 90 يوم</small><b class="maskable">${fmt(pred.cap_90)} ج</b></div>
+                </div>
+                ${rwHtml}
+                <div style="font-size:0.69rem;color:var(--muted);font-weight:700;">مؤشر الثقة: ${esc(pred.confidence_lbl)} — تزيد الدقة تلقائياً كلما سجّلت أيام عمل أكثر.</div>
+            </div>
+        </article>`;
+
+    // 4. Prescriptive (التوجيهي — أعمل إيه دلوقتي؟)
+    const presCard = `
+        <article class="an-card t-pres">
+            <div class="an-card-head">
+                <div class="an-step">
+                    <span class="an-num">4</span>
+                    <div>
+                        <div class="an-q">أعمل إيه دلوقتي؟ (التحليل التوجيهي)</div>
+                        <span class="an-en" dir="ltr">Prescriptive Analytics</span>
+                    </div>
+                </div>
+                <span class="badge" style="background:#f9eacc;color:#8a5508;">${pres.length} خطوات مقترحة</span>
+            </div>
+            <div class="an-card-body">
+                ${pres.map(a => `
+                    <div class="an-act p-${esc(a.priority||'medium')}">
+                        <div style="flex:1;">
+                            <span class="an-act-tag">${esc(a.tag)}</span>
+                            <b>${esc(a.title)}</b>
+                            <p>${esc(a.reason)}</p>
+                        </div>
+                        ${a.btn ? `<button type="button" class="act-btn no-print" style="flex-shrink:0;margin-top:4px;" onclick="runAnalyticsAction('${esc(a.act)}')">${esc(a.btn)}</button>` : ''}
+                    </div>`).join('')}
+            </div>
+        </article>`;
+
+    const map = { desc: descCard, diag: diagCard, pred: predCard, pres: presCard };
+    hub.classList.toggle('is-single', anFocus !== 'all');
+    hub.innerHTML = anFocus === 'all' ? (descCard + diagCard + predCard + presCard) : (map[anFocus] || descCard);
+}
+
 async function loadReports() {
     const tool = document.getElementById('repFilterTool')?.value || 'all';
     const group_id = document.getElementById('repFilterGroup')?.value || '0';
@@ -4355,6 +4653,7 @@ async function loadReports() {
     if (rst) rst.style.display = (tool !== 'all' || group_id !== '0') ? 'inline-block' : 'none';
     const d = await api('reports', { params: { period: repPeriod, from: document.getElementById('repFrom').value, to: document.getElementById('repTo').value, tool, group_id } });
     lastReport = d;
+    renderAnalyticsHub(d);
     const c = d.cur, p = d.prev, ig = d.integrity, mc = d.monthly_capital || [];
     const margin = c.rev > 0 ? Math.round((c.net / c.rev) * 100) : 0;
 
@@ -4593,6 +4892,17 @@ function printReportsDocument() {
             <div class="stmt-kpi"><span>المصروفات</span><strong>${fmt(c.exp)} ج</strong></div>
             <div class="stmt-kpi"><span>صافي الربح</span><strong>${fmt(c.net)} ج</strong><small style="display:block;font-size:0.68rem;color:#0f3f3a;">هامش ربح ${margin}%</small></div>
         </div>
+        ${d.analytics ? `<div class="stmt-sec">
+            <div class="stmt-sec-title">ملخص التحليلات الأربعة (الوصفي · التشخيصي · التنبؤي · التوجيهي)</div>
+            <table class="stmt-tbl">
+                <tbody>
+                    <tr><td style="width:23%;"><b>1) الوصفي (إيه اللي حصل؟)</b></td><td>${esc(d.analytics.descriptive.summary_line)} متوسط الربح اليومي: <b>${fmt(d.analytics.descriptive.avg_net_per_day)} ج</b> · متوسط العملية: <b>${fmt(d.analytics.descriptive.avg_profit_per_op)} ج</b>.</td></tr>
+                    <tr><td><b>2) التشخيصي (ليه حصل كده؟)</b></td><td>${(d.analytics.diagnostic.reasons || []).slice(0, 3).map(r => `<b>${esc(r.title)}:</b> ${esc(r.detail)}`).join(' · ')}</td></tr>
+                    <tr><td><b>3) التنبؤي (إيه المتوقع؟)</b></td><td>توقع ربح 7 أيام: <b>${fmt(d.analytics.predictive.proj_7)} ج</b> · توقع 30 يوم: <b>${fmt(d.analytics.predictive.proj_30)} ج</b> · رأس المال المتوقع بعد شهر: <b>${fmt(d.analytics.predictive.cap_30)} ج</b> (${esc(d.analytics.predictive.confidence_lbl)}).</td></tr>
+                    <tr><td><b>4) التوجيهي (أعمل إيه؟)</b></td><td>${(d.analytics.prescriptive || []).slice(0, 3).map((a, i) => `${i + 1}. <b>${esc(a.title)}:</b> ${esc(a.reason)}`).join('<br>')}</td></tr>
+                </tbody>
+            </table>
+        </div>` : ''}
         <div class="stmt-sec">
             <div class="stmt-sec-title">1) نمو رأس المال شهرياً (كان كام وبقى كام)</div>
             <table class="stmt-tbl">

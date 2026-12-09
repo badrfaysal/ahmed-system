@@ -1496,6 +1496,505 @@ try {
                 $runCap = $endCap;
             }
 
+            // ══════════════════════════════════════════════════════════════
+            // 4-Pillar Simplified Analytics (Descriptive / Diagnostic / Predictive / Prescriptive)
+            // Computed 100% from real double-entry ledger rows (no hardcoded assumptions).
+            // ══════════════════════════════════════════════════════════════
+            $repAdvBal = (float) FawryLedger::accountBySlug($pdo, 'rep_advance')['balance'];
+            $repDbtBal = (float) FawryLedger::accountBySlug($pdo, 'rep_debt')['balance'];
+            $curCap    = (float) ($integrity['capital_by_formula'] ?? 0.0);
+            $cashNow   = (float) ($integrity['cash_liquidity'] ?? 0.0);
+            $digNow    = (float) ($integrity['digital_balances'] ?? 0.0);
+            $recvNow   = (float) ($integrity['receivables'] ?? 0.0);
+            $payNow    = (float) ($integrity['payables'] ?? 0.0);
+            $totAssets = fp_r2($cashNow + $digNow + $recvNow);
+
+            // Active working days in selected period
+            $actSt = $pdo->prepare("
+                SELECT e.entry_date AS dt,
+                       COUNT(*) AS ops,
+                       COALESCE(SUM(e.profit_cash + e.profit_bal + e.profit_credit), 0) AS rev,
+                       COALESCE(SUM(e.expense_amount), 0) AS exp,
+                       COALESCE(SUM(GREATEST(e.cost_amount, e.sale_amount)), 0) AS vol
+                FROM fp_journal_entries e
+                WHERE e.entry_date BETWEEN ? AND ? AND e.status = 'posted' AND e.ref_type <> 'reversal' AND e.is_opening = 0 {$eFilterSql}
+                GROUP BY e.entry_date
+                ORDER BY e.entry_date ASC
+            ");
+            $actSt->execute([$from, $to, ...$eFilterParams]);
+            $activeDaysRows = $actSt->fetchAll();
+            $activeDayCount = count($activeDaysRows);
+
+            $bestDay = null;
+            $lowDay  = null;
+            foreach ($activeDaysRows as $ar) {
+                $rNet = fp_r2((float) $ar['rev'] - (float) $ar['exp']);
+                $item = ['date' => (string) $ar['dt'], 'ops' => (int) $ar['ops'], 'rev' => fp_r2($ar['rev']), 'exp' => fp_r2($ar['exp']), 'net' => $rNet, 'vol' => fp_r2($ar['vol'])];
+                if ($bestDay === null || $item['net'] > $bestDay['net'] || ($item['net'] === $bestDay['net'] && $item['ops'] > $bestDay['ops'])) {
+                    $bestDay = $item;
+                }
+                if ($lowDay === null || $item['net'] < $lowDay['net']) {
+                    $lowDay = $item;
+                }
+            }
+
+            $avgPerDay = $activeDayCount > 0 ? fp_r2($curRE['net'] / $activeDayCount) : 0.0;
+            $avgRevDay = $activeDayCount > 0 ? fp_r2($curRE['rev'] / $activeDayCount) : 0.0;
+            $avgOpsDay = $activeDayCount > 0 ? round($curH['cnt'] / $activeDayCount, 1) : 0.0;
+            $profitOpsCnt = 0;
+            foreach ($byService as $bs) {
+                $profitOpsCnt += (int) $bs['cnt'];
+            }
+            $avgPerOp = $profitOpsCnt > 0 ? fp_r2($curRE['rev'] / $profitOpsCnt) : ($curH['cnt'] > 0 ? fp_r2($curRE['rev'] / $curH['cnt']) : 0.0);
+            $revTotSafe = max(0.01, (float) $curH['p_cash'] + (float) $curH['p_bal'] + (float) $curH['p_cred']);
+            $hasProfitMix = ((float) $curH['p_cash'] + (float) $curH['p_bal'] + (float) $curH['p_cred']) > 0;
+            $topSrv = !empty($byService) ? $byService[0] : null;
+            $topTool = !empty($byCat) ? $byCat[0] : null;
+
+            $descriptive = [
+                'summary_line' => $curH['cnt'] > 0
+                    ? "خلال «{$title}» نفّذت {$curH['cnt']} عملية على مدار {$activeDayCount} " . ($activeDayCount === 1 ? 'يوم عمل' : 'أيام عمل')
+                      . '، بإجمالي ربح ' . fp_fmt($curRE['rev']) . ' ج'
+                      . ($curRE['exp'] > 0 ? ' ومصاريف ' . fp_fmt($curRE['exp']) . ' ج' : ' وبدون مصاريف')
+                      . ' — ليصل صافي الربح إلى ' . fp_fmt($curRE['net']) . ' ج.'
+                    : "لا توجد عمليات مسجلة خلال «{$title}» حتى الآن.",
+                'active_days'      => $activeDayCount,
+                'period_days'      => $days,
+                'ops_count'        => $curH['cnt'],
+                'avg_ops_per_day'  => $avgOpsDay,
+                'volume'           => $curH['vol'],
+                'rev'              => $curRE['rev'],
+                'exp'              => $curRE['exp'],
+                'net'              => $curRE['net'],
+                'avg_net_per_day'  => $avgPerDay,
+                'avg_profit_per_op'=> $avgPerOp,
+                'profit_margin_pct'=> $curRE['rev'] > 0 ? round(($curRE['net'] / $curRE['rev']) * 100, 1) : 0.0,
+                'best_day'         => $bestDay,
+                'low_day'          => ($activeDayCount >= 2 ? $lowDay : null),
+                'top_service'      => $topSrv ? [
+                    'name'  => (string) $topSrv['name'],
+                    'cnt'   => (int) $topSrv['cnt'],
+                    'total' => fp_r2($topSrv['total']),
+                    'share' => $curRE['rev'] > 0 ? round(((float) $topSrv['total'] / $curRE['rev']) * 100, 1) : 0.0,
+                    'avg'   => (int) $topSrv['cnt'] > 0 ? fp_r2((float) $topSrv['total'] / (int) $topSrv['cnt']) : 0.0,
+                ] : null,
+                'top_tool'         => $topTool ? [
+                    'name'  => (string) ($topTool['name'] ?: $topTool['cat']),
+                    'cnt'   => (int) $topTool['cnt'],
+                    'total' => fp_r2($topTool['total']),
+                ] : null,
+                'profit_mix'       => [
+                    'cash'     => $curH['p_cash'],
+                    'bal'      => $curH['p_bal'],
+                    'credit'   => $curH['p_cred'],
+                    'cash_pct' => $hasProfitMix ? round(($curH['p_cash'] / $revTotSafe) * 100, 1) : 0.0,
+                    'bal_pct'  => $hasProfitMix ? round(($curH['p_bal'] / $revTotSafe) * 100, 1) : 0.0,
+                    'cred_pct' => $hasProfitMix ? round(($curH['p_cred'] / $revTotSafe) * 100, 1) : 0.0,
+                ],
+            ];
+
+            // ── 2. Diagnostic Analytics (ليه حصل كده؟) ──
+            $prevSrvSt = $pdo->prepare("
+                SELECT COALESCE(s.name, e.description) AS name,
+                       COALESCE(SUM(e.profit_amount), 0) AS total
+                FROM fp_journal_entries e
+                LEFT JOIN fp_services s ON s.id = e.service_id
+                WHERE e.entry_date BETWEEN ? AND ? AND e.status = 'posted' AND e.ref_type <> 'reversal' AND e.profit_amount > 0 {$eFilterSql}
+                GROUP BY name
+            ");
+            $prevSrvSt->execute([$prevFrom, $prevTo, ...$eFilterParams]);
+            $prevSrvMap = [];
+            foreach ($prevSrvSt->fetchAll() as $ps) {
+                $prevSrvMap[(string) $ps['name']] = fp_r2($ps['total']);
+            }
+            $curSrvMap = [];
+            foreach ($byService as $cs) {
+                $curSrvMap[(string) $cs['name']] = fp_r2(($curSrvMap[(string) $cs['name']] ?? 0.0) + (float) $cs['total']);
+            }
+            $allSrvNames = array_unique(array_merge(array_keys($curSrvMap), array_keys($prevSrvMap)));
+            $biggestGain = null;
+            $biggestDrop = null;
+            foreach ($allSrvNames as $sn) {
+                $diff = fp_r2(($curSrvMap[$sn] ?? 0.0) - ($prevSrvMap[$sn] ?? 0.0));
+                if ($diff > 0 && ($biggestGain === null || $diff > $biggestGain['diff'])) {
+                    $biggestGain = ['name' => $sn, 'diff' => $diff, 'cur' => $curSrvMap[$sn] ?? 0.0];
+                }
+                if ($diff < 0 && ($biggestDrop === null || $diff < $biggestDrop['diff'])) {
+                    $biggestDrop = ['name' => $sn, 'diff' => $diff, 'cur' => $curSrvMap[$sn] ?? 0.0];
+                }
+            }
+
+            $qualSt = $pdo->prepare("
+                SELECT SUM(CASE WHEN status = 'voided' THEN 1 ELSE 0 END) AS voided_cnt,
+                       SUM(CASE WHEN edited_at IS NOT NULL THEN 1 ELSE 0 END) AS edited_cnt
+                FROM fp_journal_entries e
+                WHERE e.entry_date BETWEEN ? AND ? AND e.is_opening = 0 {$eFilterSql}
+            ");
+            $qualSt->execute([$from, $to, ...$eFilterParams]);
+            $qual = $qualSt->fetch() ?: ['voided_cnt' => 0, 'edited_cnt' => 0];
+            $voidedCnt = (int) $qual['voided_cnt'];
+            $editedCnt = (int) $qual['edited_cnt'];
+
+            $netDiff = fp_r2($curRE['net'] - $prevRE['net']);
+            $hasPrev = ($prevH['cnt'] > 0 || abs($prevRE['net']) > 0.005);
+            $netChangePct = ($hasPrev && abs($prevRE['net']) > 0.005)
+                ? round(($netDiff / abs($prevRE['net'])) * 100, 1)
+                : null;
+
+            $diagReasons = [];
+            if ($hasPrev) {
+                $dirWord = $netDiff > 0 ? 'ارتفع' : ($netDiff < 0 ? 'انخفض' : 'استقر');
+                $tone = $netDiff > 0 ? 'good' : ($netDiff < 0 ? 'warn' : 'info');
+                $txt = "صافي الربح {$dirWord} بمقدار " . fp_fmt(abs($netDiff)) . ' ج'
+                     . ($netChangePct !== null ? ' (' . ($netChangePct >= 0 ? '+' : '') . $netChangePct . '%)' : '')
+                     . " مقارنة بالفترة السابقة ({$prevFrom} إلى {$prevTo}).";
+                if ($biggestGain && $netDiff >= 0) {
+                    $txt .= " السبب الأكبر للزيادة هو «{$biggestGain['name']}» (+" . fp_fmt($biggestGain['diff']) . ' ج).';
+                } elseif ($biggestDrop && $netDiff < 0) {
+                    $txt .= " السبب الأكبر للتراجع هو «{$biggestDrop['name']}» (−" . fp_fmt(abs($biggestDrop['diff'])) . ' ج).';
+                }
+                $diagReasons[] = ['tone' => $tone, 'title' => 'مقارنة بالفترة السابقة', 'detail' => $txt];
+            } else {
+                $diagReasons[] = [
+                    'tone'   => 'info',
+                    'title'  => 'بداية القياس المقارن',
+                    'detail' => "لا توجد عمليات مسجلة في الفترة السابقة ({$prevFrom} إلى {$prevTo}) لمقارنة النسبة بعد — ستظهر أسباب الارتفاع والانخفاض تلقائياً مع استمرار التسجيل.",
+                ];
+            }
+
+            if ($topSrv && $curRE['rev'] > 0) {
+                $share = round(((float) $topSrv['total'] / $curRE['rev']) * 100, 1);
+                $avgS  = (int) $topSrv['cnt'] > 0 ? fp_r2((float) $topSrv['total'] / (int) $topSrv['cnt']) : 0.0;
+                $diagReasons[] = [
+                    'tone'   => $share >= 55 ? 'warn' : 'good',
+                    'title'  => $share >= 55 ? 'تركّز عالٍ في خدمة واحدة' : 'تنوع جيد في مصادر الربح',
+                    'detail' => "خدمة «{$topSrv['name']}» وحدها تمثّل {$share}% من أرباح الفترة (" . fp_fmt($topSrv['total']) . " ج من {$topSrv['cnt']} عملية، بمتوسط " . fp_fmt($avgS) . ' ج للعملية).',
+                ];
+            }
+
+            // Highest yield per 100 EGP moved across active tools
+            $bestYieldTool = null;
+            foreach ($byCat as $bc) {
+                $v = (float) $bc['vol'];
+                $tP = (float) $bc['total'];
+                if ($v > 0 && $tP > 0) {
+                    $yld = round(($tP / $v) * 100, 2);
+                    if ($bestYieldTool === null || $yld > $bestYieldTool['yield']) {
+                        $bestYieldTool = ['name' => (string) ($bc['name'] ?: $bc['cat']), 'yield' => $yld, 'total' => fp_r2($tP), 'vol' => fp_r2($v)];
+                    }
+                }
+            }
+            if ($bestYieldTool) {
+                $diagReasons[] = [
+                    'tone'   => 'good',
+                    'title'  => 'الأداة الأعلى عائداً',
+                    'detail' => "«{$bestYieldTool['name']}» تحقق متوسط ربح {$bestYieldTool['yield']} ج مقابل كل 100 ج حجم تعامل (إجمالي ربح " . fp_fmt($bestYieldTool['total']) . ' ج).',
+                ];
+            }
+
+            // Expense pressure
+            $expRatio = $curRE['rev'] > 0 ? round(($curRE['exp'] / $curRE['rev']) * 100, 1) : ($curRE['exp'] > 0 ? 100.0 : 0.0);
+            if ($curRE['exp'] > 0 && !empty($byExpense)) {
+                $topExp = $byExpense[0];
+                $diagReasons[] = [
+                    'tone'   => $expRatio >= 30 ? 'warn' : 'info',
+                    'title'  => 'تأثير المصروفات على الربح',
+                    'detail' => "المصاريف استهلكت {$expRatio}% من إجمالي أرباحك (" . fp_fmt($curRE['exp']) . " ج) — أكبر بند هو «{$topExp['name']}» بقيمة " . fp_fmt($topExp['total']) . ' ج.',
+                ];
+            }
+
+            // Cash share & debt load vs capital
+            $cashSharePct = $totAssets > 0 ? round(($cashNow / $totAssets) * 100, 1) : 0.0;
+            $debtRatioPct = $curCap > 0 ? round(($payNow / $curCap) * 100, 1) : ($payNow > 0 ? 100.0 : 0.0);
+            if ($payNow > 0 || $totAssets > 0) {
+                $liqParts = [];
+                if ($totAssets > 0) $liqParts[] = "نسبة الكاش في الدرج {$cashSharePct}% من إجمالي أصولك (" . fp_fmt($cashNow) . ' ج)';
+                if ($payNow > 0) $liqParts[] = "الديون علينا تمثّل {$debtRatioPct}% من صافي رأس المال (" . fp_fmt($payNow) . ' ج)';
+                if ($recvNow > 0) $liqParts[] = 'لينا مستحقات/مقدمات بالخارج ' . fp_fmt($recvNow) . ' ج';
+                $diagReasons[] = [
+                    'tone'   => ($debtRatioPct >= 50 || $cashSharePct >= 70) ? 'warn' : 'info',
+                    'title'  => 'تشخيص السيولة والالتزامات',
+                    'detail' => implode(' · ', $liqParts) . '.',
+                ];
+            }
+
+            if ($voidedCnt > 0 || $editedCnt > 0) {
+                $diagReasons[] = [
+                    'tone'   => $voidedCnt >= 3 ? 'warn' : 'info',
+                    'title'  => 'عمليات ملغاة ومعدّلة',
+                    'detail' => "خلال هذه الفترة يوجد {$voidedCnt} عملية ملغاة و{$editedCnt} عملية معدّلة — يمكنك مراجعتها من شاشة السجل للاطمئنان.",
+                ];
+            }
+
+            $diagnostic = [
+                'has_prev'       => $hasPrev,
+                'prev_range'     => "{$prevFrom} ← {$prevTo}",
+                'prev_net'       => $prevRE['net'],
+                'net_diff'       => $netDiff,
+                'net_change_pct' => $netChangePct,
+                'exp_ratio_pct'  => $expRatio,
+                'cash_share_pct' => $cashSharePct,
+                'debt_ratio_pct' => $debtRatioPct,
+                'voided_count'   => $voidedCnt,
+                'edited_count'   => $editedCnt,
+                'biggest_gain'   => $biggestGain,
+                'biggest_drop'   => $biggestDrop,
+                'reasons'        => $diagReasons,
+            ];
+
+            // ── 3. Predictive Analytics (إيه اللي متوقع يحصل؟) ──
+            // Use selected active days if >= 3; otherwise broaden to last 30 days unfiltered for a steadier baseline
+            $histFrom = date('Y-m-d', strtotime($today . ' -29 days'));
+            $h30St = $pdo->prepare("
+                SELECT e.entry_date AS dt,
+                       COALESCE(SUM(e.profit_cash + e.profit_bal + e.profit_credit - e.expense_amount), 0) AS net
+                FROM fp_journal_entries e
+                WHERE e.entry_date BETWEEN ? AND ? AND e.status = 'posted' AND e.ref_type <> 'reversal' AND e.is_opening = 0
+                GROUP BY e.entry_date
+                ORDER BY e.entry_date ASC
+            ");
+            $h30St->execute([$histFrom, $today]);
+            $h30Rows = $h30St->fetchAll();
+
+            $predSeries = ($activeDayCount >= 3 && $eFilterSql === '') ? $activeDaysRows : $h30Rows;
+            $baseDays = count($predSeries);
+            $nets = array_map(fn($r) => fp_r2(isset($r['rev']) ? ((float) $r['rev'] - (float) $r['exp']) : (float) $r['net']), $predSeries);
+            $meanNet = $baseDays > 0 ? fp_r2(array_sum($nets) / $baseDays) : 0.0;
+
+            // Simple least-squares slope when >= 3 active days exist (clamped conservatively to avoid wild extrapolation)
+            $slope = 0.0;
+            $trendDir = 'flat';
+            if ($baseDays >= 3) {
+                $xm = ($baseDays - 1) / 2.0;
+                $num = 0.0; $den = 0.0;
+                foreach ($nets as $i => $yv) {
+                    $num += ($i - $xm) * ($yv - $meanNet);
+                    $den += ($i - $xm) * ($i - $xm);
+                }
+                if ($den > 0) {
+                    $rawSlope = $num / $den;
+                    $capSlope = max(5.0, abs($meanNet) * 0.12);
+                    $slope = max(-$capSlope, min($capSlope, $rawSlope));
+                    if ($slope > max(1.5, abs($meanNet) * 0.03)) $trendDir = 'up';
+                    elseif ($slope < -max(1.5, abs($meanNet) * 0.03)) $trendDir = 'down';
+                }
+            }
+
+            // Conservative spread (±20% for 1-2 days, or observed stddev clamped to 10%-35%)
+            $spreadRatio = 0.22;
+            if ($baseDays >= 3 && abs($meanNet) > 0.01) {
+                $var = 0.0;
+                foreach ($nets as $yv) $var += ($yv - $meanNet) * ($yv - $meanNet);
+                $sd = sqrt($var / $baseDays);
+                $spreadRatio = max(0.10, min(0.35, $sd / abs($meanNet)));
+            }
+
+            $projDaily  = fp_r2($meanNet + $slope * 0.35);
+            $proj7      = fp_r2($projDaily * 7);
+            $proj7Low   = fp_r2($proj7 * (1 - $spreadRatio));
+            $proj7High  = fp_r2($proj7 * (1 + $spreadRatio));
+            $proj30     = fp_r2($meanNet * 30);
+            $proj60     = fp_r2($meanNet * 60);
+            $proj90     = fp_r2($meanNet * 90);
+            $cap30      = fp_r2($curCap + $proj30);
+            $cap60      = fp_r2($curCap + $proj60);
+            $cap90      = fp_r2($curCap + $proj90);
+            $cap30Pct   = $curCap > 0 ? round(($proj30 / $curCap) * 100, 1) : 0.0;
+
+            $confLevel = $baseDays >= 14 ? 'high' : ($baseDays >= 5 ? 'medium' : 'low');
+            $confLabel = $baseDays === 0
+                ? 'لا توجد بيانات كافية بعد'
+                : ($baseDays >= 14
+                    ? "دقة عالية ({$baseDays} يوم عمل)"
+                    : ($baseDays >= 5 ? "دقة متوسطة ({$baseDays} أيام عمل)" : "تقدير مبدئي ({$baseDays} " . ($baseDays === 1 ? 'يوم عمل' : 'أيام عمل') . ')'));
+
+            // Account balance runway (estimated days before running dry based on last 14 days actual non-reversal outflows)
+            $rwFrom = date('Y-m-d', strtotime($today . ' -13 days'));
+            $rwDaysTotal = max(1, (int) $pdo->query("SELECT COUNT(DISTINCT entry_date) FROM fp_journal_entries WHERE entry_date >= '{$rwFrom}' AND is_opening = 0 AND status = 'posted' AND ref_type <> 'reversal'")->fetchColumn());
+            $rwSt = $pdo->prepare("
+                SELECT a.id, a.slug, a.short_name, a.ui_group, a.balance,
+                       COALESCE(SUM(CASE WHEN e.id IS NOT NULL THEN l.credit ELSE 0 END), 0) AS out_sum
+                FROM fp_accounts a
+                LEFT JOIN fp_journal_lines l ON l.account_id = a.id
+                LEFT JOIN fp_journal_entries e ON e.id = l.entry_id
+                    AND e.entry_date BETWEEN ? AND ?
+                    AND e.is_opening = 0
+                    AND e.status = 'posted'
+                    AND e.ref_type <> 'reversal'
+                WHERE a.is_group = 0 AND a.is_active = 1 AND a.type = 'asset' AND a.ui_group NOT IN ('recv','group','pool')
+                GROUP BY a.id, a.slug, a.short_name, a.ui_group, a.balance
+                HAVING out_sum > 0 OR a.balance > 0
+                ORDER BY (a.slug = 'cash') DESC, a.balance ASC
+            ");
+            $rwSt->execute([$rwFrom, $today]);
+            $runways = [];
+            foreach ($rwSt->fetchAll() as $rw) {
+                $bal = fp_r2($rw['balance']);
+                $avgOut = fp_r2((float) $rw['out_sum'] / $rwDaysTotal);
+                if ($avgOut < 0.5) continue;
+                $daysLeft = round($bal / $avgOut, 1);
+                $need7 = max(0.0, fp_r2(($avgOut * 7) - $bal));
+                $status = $daysLeft <= 2.0 ? 'urgent' : ($daysLeft <= 5.0 ? 'watch' : 'safe');
+                $runways[] = [
+                    'id'              => (int) $rw['id'],
+                    'slug'            => (string) $rw['slug'],
+                    'name'            => (string) $rw['short_name'],
+                    'ui_group'        => (string) $rw['ui_group'],
+                    'balance'         => $bal,
+                    'avg_daily_out'   => $avgOut,
+                    'days_left'       => $daysLeft,
+                    'suggested_topup' => $need7,
+                    'status'          => $status,
+                ];
+            }
+            usort($runways, fn($a, $b) => $a['days_left'] <=> $b['days_left']);
+
+            $predictive = [
+                'base_days'      => $baseDays,
+                'confidence'     => $confLevel,
+                'confidence_lbl' => $confLabel,
+                'trend'          => $trendDir,
+                'trend_lbl'      => $trendDir === 'up' ? 'اتجاه صاعد' : ($trendDir === 'down' ? 'اتجاه هابط' : 'معدل مستقر'),
+                'avg_daily_net'  => $meanNet,
+                'proj_7'         => $proj7,
+                'proj_7_low'     => $proj7Low,
+                'proj_7_high'    => $proj7High,
+                'proj_30'        => $proj30,
+                'cur_capital'    => $curCap,
+                'cap_30'         => $cap30,
+                'cap_60'         => $cap60,
+                'cap_90'         => $cap90,
+                'cap_30_pct'     => $cap30Pct,
+                'runways'        => array_slice($runways, 0, 6),
+                'rw_base_days'   => $rwDaysTotal,
+            ];
+
+            // ── 4. Prescriptive Analytics (أعمل إيه دلوقتي؟) ──
+            $actions = [];
+
+            // 4a. Low-runway digital accounts
+            foreach ($runways as $rw) {
+                if ($rw['slug'] !== 'cash' && $rw['days_left'] <= 3.5) {
+                    $isEmpty = $rw['balance'] <= 0.01;
+                    $actions[] = [
+                        'priority' => $isEmpty || $rw['days_left'] <= 1.5 ? 'high' : 'medium',
+                        'tag'      => $isEmpty ? 'أولوية عالية' : 'شحن قريب',
+                        'title'    => $isEmpty ? "حساب «{$rw['name']}» رصيده صفر" : "اشحن «{$rw['name']}» قبل ما يفضى",
+                        'reason'   => "متوسط السحب اليومي عليه " . fp_fmt($rw['avg_daily_out']) . ' ج والرصيد الحالي ' . fp_fmt($rw['balance']) . " ج (يكفي ~{$rw['days_left']} يوم). اشحنه بحوالي " . fp_fmt($rw['suggested_topup']) . ' ج لتغطية أسبوع شغل مرتاح.',
+                        'btn'      => 'شحن / تحويل',
+                        'act'      => 'transfer',
+                    ];
+                    if (count($actions) >= 2) break;
+                }
+            }
+
+            // 4b. Rep / vendor payables when cash comfortably covers partial or full payment
+            $topDebtRep = null;
+            $topAdvRep  = null;
+            foreach ($repBalances as $rb) {
+                if ((float) $rb['debt'] > 0 && ($topDebtRep === null || (float) $rb['debt'] > (float) $topDebtRep['debt'])) {
+                    $topDebtRep = $rb;
+                }
+                if ((float) $rb['advance'] > 0 && ($topAdvRep === null || (float) $rb['advance'] > (float) $topAdvRep['advance'])) {
+                    $topAdvRep = $rb;
+                }
+            }
+            if ($payNow > 0) {
+                $targetTxt = $topDebtRep
+                    ? "أكبر دين حالياً لـ «{$topDebtRep['party_name']}» بقيمة " . fp_fmt($topDebtRep['debt']) . ' ج.'
+                    : 'إجمالي المستحق علينا ' . fp_fmt($payNow) . ' ج.';
+                $canPayNow = $cashNow >= ($topDebtRep ? (float) $topDebtRep['debt'] : $payNow);
+                $actions[] = [
+                    'priority' => $debtRatioPct >= 50 ? 'high' : 'medium',
+                    'tag'      => $debtRatioPct >= 50 ? 'تقليل الديون' : 'سداد منظّم',
+                    'title'    => 'خفّض الديون المستحقة عليك (' . fp_fmt($payNow) . ' ج)',
+                    'reason'   => "{$targetTxt} " . ($canPayNow ? 'الدرج فيه سيولة كافية (' . fp_fmt($cashNow) . ' ج) تقدر تسدّد منه الآن وتقلل الالتزامات.' : 'خصّص جزءاً من مبيعات الكاش اليومية للسداد التدريجي.'),
+                    'btn'      => 'افتح الديون',
+                    'act'      => $topDebtRep ? 'rep_pay:' . (int) $topDebtRep['party_id'] : 'debts',
+                ];
+            }
+
+            // 4c. Open receivables or rep advances waiting to be collected/used
+            $topCustDebt = $pdo->query("
+                SELECT party_name, ROUND(SUM(total_amount - paid_amount), 2) AS rem
+                FROM fp_debts WHERE kind = 'receivable' AND status = 'open'
+                GROUP BY party_name ORDER BY rem DESC LIMIT 1
+            ")->fetch();
+            if ($topCustDebt && (float) $topCustDebt['rem'] > 0) {
+                $actions[] = [
+                    'priority' => 'medium',
+                    'tag'      => 'تحصيل سيولة',
+                    'title'    => "حصّل الآجل من «{$topCustDebt['party_name']}» (" . fp_fmt($topCustDebt['rem']) . ' ج)',
+                    'reason'   => 'تحصيل المستحقات أولاً بأول يرجّع الفلوس لدورة الشغل بدل تجميدها في الآجل.',
+                    'btn'      => 'تحصيل الآن',
+                    'act'      => 'debts',
+                ];
+            } elseif ($topAdvRep && (float) $topAdvRep['advance'] > 0) {
+                $actions[] = [
+                    'priority' => 'medium',
+                    'tag'      => 'رصيد مقدم لينا',
+                    'title'    => "استلم شحن المقدم من «{$topAdvRep['party_name']}» (" . fp_fmt($topAdvRep['advance']) . ' ج)',
+                    'reason'   => 'عندك مبلغ مدفوع مقدماً — لما تحتاج تغذّي أي مكنة اسحب منه الأول بدل ما تدفع كاش جديد من الدرج.',
+                    'btn'      => 'استلام شحن',
+                    'act'      => 'rep_use:' . (int) $topAdvRep['party_id'],
+                ];
+            }
+
+            // 4d. High idle cash in drawer
+            if ($cashSharePct >= 62 && $cashNow >= 200) {
+                $suggestMove = fp_r2($cashNow * 0.30);
+                $bestAccName = !empty($byProfitAcc) ? (string) $byProfitAcc[0]['name'] : 'أكثر مكنة شغالة';
+                $actions[] = [
+                    'priority' => 'opportunity',
+                    'tag'      => 'فرصة زيادة ربح',
+                    'title'    => 'شغّل جزء من الكاش الخامل في الدرج',
+                    'reason'   => "{$cashSharePct}% من فلوسك واقفة كاش في الدرج (" . fp_fmt($cashNow) . " ج). لو غذّيت «{$bestAccName}» بحوالي " . fp_fmt($suggestMove) . ' ج هتستقبل عمليات أكتر وتزوّد ربحك اليومي.',
+                    'btn'      => 'تغذية مكنة',
+                    'act'      => 'transfer',
+                ];
+            }
+
+            // 4e. High expense ratio
+            if ($expRatio >= 25 && !empty($byExpense)) {
+                $te = $byExpense[0];
+                $actions[] = [
+                    'priority' => 'high',
+                    'tag'      => 'ضبط المصاريف',
+                    'title'    => "راجع بند مصروف «{$te['name']}» (" . fp_fmt($te['total']) . ' ج)',
+                    'reason'   => "المصاريف سحبت {$expRatio}% من إجمالي أرباحك — تخفيضها بنسبة 15% يوفّر لك حوالي " . fp_fmt($curRE['exp'] * 0.15) . ' ج صافي في جيبك.',
+                    'btn'      => 'مراجعة اليومية',
+                    'act'      => 'today',
+                ];
+            }
+
+            // 4f. Focus on most profitable service + growth target
+            if ($topSrv && (float) $topSrv['total'] > 0) {
+                $targetDay = fp_r2(max(10.0, $avgRevDay * 1.15));
+                $actions[] = [
+                    'priority' => 'opportunity',
+                    'tag'      => 'هدف ذكي',
+                    'title'    => "حافظ على جاهزية «{$topSrv['name']}» وحدّد هدف يومي " . fp_fmt($targetDay) . ' ج',
+                    'reason'   => "أعلى خدمة ربحية عندك الآن («{$topSrv['name']}») — زيادة متوسطة 15% عن معدلك الحالي ترفع صافي ربحك الشهري بحوالي " . fp_fmt(($targetDay - $avgRevDay) * 30) . ' ج إضافية.',
+                    'btn'      => 'تسجيل عملية',
+                    'act'      => 'entry',
+                ];
+            }
+
+            if (empty($actions)) {
+                $actions[] = [
+                    'priority' => 'good',
+                    'tag'      => 'بداية موفقة',
+                    'title'    => 'ابدأ بتسجيل عملياتك اليومية بانتظام',
+                    'reason'   => 'كل ما سجّلت المبيعات والشحن والمصاريف أولاً بأول، هيعرضلك النظام هنا خطوات عملية مخصصة لزيادة أرباحك وتنبيهات قبل نفاد أي رصيد.',
+                    'btn'      => 'ابدأ عملية جديدة',
+                    'act'      => 'entry',
+                ];
+            }
+
+            // Sort prescriptive actions: high -> medium -> opportunity -> good
+            $pRank = ['high' => 1, 'medium' => 2, 'opportunity' => 3, 'good' => 4];
+            usort($actions, fn($a, $b) => ($pRank[$a['priority']] ?? 9) <=> ($pRank[$b['priority']] ?? 9));
+
             fp_json([
                 'ok'              => true,
                 'range'           => ['from' => $from, 'to' => $to, 'days' => $days, 'title' => $title],
@@ -1511,10 +2010,16 @@ try {
                 'acc_movements'   => $accMovements,
                 'rep_rows'        => $repRows,
                 'rep_balances'    => $repBalances,
-                'rep_advance'     => (float) FawryLedger::accountBySlug($pdo, 'rep_advance')['balance'],
-                'rep_debt'        => (float) FawryLedger::accountBySlug($pdo, 'rep_debt')['balance'],
+                'rep_advance'     => $repAdvBal,
+                'rep_debt'        => $repDbtBal,
                 'open_capital'    => fp_r2($openSum),
                 'integrity'       => $integrity,
+                'analytics'       => [
+                    'descriptive'  => $descriptive,
+                    'diagnostic'   => $diagnostic,
+                    'predictive'   => $predictive,
+                    'prescriptive' => array_slice($actions, 0, 5),
+                ],
             ]);
         }
 
