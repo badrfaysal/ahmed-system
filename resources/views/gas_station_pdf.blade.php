@@ -18,7 +18,7 @@
             default          => 'GAS-LOG',
         };
         $reportCode = $codePrefix . '-' . now()->format('Ymd-Hi');
-        $defaultLandscape = ($mode === 'logs');
+        $defaultLandscape = false;
     @endphp
     <title>{{ $docTitle }}{{ ($onlySuspicious ?? false) ? ' — عربيات الهدر والشبهات فقط' : '' }} ({{ $periodLabel }})</title>
     <link href="{{ asset('vendor/fonts/fonts.css') }}" rel="stylesheet">
@@ -44,8 +44,8 @@
             background: #e2e8f0;
             color: #0f172a;
             font-family: 'IBM Plex Sans Arabic', 'Cairo', Tahoma, sans-serif;
-            font-size: 10.8px;
-            line-height: 1.42;
+            font-size: 11.5px;
+            line-height: 1.38;
         }
 
         /* ── شريط التحكم العلوي (يختفي تماماً عند الطباعة و PDF) ── */
@@ -229,10 +229,10 @@
 
         /* ── ورقة التقرير الرئيسية وإطار هوامش الطباعة المتكرر ── */
         .report-sheet {
-            max-width: {{ $defaultLandscape ? '1320px' : '1060px' }};
+            max-width: {{ $defaultLandscape ? '1122px' : '820px' }};
             margin: 18px auto 36px auto;
             background: #ffffff;
-            padding: 20px 22px;
+            padding: 16px 18px;
             border-radius: 10px;
             box-shadow: 0 8px 30px rgba(15, 23, 42, 0.12);
         }
@@ -253,7 +253,6 @@
             border: none;
             vertical-align: top;
             width: 100%;
-            overflow: hidden;
         }
 
         @media print {
@@ -262,7 +261,8 @@
                 margin: 0 !important;
                 padding: 0 !important;
                 width: 100% !important;
-                font-size: 9.6px;
+                font-size: 11px;
+                line-height: 1.32;
             }
             .no-print, .control-bar {
                 display: none !important;
@@ -282,35 +282,45 @@
                 display: table-footer-group;
             }
             .print-margin-spacer {
-                height: 7.5mm !important;
+                height: 4mm !important;
             }
             .print-margin-body {
-                padding: 0 7mm !important;
+                padding: 0 5.5mm !important;
+            }
+            .kpi-grid {
+                grid-template-columns: repeat(3, 1fr) !important;
+                gap: 5px !important;
+                margin-bottom: 7px !important;
+            }
+            .charts-grid-2 {
+                grid-template-columns: 1fr 1fr !important;
+                gap: 7px !important;
+                margin-bottom: 8px !important;
             }
         }
 
         /* ── الترويسة الرسمية ── */
         .doc-header {
-            border-bottom: 3px solid #0f172a;
-            padding-bottom: 10px;
-            margin-bottom: 12px;
+            border-bottom: 2.5px solid #0f172a;
+            padding-bottom: 5px;
+            margin-bottom: 6px;
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            gap: 14px;
+            gap: 12px;
         }
         .brand-block h1 {
-            margin: 0 0 3px 0;
-            font-size: 18px;
+            margin: 0 0 2px 0;
+            font-size: 17px;
             font-weight: 800;
             color: #0f172a;
             font-family: 'Cairo', sans-serif;
         }
         .brand-block .sub {
-            font-size: 10.5px;
+            font-size: 10.8px;
             color: #475569;
             font-weight: 600;
-            margin-bottom: 6px;
+            margin-bottom: 4px;
         }
         .doc-type-pill {
             display: inline-flex;
@@ -319,7 +329,7 @@
             background: #eff6ff;
             color: #1e40af;
             border: 1.5px solid #93c5fd;
-            padding: 3px 10px;
+            padding: 2.5px 9px;
             border-radius: 6px;
             font-weight: 800;
             font-size: 11px;
@@ -328,7 +338,7 @@
             border: 1.5px solid #cbd5e1;
             border-radius: 8px;
             background: #f8fafc;
-            min-width: 240px;
+            min-width: 215px;
             overflow: hidden;
             flex-shrink: 0;
         }
@@ -338,7 +348,7 @@
             font-size: 10px;
         }
         .meta-box td {
-            padding: 3.5px 8px;
+            padding: 2.5px 7px;
             border-bottom: 1px solid #e2e8f0;
         }
         .meta-box tr:last-child td { border-bottom: none; }
@@ -346,7 +356,7 @@
             background: #f1f5f9;
             color: #475569;
             font-weight: 700;
-            width: 88px;
+            width: 82px;
         }
         .meta-box td.v {
             font-weight: 700;
@@ -359,8 +369,8 @@
             border: 1.5px solid #bfdbfe;
             border-right: 5px solid #2563eb;
             border-radius: 8px;
-            padding: 8px 12px;
-            margin-bottom: 12px;
+            padding: 4px 10px;
+            margin-bottom: 5px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -374,7 +384,7 @@
             font-weight: 700;
         }
         .client-banner .to-name {
-            font-size: 14px;
+            font-size: 13.5px;
             font-weight: 800;
             color: #1e3a8a;
         }
@@ -382,16 +392,16 @@
         /* ── كروت الملخص التنفيذي (KPIs) ── */
         .kpi-grid {
             display: grid;
-            grid-template-columns: repeat(6, 1fr);
-            gap: 6px;
-            margin-bottom: 12px;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            margin-bottom: 7px;
             break-inside: avoid;
         }
         .kpi-card {
             border: 1px solid #cbd5e1;
-            border-top: 3.5px solid #0284c7;
-            border-radius: 7px;
-            padding: 7px 8px;
+            border-top: 3px solid #0284c7;
+            border-radius: 6px;
+            padding: 5px 8px;
             background: #ffffff;
             break-inside: avoid;
             min-width: 0;
@@ -403,23 +413,24 @@
         .kpi-card.purple { border-top-color: #7c3aed; }
 
         .kpi-card .lbl {
-            font-size: 9.2px;
+            font-size: 9.8px;
             font-weight: 700;
             color: #64748b;
-            margin-bottom: 2px;
+            margin-bottom: 1px;
             display: block;
         }
         .kpi-card .val {
-            font-size: 12.8px;
+            font-size: 13.5px;
             font-weight: 800;
             color: #0f172a;
             display: block;
             font-variant-numeric: tabular-nums;
+            line-height: 1.25;
         }
         .kpi-card .sub {
-            font-size: 8.8px;
+            font-size: 9.2px;
             color: #64748b;
-            margin-top: 2px;
+            margin-top: 1px;
             display: block;
         }
 
@@ -427,8 +438,8 @@
         .sec-head {
             background: #f1f5f9;
             border-right: 4px solid #0f172a;
-            padding: 5px 10px;
-            margin: 12px 0 7px 0;
+            padding: 4px 9px;
+            margin: 8px 0 5px 0;
             border-radius: 4px;
             display: flex;
             justify-content: space-between;
@@ -440,12 +451,12 @@
         }
         .sec-head h3 {
             margin: 0;
-            font-size: 11.8px;
+            font-size: 12px;
             font-weight: 800;
             color: #0f172a;
         }
         .sec-head span {
-            font-size: 9.5px;
+            font-size: 9.8px;
             color: #475569;
             font-weight: 600;
         }
@@ -454,13 +465,13 @@
         .charts-grid-2 {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 9px;
-            margin-bottom: 11px;
+            gap: 7px;
+            margin-bottom: 8px;
         }
         .chart-card {
             border: 1.5px solid #cbd5e1;
-            border-radius: 8px;
-            padding: 9px 11px;
+            border-radius: 7px;
+            padding: 7px 9px;
             background: #ffffff;
             break-inside: avoid;
             page-break-inside: avoid;
@@ -474,17 +485,17 @@
             justify-content: space-between;
             align-items: center;
             border-bottom: 1px solid #f1f5f9;
-            padding-bottom: 5px;
-            margin-bottom: 7px;
+            padding-bottom: 4px;
+            margin-bottom: 5px;
             gap: 6px;
         }
         .chart-card-title {
-            font-size: 11px;
+            font-size: 11.2px;
             font-weight: 800;
             color: #0f172a;
         }
         .chart-card-sub {
-            font-size: 9px;
+            font-size: 9.2px;
             color: #64748b;
             font-weight: 600;
             white-space: nowrap;
@@ -506,18 +517,18 @@
         .hbar-list {
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 4.5px;
             padding: 2px 0;
         }
         .hbar-row {
             display: grid;
-            grid-template-columns: 128px 1fr 84px;
+            grid-template-columns: 112px 1fr 78px;
             align-items: center;
-            gap: 7px;
+            gap: 6px;
             min-width: 0;
         }
         .hbar-name {
-            font-size: 9.8px;
+            font-size: 10px;
             font-weight: 800;
             color: #0f172a;
             text-align: right;
@@ -532,12 +543,12 @@
         }
         .hbar-bar-cell svg {
             width: 100%;
-            height: 14px;
+            height: 13px;
             display: block;
             direction: ltr !important;
         }
         .hbar-metric {
-            font-size: 9.2px;
+            font-size: 9.6px;
             font-weight: 800;
             text-align: left;
             white-space: nowrap;
@@ -570,14 +581,14 @@
             max-width: 100%;
             table-layout: fixed;
             border-collapse: collapse;
-            font-size: 9.5px;
-            margin-bottom: 11px;
+            font-size: 10.2px;
+            margin-bottom: 8px;
         }
         .tbl thead {
             display: table-header-group;
         }
         .tbl tfoot {
-            display: table-footer-group;
+            display: table-row-group;
         }
         .tbl tr {
             break-inside: avoid;
@@ -586,22 +597,22 @@
         .tbl > thead > tr > th {
             background: #0f172a;
             color: #ffffff;
-            padding: 5px 3px;
+            padding: 4px 3px;
             font-weight: 700;
-            font-size: 9px;
+            font-size: 9.8px;
             text-align: center;
             border: 1px solid #1e293b;
-            line-height: 1.25;
+            line-height: 1.2;
             overflow-wrap: break-word;
             word-wrap: break-word;
         }
         .tbl > tbody > tr > td {
-            padding: 4px 3px;
+            padding: 3px 3px;
             border: 1px solid #cbd5e1;
             text-align: center;
             vertical-align: middle;
             color: #1e293b;
-            line-height: 1.3;
+            line-height: 1.24;
             overflow-wrap: break-word;
             word-wrap: break-word;
         }
@@ -615,33 +626,34 @@
         .tbl > tfoot > tr > td {
             background: #f1f5f9 !important;
             font-weight: 800;
-            font-size: 9px;
+            font-size: 10px;
             color: #0f172a;
             border: 1px solid #cbd5e1;
             border-top: 2px solid #0f172a;
-            padding: 5px 3px;
+            padding: 4px 3px;
             text-align: center;
             overflow-wrap: break-word;
         }
 
         /* جداول السجل والبيان الكثيفة للطباعة الكاملة داخل الصفحة */
         .tbl-dense > thead > tr > th {
-            font-size: 8.5px;
-            padding: 4px 2.5px;
+            font-size: 9.5px;
+            padding: 3.5px 2px;
         }
         .tbl-dense > tbody > tr > td,
         .tbl-dense > tfoot > tr > td {
-            font-size: 8.5px;
-            padding: 3.5px 2.5px;
+            font-size: 9.6px;
+            padding: 2.5px 2px;
+            line-height: 1.2;
         }
 
         @media print {
-            .tbl > thead > tr > th { font-size: 8.4px; padding: 4px 2px; }
-            .tbl > tbody > tr > td { font-size: 8.5px; padding: 3.5px 2px; }
-            .tbl > tfoot > tr > td { font-size: 8.4px; padding: 4px 2px; }
-            .tbl-dense > thead > tr > th { font-size: 8px; padding: 3.5px 2px; }
+            .tbl > thead > tr > th { font-size: 9.6px; padding: 3.5px 2px; }
+            .tbl > tbody > tr > td { font-size: 9.8px; padding: 2.5px 2px; }
+            .tbl > tfoot > tr > td { font-size: 9.8px; padding: 3.5px 2px; }
+            .tbl-dense > thead > tr > th { font-size: 9.4px; padding: 3px 2px; }
             .tbl-dense > tbody > tr > td,
-            .tbl-dense > tfoot > tr > td { font-size: 8px; padding: 3px 2px; }
+            .tbl-dense > tfoot > tr > td { font-size: 9.5px; padding: 2px 2px; }
         }
 
         /* ── شارات التصنيف (كامل / جزئي / عهدة / كفاءة) ── */
@@ -650,7 +662,7 @@
             padding: 1px 4px;
             border-radius: 4px;
             font-weight: 700;
-            font-size: 8.2px;
+            font-size: 8.8px;
             line-height: 1.25;
             white-space: nowrap;
         }
@@ -675,8 +687,8 @@
         .signatures-box {
             border: 1.5px solid #0f172a;
             border-radius: 8px;
-            padding: 10px 14px;
-            margin-top: 14px;
+            padding: 5px 10px;
+            margin-top: 6px;
             background: #ffffff;
             break-inside: avoid;
             page-break-inside: avoid;
@@ -684,35 +696,35 @@
         .sig-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 16px;
+            gap: 14px;
             text-align: center;
         }
         .sig-item .t {
             font-weight: 800;
             font-size: 10.5px;
             color: #0f172a;
-            margin-bottom: 24px;
+            margin-bottom: 12px;
         }
         .sig-item .l {
             border-bottom: 1.5px dashed #94a3b8;
             width: 78%;
-            margin: 0 auto 4px auto;
+            margin: 0 auto 3px auto;
         }
         .sig-item .s {
-            font-size: 9px;
+            font-size: 9.2px;
             color: #64748b;
         }
         .doc-footer {
-            margin-top: 8px;
-            padding-top: 5px;
+            margin-top: 5px;
+            padding-top: 4px;
             border-top: 1px solid #cbd5e1;
             display: flex;
             justify-content: space-between;
-            font-size: 9px;
+            font-size: 9.2px;
             color: #64748b;
         }
 
-        @media (max-width: 900px) {
+        @media screen and (max-width: 720px) {
             .kpi-grid { grid-template-columns: repeat(2, 1fr); }
             .charts-grid-2 { grid-template-columns: 1fr; }
         }
@@ -794,6 +806,7 @@
 
                 <span style="color:#475569;">|</span>
                 <label><i class="fa fa-calendar-week"></i> الفترة:</label>
+                <button type="button" class="period-pill {{ $filterPeriod === 'today' ? 'active' : '' }}" onclick="setPdfPeriod('today')">اليوم</button>
                 <button type="button" class="period-pill {{ $filterPeriod === 'week' ? 'active' : '' }}" onclick="setPdfPeriod('week')">آخر أسبوع</button>
                 <button type="button" class="period-pill {{ $filterPeriod === 'month' ? 'active' : '' }}" onclick="setPdfPeriod('month')">آخر شهر</button>
                 <button type="button" class="period-pill {{ $filterPeriod === 'this_month' ? 'active' : '' }}" onclick="setPdfPeriod('this_month')">هذا الشهر</button>
@@ -1495,11 +1508,11 @@
                                     @else
                                         @php
                                             $svgW = 920;
-                                            $svgH = 200;
+                                            $svgH = 165;
                                             $padL = 52;
                                             $padR = 26;
-                                            $padT = 24;
-                                            $padB = 32;
+                                            $padT = 20;
+                                            $padB = 28;
                                             $plotW = $svgW - $padL - $padR;
                                             $plotH = $svgH - $padT - $padB;
 
@@ -1650,7 +1663,7 @@
                                     $circ = 2 * M_PI * 38;
                                     $fuelDash = round(($fuelPct / 100) * $circ, 2);
                                 @endphp
-                                <div style="display:grid; grid-template-columns: 270px 1fr; gap:14px; align-items:center;">
+                                <div style="display:grid; grid-template-columns: 245px 1fr; gap:12px; align-items:center;">
                                     <div style="display:flex; align-items:center; gap:10px; border-left:1px solid #e2e8f0; padding-left:10px;">
                                         <svg width="96" height="96" viewBox="0 0 100 100" style="flex-shrink:0; direction:ltr;">
                                             <circle cx="50" cy="50" r="38" fill="none" stroke="#fed7aa" stroke-width="14"/>
@@ -1906,22 +1919,23 @@
                     {{-- ═══════════ 8. جدول سجل العمليات التفصيلي (مضبوط 100% بعرض الصفحة بالكامل بدون أي قص للأعمدة) ═══════════ --}}
                     @php
                         $hasCompCol = ($selectedCompanyId === '');
-                        // توزيع دقيق بنسب مئوية مجموعها 100% تماماً لضمان ظهور جميع الأعمدة كاملة في الطباعة الطولية والعرضية
+                        $driverPct  = ($hasCompCol && $showProfit) ? 9.0 : 10.5;
+                        // توزيع دقيق بنسب مئوية مجموعها 100% تماماً لضمان ظهور جميع الأعمدة كاملة في الطباعة الطولية
                         $notesColPct = 100
-                            - 4.5  // #
-                            - 7.5  // التاريخ
+                            - 5.0  // #
+                            - 8.5  // التاريخ
                             - ($hasCompCol ? 7.5 : 0) // الشركة
                             - 5.5  // المحطة
                             - 6.0  // الشاحنة
-                            - 10.5 // السائق / الحساب
-                            - 6.0  // النوع
-                            - 5.5  // اللترات
-                            - 6.5  // العداد
+                            - $driverPct // السائق / الحساب
+                            - 5.5  // النوع
+                            - 6.2  // اللترات
+                            - 6.8  // العداد
                             - 5.5  // المسافة
-                            - 5.5  // الكفاءة
-                            - 6.5  // العهدة
-                            - 7.5  // الإجمالي
-                            - ($showProfit ? 5.0 : 0); // الربح
+                            - 5.2  // الكفاءة
+                            - 7.0  // العهدة
+                            - 8.0  // الإجمالي
+                            - ($showProfit ? 5.5 : 0); // الربح
                     @endphp
                     <div id="detailedLedgerSection" style="{{ $mode === 'comparisons' ? 'display:none;' : '' }}">
                         <div class="sec-head">
@@ -1937,23 +1951,23 @@
 
                         <table class="tbl tbl-dense">
                             <colgroup>
-                                <col style="width:4.5%;">
-                                <col style="width:7.5%;">
+                                <col style="width:5%;">
+                                <col style="width:8.5%;">
                                 @if($hasCompCol)
                                     <col style="width:7.5%;">
                                 @endif
                                 <col style="width:5.5%;">
                                 <col style="width:6%;">
-                                <col style="width:10.5%;">
-                                <col style="width:6%;">
+                                <col style="width:{{ $driverPct }}%;">
                                 <col style="width:5.5%;">
-                                <col style="width:6.5%;">
+                                <col style="width:6.2%;">
+                                <col style="width:6.8%;">
                                 <col style="width:5.5%;">
-                                <col style="width:5.5%;">
-                                <col style="width:6.5%;">
-                                <col style="width:7.5%;">
+                                <col style="width:5.2%;">
+                                <col style="width:7%;">
+                                <col style="width:8%;">
                                 @if($showProfit)
-                                    <col style="width:5%;">
+                                    <col style="width:5.5%;">
                                 @endif
                                 <col style="width:{{ $notesColPct }}%;">
                             </colgroup>
@@ -1991,9 +2005,9 @@
                                     @endphp
                                     <tr class="{{ $isAlertRow ? 'row-alert' : '' }}">
                                         <td class="fw-bold">#{{ $tx->id }}</td>
-                                        <td dir="ltr">
+                                        <td dir="ltr" style="line-height:1.15;">
                                             <div class="fw-bold">{{ $dtParsed->format('Y-m-d') }}</div>
-                                            <div class="c-muted" style="font-size:7.6px;">{{ $dtParsed->format('H:i') }}</div>
+                                            <div class="c-muted" style="font-size:8.4px;">{{ $dtParsed->format('H:i') }}</div>
                                         </td>
                                         @if($hasCompCol)
                                             <td class="fw-bold">{{ $tx->company_name }}</td>
@@ -2047,9 +2061,9 @@
                             <tfoot>
                                 <tr>
                                     <td colspan="{{ $hasCompCol ? 7 : 6 }}" class="text-right">إجمالي كشف السجل ({{ $reportTransactions->count() }} عملية)</td>
-                                    <td class="c-amber">{{ number_format($summary->total_liters, 1) }} ل</td>
+                                    <td class="c-amber" style="white-space:nowrap;">{{ number_format($summary->total_liters, 1) }} ل</td>
                                     <td>—</td>
-                                    <td dir="ltr">{{ number_format($summary->total_distance) }} كم</td>
+                                    <td dir="ltr" style="white-space:nowrap;">{{ number_format($summary->total_distance) }} كم</td>
                                     <td dir="ltr">{{ $summary->avg_efficiency > 0 ? number_format($summary->avg_efficiency, 2) : '—' }}</td>
                                     <td class="c-orange">{{ number_format($summary->total_advance, 2) }}</td>
                                     <td>{{ number_format($summary->total_on_company, 2) }}</td>
@@ -2127,11 +2141,11 @@
             const btn = document.getElementById('btnOrientation');
             if (isLandscape) {
                 styleEl.innerHTML = '@page { size: A4 landscape; margin: 0mm !important; }';
-                document.querySelector('.report-sheet').style.maxWidth = '1320px';
+                document.querySelector('.report-sheet').style.maxWidth = '1122px';
                 if (btn) btn.innerHTML = '<i class="fa fa-file-lines"></i> <span>اتجاه الورقة: عرضي (A4 Landscape)</span>';
             } else {
                 styleEl.innerHTML = '@page { size: A4 portrait; margin: 0mm !important; }';
-                document.querySelector('.report-sheet').style.maxWidth = '1060px';
+                document.querySelector('.report-sheet').style.maxWidth = '820px';
                 if (btn) btn.innerHTML = '<i class="fa fa-file-lines"></i> <span>اتجاه الورقة: طولي (A4)</span>';
             }
         }

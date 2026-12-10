@@ -38,11 +38,31 @@ class FawryLedger
     public static function opAccount(PDO $pdo, int $id, bool $allowCash = true): array
     {
         $acc = self::accountById($pdo, $id);
-        $isNonCashOp = ($acc['type'] === 'asset' && !in_array($acc['ui_group'], ['cash', 'recv', 'group'], true));
+        $isNonCashOp = ($acc['type'] === 'asset' && !in_array($acc['ui_group'], ['cash', 'recv', 'group', 'fixed'], true));
         if (!$isNonCashOp && !($allowCash && $acc['ui_group'] === 'cash')) {
             throw new RuntimeException('الحساب المختار غير صالح لهذه العملية.');
         }
         return $acc;
+    }
+
+    /**
+     * Block any add/edit/void inside a closed accounting month (YYYY-MM).
+     */
+    public static function assertPeriodOpen(PDO $pdo, string $entryDate): void
+    {
+        $ym = substr(trim($entryDate), 0, 7);
+        if (!preg_match('/^\d{4}-\d{2}$/', $ym)) {
+            return;
+        }
+        try {
+            $st = $pdo->prepare('SELECT status FROM fp_accounting_periods WHERE ym = ? LIMIT 1');
+            $st->execute([$ym]);
+            if ($st->fetchColumn() === 'closed') {
+                throw new RuntimeException("الشهر المحاسبي ({$ym}) مقفول — ممنوع إضافة أو تعديل أو إلغاء أي حركة فيه. سجّل قيد تسوية في الشهر المفتوح الحالي أو أعد فتح الشهر من القوائم المحاسبية (صلاحية المالك).");
+            }
+        } catch (PDOException $e) {
+            // Table not yet created during initial install
+        }
     }
 
     /**
@@ -388,6 +408,7 @@ class FawryLedger
             // Insert journal header with temporary unique entry_no, then finalize JE-000001
             $entryDate = !empty($header['entry_date']) ? (string) $header['entry_date'] : fp_today();
             $entryTime = !empty($header['entry_time']) ? (string) $header['entry_time'] : fp_now_time();
+            self::assertPeriodOpen($pdo, $entryDate);
             $tmpNo = 'TMP-' . bin2hex(random_bytes(8));
 
             $insHdr = $pdo->prepare("
@@ -1287,6 +1308,7 @@ class FawryLedger
             if ($orig['status'] !== 'posted' || (int) $orig['is_opening'] === 1 || !in_array($orig['ref_type'], self::EDITABLE_REFS, true)) {
                 throw new RuntimeException('لا يمكن تعديل هذا القيد (ملغي أو افتتاحي أو قيد عكسي).');
             }
+            self::assertPeriodOpen($pdo, (string) $orig['entry_date']);
 
             $ref = (string) $orig['ref_type'];
             $oldNotes = trim((string) ($orig['notes'] ?? ''));
@@ -1565,6 +1587,51 @@ class FawryLedger
     }
 
     /**
+     * Post a manual owner adjusting entry (قيد تسوية) inside an open accounting period.
+     */
+    public static function postAdjustingEntry(PDO $pdo, array $in, array $user): array
+    {
+        return self::tx($pdo, function () use ($pdo, $in, $user): array {
+            $debitAccId  = (int) ($in['debit_account_id'] ?? 0);
+            $creditAccId = (int) ($in['credit_account_id'] ?? 0);
+            $amount      = fp_r2($in['amount'] ?? 0);
+            $entryDate   = trim((string) ($in['entry_date'] ?? '')) ?: fp_today();
+            $desc        = trim((string) ($in['description'] ?? ''));
+            $notes       = trim((string) ($in['notes'] ?? ''));
+
+            if ($debitAccId <= 0 || $creditAccId <= 0 || $debitAccId === $creditAccId) {
+                throw new RuntimeException('اختر حسابين مختلفين للمدين والدائن.');
+            }
+            if ($amount <= 0) {
+                throw new RuntimeException('المبلغ يجب أن يكون أكبر من صفر.');
+            }
+            if ($desc === '') {
+                throw new RuntimeException('بيان قيد التسوية مطلوب.');
+            }
+
+            $drAcc = self::accountById($pdo, $debitAccId);
+            $crAcc = self::accountById($pdo, $creditAccId);
+
+            return self::postEntry($pdo, self::reqMeta($in) + [
+                'entry_date'           => $entryDate,
+                'entry_time'           => fp_now_time(),
+                'ref_type'             => 'adjusting_entry',
+                'ui_cat'               => 'cash',
+                'primary_account_id'   => $drAcc['id'],
+                'secondary_account_id' => $crAcc['id'],
+                'cost_amount'          => $amount,
+                'sale_amount'          => $amount,
+                'description'          => 'قيد تسوية: ' . $desc,
+                'notes'                => $notes !== '' ? $notes : "مدين: {$drAcc['short_name']} | دائن: {$crAcc['short_name']}",
+                'created_by'           => $user['id'],
+            ], [
+                ['account_id' => $drAcc['id'], 'debit' => $amount, 'credit' => 0, 'note' => $desc],
+                ['account_id' => $crAcc['id'], 'debit' => 0, 'credit' => $amount, 'note' => $desc],
+            ]);
+        });
+    }
+
+    /**
      * Full mathematical integrity check across the entire MySQL ledger.
      */
     public static function verifyIntegrity(PDO $pdo): array
@@ -1585,7 +1652,7 @@ class FawryLedger
 
         $mismatches = [];
         $negatives = [];
-        $digitalC = 0; $cashC = 0; $recvC = 0; $payC = 0;
+        $digitalC = 0; $cashC = 0; $recvC = 0; $fixedNetC = 0; $payC = 0;
         $equityNetC = 0; $revC = 0; $expC = 0;
 
         foreach ($rows as $r) {
@@ -1601,6 +1668,8 @@ class FawryLedger
             }
             if ($r['ui_group'] === 'cash') {
                 $cashC += $cachedC;
+            } elseif ($r['ui_group'] === 'fixed') {
+                $fixedNetC += ($r['normal_side'] === 'debit' ? $cachedC : -$cachedC);
             } elseif ($r['type'] === 'asset' && !in_array($r['ui_group'], ['recv', 'group'], true)) {
                 $digitalC += $cachedC;
             } elseif ($r['ui_group'] === 'recv') {
@@ -1616,7 +1685,7 @@ class FawryLedger
             }
         }
 
-        $capitalByAssetsC = $digitalC + $cashC + $recvC - $payC;
+        $capitalByAssetsC = $digitalC + $cashC + $recvC + $fixedNetC - $payC;
         $capitalByEquityC = $equityNetC + ($revC - $expC);
 
         return [
@@ -1631,6 +1700,7 @@ class FawryLedger
             'digital_balances'   => fp_from_cents($digitalC),
             'cash_liquidity'     => fp_from_cents($cashC),
             'receivables'        => fp_from_cents($recvC),
+            'fixed_assets_net'   => fp_from_cents($fixedNetC),
             'payables'           => fp_from_cents($payC),
             'total_revenue'      => fp_from_cents($revC),
             'total_expense'      => fp_from_cents($expC),

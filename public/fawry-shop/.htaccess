@@ -2,7 +2,7 @@ Options -Indexes
 
 DirectoryIndex index.php
 
-<FilesMatch "^(bootstrap|schema|ledger|gate|config\.local)\.php$|^guide-3d\.mp4$">
+<FilesMatch "^(bootstrap|schema|ledger|gate|ai|config\.local|ai\.local)\.php$|^guide-3d\.mp4$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

@@ -7,6 +7,7 @@ require_once __DIR__ . '/gate.php';
 fp_enforce_coming_soon_gate('json');
 require_once __DIR__ . '/schema.php';
 require_once __DIR__ . '/ledger.php';
+require_once __DIR__ . '/ai.php';
 
 try {
     $pdo = fp_pdo();
@@ -316,9 +317,9 @@ try {
                 $summary['equation_balanced'] = $integrity['equation_balanced'];
                 $summary['trial_balanced']    = $integrity['trial_balanced'];
             } else {
-                // Hide revenue/equity/expense/receivable balances from staff payload (allow cash + tools + pool)
+                // Hide revenue/equity/expense/receivable/fixed balances from staff payload (allow cash + tools + pool)
                 $accounts = array_values(array_filter($accounts, fn($a) =>
-                    ($a['type'] === 'asset' && !in_array($a['ui_group'], ['recv', 'group'], true)) || $a['ui_group'] === 'exp'
+                    ($a['type'] === 'asset' && !in_array($a['ui_group'], ['recv', 'group', 'fixed'], true)) || $a['ui_group'] === 'exp'
                 ));
                 foreach ($accounts as &$a) {
                     if ($a['ui_group'] === 'exp') {
@@ -329,6 +330,17 @@ try {
                 unset($a);
             }
 
+            $expenseGroups = $pdo->query("
+                SELECT id, code, slug, name, short_name
+                FROM fp_accounts
+                WHERE type = 'expense' AND is_group = 1 AND parent_id IS NOT NULL
+                ORDER BY sort_order ASC, code ASC
+            ")->fetchAll();
+            foreach ($expenseGroups as &$eg) {
+                $eg['id'] = (int) $eg['id'];
+            }
+            unset($eg);
+
             fp_json([
                 'ok'                   => true,
                 'user'                 => $user,
@@ -338,11 +350,16 @@ try {
                 'staff_can_edit_today' => fp_get_setting($pdo, 'staff_can_edit_today', '1') === '1',
                 'tools'                => $isOwner ? $tools : array_values(array_filter($tools, fn($t) => $t['is_active'] === 1)),
                 'accounts'             => $accounts,
+                'expense_groups'       => $expenseGroups,
                 'groups'               => $groups,
                 'services'             => $isOwner ? $services : array_values(array_filter($services, fn($s) => $s['is_active'] === 1)),
                 'parties'              => $parties,
                 'summary'              => $summary,
                 'today_recent'         => $todayRecent,
+                'ai_status'            => $isOwner ? (function () use ($pdo) {
+                    $c = fp_gemini_config($pdo);
+                    return ['configured' => $c['configured'], 'source' => $c['source'], 'masked' => $c['masked']];
+                })() : null,
             ]);
         }
 
@@ -1409,7 +1426,7 @@ try {
                 FROM fp_accounts a
                 LEFT JOIN fp_journal_lines l ON l.account_id = a.id
                     AND l.entry_id IN (SELECT id FROM fp_journal_entries WHERE entry_date BETWEEN ? AND ? AND is_opening = 0)
-                WHERE a.is_group = 0 AND a.type = 'asset' AND a.ui_group <> 'recv'
+                WHERE a.is_group = 0 AND a.type = 'asset' AND a.ui_group NOT IN ('recv','fixed')
                 GROUP BY a.id
                 ORDER BY a.sort_order ASC, a.code ASC
             ");
@@ -2260,6 +2277,1118 @@ try {
             fp_json(['ok' => true, 'entries' => $entries, 'integrity' => FawryLedger::verifyIntegrity($pdo)]);
         }
 
+        case 'accounting_statements': {
+            fp_require_owner($pdo);
+            $view   = (string) ($_GET['view'] ?? 'pnl');
+            $period = (string) ($_GET['period'] ?? 'month');
+            $today  = fp_today();
+            $from   = trim((string) ($_GET['from'] ?? ''));
+            $to     = trim((string) ($_GET['to'] ?? ''));
+            $tool   = trim((string) ($_GET['tool'] ?? 'all'));
+            $asOf   = trim((string) ($_GET['as_of'] ?? $today));
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $asOf)) {
+                $asOf = $today;
+            }
+            $year = (int) ($_GET['year'] ?? (int) substr($asOf, 0, 4));
+            if ($year < 2000 || $year > 2100) {
+                $year = (int) date('Y');
+            }
+
+            $firstDbDate = (string) ($pdo->query('SELECT MIN(entry_date) FROM fp_journal_entries')->fetchColumn() ?: $today);
+            $prevFrom = '';
+            $prevTo   = '';
+            $pTitle   = 'الشهر الحالي';
+            $hasPrev  = true;
+
+            if ($period === 'today') {
+                $from = $today; $to = $today; $pTitle = 'النهارده';
+                $prevFrom = date('Y-m-d', strtotime($today . ' -1 day')); $prevTo = $prevFrom;
+            } elseif ($period === '7') {
+                $from = date('Y-m-d', strtotime('-6 days')); $to = $today; $pTitle = 'آخر 7 أيام';
+                $prevFrom = date('Y-m-d', strtotime($from . ' -7 days')); $prevTo = date('Y-m-d', strtotime($from . ' -1 day'));
+            } elseif ($period === 'month') {
+                $from = date('Y-m-01'); $to = $today; $pTitle = 'الشهر الحالي';
+                $prevFrom = date('Y-m-01', strtotime('first day of last month'));
+                $prevTo   = date('Y-m-t', strtotime('first day of last month'));
+            } elseif ($period === '30') {
+                $from = date('Y-m-d', strtotime('-29 days')); $to = $today; $pTitle = 'آخر 30 يوم';
+                $prevFrom = date('Y-m-d', strtotime($from . ' -30 days')); $prevTo = date('Y-m-d', strtotime($from . ' -1 day'));
+            } elseif ($period === 'quarter') {
+                $qMonth = (int) (floor(((int) date('n') - 1) / 3) * 3) + 1;
+                $from = sprintf('%04d-%02d-01', (int) date('Y'), $qMonth);
+                $to = $today;
+                $pTitle = 'الربع الحالي';
+                $days = max(1, (int) round((strtotime($to) - strtotime($from)) / 86400) + 1);
+                $prevFrom = date('Y-m-d', strtotime($from . " -{$days} days"));
+                $prevTo   = date('Y-m-d', strtotime($from . ' -1 day'));
+            } elseif ($period === 'year') {
+                $from = date('Y-01-01'); $to = $today; $pTitle = 'السنة الحالية (' . date('Y') . ')';
+                $prevYear = (int) date('Y') - 1;
+                $prevFrom = "{$prevYear}-01-01";
+                $prevTo   = "{$prevYear}-" . date('m-d');
+            } elseif ($period === 'custom' && ($from !== '' || $to !== '')) {
+                $f = $from !== '' ? $from : $firstDbDate;
+                $t = $to !== '' ? $to : $today;
+                $from = min($f, $t); $to = max($f, $t);
+                $days = max(1, (int) round((strtotime($to) - strtotime($from)) / 86400) + 1);
+                $prevFrom = date('Y-m-d', strtotime($from . " -{$days} days"));
+                $prevTo   = date('Y-m-d', strtotime($from . ' -1 day'));
+                $pTitle = "{$from} ← {$to}";
+            } else {
+                $from = min($firstDbDate, $today); $to = $today; $pTitle = 'منذ البداية حتى اليوم';
+                $hasPrev = false;
+            }
+
+            $toolSql = '';
+            $toolPar = [];
+            if ($tool !== '' && $tool !== 'all') {
+                $toolSql = ' AND e.ui_cat = ?';
+                $toolPar[] = $tool;
+            }
+
+            // ── 1) قائمة الأرباح والخسائر (P&L) ──
+            if ($view === 'pnl') {
+                $revSt = $pdo->prepare("
+                    SELECT a.id, a.code, COALESCE(g.name, a.short_name) AS name,
+                           COALESCE(SUM(CASE WHEN e.id IS NOT NULL THEN (l.credit - l.debit) ELSE 0 END), 0) AS amount,
+                           COUNT(DISTINCT CASE WHEN e.id IS NOT NULL AND e.status='posted' AND e.ref_type<>'reversal' AND e.is_opening=0 THEN e.id END) AS cnt
+                    FROM fp_accounts a
+                    LEFT JOIN fp_service_groups g ON g.revenue_account_id = a.id
+                    LEFT JOIN fp_journal_lines l ON l.account_id = a.id
+                    LEFT JOIN fp_journal_entries e ON e.id = l.entry_id AND e.entry_date BETWEEN ? AND ? {$toolSql}
+                    WHERE a.type = 'revenue' AND a.is_group = 0
+                    GROUP BY a.id, a.code, g.name, a.short_name
+                    ORDER BY amount DESC, a.code ASC
+                ");
+                $revSt->execute(array_merge([$from, $to], $toolPar));
+                $revRows = $revSt->fetchAll();
+
+                $prevRevMap = [];
+                if ($hasPrev) {
+                    $prSt = $pdo->prepare("
+                        SELECT l.account_id, COALESCE(SUM(l.credit - l.debit), 0) AS amount
+                        FROM fp_journal_lines l
+                        JOIN fp_journal_entries e ON e.id = l.entry_id
+                        JOIN fp_accounts a ON a.id = l.account_id
+                        WHERE a.type = 'revenue' AND a.is_group = 0 AND e.entry_date BETWEEN ? AND ? {$toolSql}
+                        GROUP BY l.account_id
+                    ");
+                    $prSt->execute(array_merge([$prevFrom, $prevTo], $toolPar));
+                    foreach ($prSt->fetchAll() as $pr) {
+                        $prevRevMap[(int) $pr['account_id']] = fp_r2($pr['amount']);
+                    }
+                }
+
+                // Operational volume & cash/balance/credit split
+                $volSt = $pdo->prepare("
+                    SELECT COALESCE(SUM(e.cost_amount), 0) AS turnover,
+                           COALESCE(SUM(e.profit_cash), 0) AS p_cash,
+                           COALESCE(SUM(e.profit_bal), 0) AS p_bal,
+                           COALESCE(SUM(e.profit_credit), 0) AS p_cred,
+                           COUNT(*) AS ops_cnt
+                    FROM fp_journal_entries e
+                    WHERE e.entry_date BETWEEN ? AND ? AND e.status = 'posted' AND e.ref_type <> 'reversal'
+                      AND e.is_opening = 0 AND e.profit_amount > 0 {$toolSql}
+                ");
+                $volSt->execute(array_merge([$from, $to], $toolPar));
+                $volRow = $volSt->fetch() ?: ['turnover' => 0, 'p_cash' => 0, 'p_bal' => 0, 'p_cred' => 0, 'ops_cnt' => 0];
+
+                $totalRev = 0.0;
+                $totalPrevRev = 0.0;
+                $revList = [];
+                foreach ($revRows as $r) {
+                    $amt = fp_r2($r['amount']);
+                    $pAmt = $prevRevMap[(int) $r['id']] ?? 0.0;
+                    if ($amt == 0.0 && $pAmt == 0.0) continue;
+                    $totalRev = fp_r2($totalRev + $amt);
+                    $totalPrevRev = fp_r2($totalPrevRev + $pAmt);
+                    $revList[] = [
+                        'account_id' => (int) $r['id'],
+                        'code'       => (string) $r['code'],
+                        'name'       => (string) $r['name'],
+                        'cnt'        => (int) $r['cnt'],
+                        'amount'     => $amt,
+                        'prev'       => $pAmt,
+                        'diff'       => fp_r2($amt - $pAmt),
+                        'pct_change' => $pAmt > 0 ? round((($amt - $pAmt) / $pAmt) * 100, 1) : null,
+                    ];
+                }
+                foreach ($revList as &$rl) {
+                    $rl['share_pct'] = $totalRev > 0 ? round(($rl['amount'] / $totalRev) * 100, 1) : 0.0;
+                }
+                unset($rl);
+
+                // Expenses by Level-2 fixed parent & Level-3 items
+                $expSt = $pdo->prepare("
+                    SELECT a.id, a.code, a.short_name AS name, a.parent_id,
+                           COALESCE(p.code, '5080') AS parent_code,
+                           COALESCE(p.slug, 'grp_exp_misc') AS parent_slug,
+                           COALESCE(p.name, 'مصروفات أخرى') AS parent_name,
+                           COALESCE(SUM(CASE WHEN e.id IS NOT NULL THEN (l.debit - l.credit) ELSE 0 END), 0) AS amount,
+                           COUNT(DISTINCT CASE WHEN e.id IS NOT NULL AND e.status='posted' AND e.ref_type<>'reversal' AND e.is_opening=0 THEN e.id END) AS cnt
+                    FROM fp_accounts a
+                    LEFT JOIN fp_accounts p ON p.id = a.parent_id
+                    LEFT JOIN fp_journal_lines l ON l.account_id = a.id
+                    LEFT JOIN fp_journal_entries e ON e.id = l.entry_id AND e.entry_date BETWEEN ? AND ? {$toolSql}
+                    WHERE a.type = 'expense' AND a.is_group = 0
+                    GROUP BY a.id, a.code, a.short_name, a.parent_id, p.code, p.slug, p.name
+                    ORDER BY COALESCE(p.code, '5080') ASC, amount DESC, a.code ASC
+                ");
+                $expSt->execute(array_merge([$from, $to], $toolPar));
+                $expRows = $expSt->fetchAll();
+
+                $prevExpMap = [];
+                if ($hasPrev) {
+                    $peSt = $pdo->prepare("
+                        SELECT l.account_id, COALESCE(SUM(l.debit - l.credit), 0) AS amount
+                        FROM fp_journal_lines l
+                        JOIN fp_journal_entries e ON e.id = l.entry_id
+                        JOIN fp_accounts a ON a.id = l.account_id
+                        WHERE a.type = 'expense' AND a.is_group = 0 AND e.entry_date BETWEEN ? AND ? {$toolSql}
+                        GROUP BY l.account_id
+                    ");
+                    $peSt->execute(array_merge([$prevFrom, $prevTo], $toolPar));
+                    foreach ($peSt->fetchAll() as $pe) {
+                        $prevExpMap[(int) $pe['account_id']] = fp_r2($pe['amount']);
+                    }
+                }
+
+                $nonOpSlugs = ['grp_exp_tax', 'grp_exp_misc'];
+                $opGroupsMap = [];
+                $nonOpGroupsMap = [];
+                $totalOpExp = 0.0;
+                $totalPrevOpExp = 0.0;
+                $totalNonOpExp = 0.0;
+                $totalPrevNonOpExp = 0.0;
+
+                foreach ($expRows as $er) {
+                    $amt = fp_r2($er['amount']);
+                    $pAmt = $prevExpMap[(int) $er['id']] ?? 0.0;
+                    if ($amt == 0.0 && $pAmt == 0.0) continue;
+                    $pSlug = (string) $er['parent_slug'];
+                    $isNonOp = in_array($pSlug, $nonOpSlugs, true);
+                    $targetMap = &$opGroupsMap;
+                    if ($isNonOp) {
+                        $targetMap = &$nonOpGroupsMap;
+                        $totalNonOpExp = fp_r2($totalNonOpExp + $amt);
+                        $totalPrevNonOpExp = fp_r2($totalPrevNonOpExp + $pAmt);
+                    } else {
+                        $totalOpExp = fp_r2($totalOpExp + $amt);
+                        $totalPrevOpExp = fp_r2($totalPrevOpExp + $pAmt);
+                    }
+                    if (!isset($targetMap[$pSlug])) {
+                        $targetMap[$pSlug] = [
+                            'slug'       => $pSlug,
+                            'code'       => (string) $er['parent_code'],
+                            'name'       => (string) $er['parent_name'],
+                            'total'      => 0.0,
+                            'prev_total' => 0.0,
+                            'items'      => [],
+                        ];
+                    }
+                    $targetMap[$pSlug]['total'] = fp_r2($targetMap[$pSlug]['total'] + $amt);
+                    $targetMap[$pSlug]['prev_total'] = fp_r2($targetMap[$pSlug]['prev_total'] + $pAmt);
+                    $targetMap[$pSlug]['items'][] = [
+                        'account_id' => (int) $er['id'],
+                        'code'       => (string) $er['code'],
+                        'name'       => (string) $er['name'],
+                        'cnt'        => (int) $er['cnt'],
+                        'amount'     => $amt,
+                        'prev'       => $pAmt,
+                        'diff'       => fp_r2($amt - $pAmt),
+                    ];
+                }
+                unset($targetMap);
+
+                $grossProfit     = $totalRev;
+                $prevGrossProfit = $totalPrevRev;
+                $opProfit        = fp_r2($grossProfit - $totalOpExp);
+                $prevOpProfit    = fp_r2($prevGrossProfit - $totalPrevOpExp);
+                $totalAllExp     = fp_r2($totalOpExp + $totalNonOpExp);
+                $netProfit       = fp_r2($opProfit - $totalNonOpExp);
+                $prevNetProfit   = fp_r2($prevOpProfit - $totalPrevNonOpExp);
+
+                // Debt collections in period (shows cash realized from prior/current credit sales)
+                $colSt = $pdo->prepare("
+                    SELECT COALESCE(SUM(e.cost_amount), 0)
+                    FROM fp_journal_entries e
+                    WHERE e.entry_date BETWEEN ? AND ? AND e.status = 'posted' AND e.ref_type = 'debt_collect'
+                ");
+                $colSt->execute([$from, $to]);
+                $debtCollected = fp_r2($colSt->fetchColumn());
+
+                $collectedRev = fp_r2((float) $volRow['p_cash'] + (float) $volRow['p_bal']);
+                $creditRev    = fp_r2((float) $volRow['p_cred']);
+
+                fp_json([
+                    'ok'           => true,
+                    'view'         => 'pnl',
+                    'period_title' => $pTitle,
+                    'from'         => $from,
+                    'to'           => $to,
+                    'has_prev'     => $hasPrev,
+                    'prev_from'    => $prevFrom,
+                    'prev_to'      => $prevTo,
+                    'tool'         => $tool,
+                    'turnover'     => fp_r2($volRow['turnover']),
+                    'ops_count'    => (int) $volRow['ops_cnt'],
+                    'revenues'     => $revList,
+                    'total_rev'    => $totalRev,
+                    'prev_rev'     => $totalPrevRev,
+                    'gross_profit' => $grossProfit,
+                    'prev_gross'   => $prevGrossProfit,
+                    'gross_margin' => $totalRev > 0 ? round(($grossProfit / $totalRev) * 100, 1) : 0.0,
+                    'op_expenses'  => array_values($opGroupsMap),
+                    'total_op_exp' => $totalOpExp,
+                    'prev_op_exp'  => $totalPrevOpExp,
+                    'op_profit'    => $opProfit,
+                    'prev_op_prof' => $prevOpProfit,
+                    'op_margin'    => $totalRev > 0 ? round(($opProfit / $totalRev) * 100, 1) : 0.0,
+                    'non_op_items' => array_values($nonOpGroupsMap),
+                    'total_non_op' => $totalNonOpExp,
+                    'total_exp'    => $totalAllExp,
+                    'net_profit'   => $netProfit,
+                    'prev_net'     => $prevNetProfit,
+                    'net_margin'   => $totalRev > 0 ? round(($netProfit / $totalRev) * 100, 1) : 0.0,
+                    'cash_bridge'  => [
+                        'book_net'       => $netProfit,
+                        'collected_rev'  => $collectedRev,
+                        'credit_rev'     => $creditRev,
+                        'debt_collected' => $debtCollected,
+                        'realized_net'   => fp_r2($collectedRev - $totalAllExp),
+                    ],
+                ]);
+            }
+
+            // ── 2) قائمة التدفقات النقدية (Cash Flow: Direct + Indirect) ──
+            if ($view === 'cashflow') {
+                $allAccs = $pdo->query('SELECT id, code, slug, short_name, ui_group, type, normal_side, is_group FROM fp_accounts WHERE is_group = 0')->fetchAll();
+                $accMap = [];
+                $cashIds = [];
+                foreach ($allAccs as $a) {
+                    $aid = (int) $a['id'];
+                    $accMap[$aid] = $a;
+                    if ($a['type'] === 'asset' && !in_array($a['ui_group'], ['recv', 'fixed', 'group'], true)) {
+                        $cashIds[$aid] = true;
+                    }
+                }
+                $cashIdList = array_keys($cashIds);
+                $cashPh = $cashIdList ? implode(',', array_fill(0, count($cashIdList), '?')) : '0';
+
+                $openCash = 0.0;
+                if ($period !== 'all' && !empty($cashIdList)) {
+                    $opSt = $pdo->prepare("
+                        SELECT COALESCE(SUM(l.debit - l.credit), 0)
+                        FROM fp_journal_lines l
+                        JOIN fp_journal_entries e ON e.id = l.entry_id
+                        WHERE l.account_id IN ({$cashPh}) AND e.entry_date < ?
+                    ");
+                    $opSt->execute(array_merge($cashIdList, [$from]));
+                    $openCash = fp_r2($opSt->fetchColumn());
+                }
+
+                $endCash = 0.0;
+                if (!empty($cashIdList)) {
+                    $edSt = $pdo->prepare("
+                        SELECT COALESCE(SUM(l.debit - l.credit), 0)
+                        FROM fp_journal_lines l
+                        JOIN fp_journal_entries e ON e.id = l.entry_id
+                        WHERE l.account_id IN ({$cashPh}) AND e.entry_date <= ?
+                    ");
+                    $edSt->execute(array_merge($cashIdList, [$to]));
+                    $endCash = fp_r2($edSt->fetchColumn());
+                }
+                $netCashChange = fp_r2($endCash - $openCash);
+
+                // Fetch all entries & lines inside $from..$to (respecting period='all' starting from first entry)
+                $cfSt = $pdo->prepare("
+                    SELECT e.id AS entry_id, e.ref_type, e.description, e.is_opening, e.cost_amount,
+                           l.account_id, l.debit, l.credit
+                    FROM fp_journal_entries e
+                    JOIN fp_journal_lines l ON l.entry_id = e.id
+                    WHERE e.entry_date BETWEEN ? AND ?
+                    ORDER BY e.id ASC, l.id ASC
+                ");
+                $cfSt->execute([$from, $to]);
+                $byEntry = [];
+                foreach ($cfSt->fetchAll() as $row) {
+                    $eid = (int) $row['entry_id'];
+                    if (!isset($byEntry[$eid])) {
+                        $byEntry[$eid] = [
+                            'ref_type'    => (string) $row['ref_type'],
+                            'description' => (string) $row['description'],
+                            'is_opening'  => (int) $row['is_opening'],
+                            'cost_amount' => (float) $row['cost_amount'],
+                            'lines'       => [],
+                        ];
+                    }
+                    $byEntry[$eid]['lines'][] = $row;
+                }
+
+                $opBuckets = [
+                    'srv_inflow'  => ['label' => 'تحصيلات وعمولات الخدمات الفورية (صافي التدفق)', 'in' => 0.0, 'out' => 0.0, 'cnt' => 0],
+                    'debt_col'    => ['label' => 'تحصيلات عملاء البيع الآجل',                    'in' => 0.0, 'out' => 0.0, 'cnt' => 0],
+                    'rep_flow'    => ['label' => 'مدفوعات ومقدمات مندوبي الشحن',               'in' => 0.0, 'out' => 0.0, 'cnt' => 0],
+                    'exp_out'     => ['label' => 'المصروفات التشغيلية المدفوعة نقداً',          'in' => 0.0, 'out' => 0.0, 'cnt' => 0],
+                    'other_op'    => ['label' => 'تسويات ديون وبنود تشغيلية أخرى',             'in' => 0.0, 'out' => 0.0, 'cnt' => 0],
+                ];
+                $invBuckets = [
+                    'fixed_in'    => ['label' => 'متحصلات بيع أصول أو معدات',                  'in' => 0.0, 'out' => 0.0, 'cnt' => 0],
+                    'fixed_out'   => ['label' => 'شراء أجهزة ومعدات وأصول ثابتة',              'in' => 0.0, 'out' => 0.0, 'cnt' => 0],
+                ];
+                $finBuckets = [
+                    'cap_in'      => ['label' => 'تمويل ورأس مال مضاف (بما فيها الافتتاحي)',   'in' => 0.0, 'out' => 0.0, 'cnt' => 0],
+                    'draw_out'    => ['label' => 'مسحوبات وتوزيعات المالك',                     'in' => 0.0, 'out' => 0.0, 'cnt' => 0],
+                    'other_fin'   => ['label' => 'تمويل وقروض وأمانات غير (إن وُجدت)',          'in' => 0.0, 'out' => 0.0, 'cnt' => 0],
+                ];
+                $internalCount = 0;
+                $internalVolume = 0.0;
+
+                foreach ($byEntry as $en) {
+                    $cashDeltaC = 0;
+                    $touchesCash = false;
+                    $touchesFixed = false;
+                    $touchesEquity = false;
+                    $touchesRevExp = false;
+                    $nonCashCounterparts = [];
+
+                    foreach ($en['lines'] as $ln) {
+                        $aid = (int) $ln['account_id'];
+                        $acc = $accMap[$aid] ?? null;
+                        if (!$acc) continue;
+                        $dC = fp_to_cents($ln['debit']);
+                        $cC = fp_to_cents($ln['credit']);
+                        if (isset($cashIds[$aid])) {
+                            $touchesCash = true;
+                            $cashDeltaC += ($dC - $cC);
+                        } else {
+                            $nonCashCounterparts[] = $acc;
+                            if ($acc['ui_group'] === 'fixed') $touchesFixed = true;
+                            if ($acc['type'] === 'equity' && $acc['slug'] !== 'pos_clearing') $touchesEquity = true;
+                            if (in_array($acc['type'], ['revenue', 'expense'], true)) $touchesRevExp = true;
+                        }
+                    }
+
+                    if (!$touchesCash) continue;
+                    if ($cashDeltaC === 0) {
+                        $internalCount++;
+                        $internalVolume = fp_r2($internalVolume + $en['cost_amount']);
+                        continue;
+                    }
+
+                    $delta = fp_from_cents($cashDeltaC);
+                    $ref = $en['ref_type'];
+
+                    // Classify into Operating / Investing / Financing
+                    $isFin = in_array($ref, ['capital_deposit', 'owner_withdraw', 'balance_adjust', 'manual_pay'], true)
+                        || ($en['is_opening'] === 1)
+                        || ($touchesEquity && !$touchesRevExp && !$touchesFixed);
+                    $isInv = !$isFin && $touchesFixed;
+
+                    if ($isFin) {
+                        $key = ($ref === 'owner_withdraw' || ($delta < 0 && $ref !== 'manual_pay')) ? 'draw_out'
+                            : (($ref === 'manual_pay') ? 'other_fin' : 'cap_in');
+                        if ($delta >= 0) $finBuckets[$key]['in'] = fp_r2($finBuckets[$key]['in'] + $delta);
+                        else $finBuckets[$key]['out'] = fp_r2($finBuckets[$key]['out'] + abs($delta));
+                        $finBuckets[$key]['cnt']++;
+                    } elseif ($isInv) {
+                        $key = $delta >= 0 ? 'fixed_in' : 'fixed_out';
+                        if ($delta >= 0) $invBuckets[$key]['in'] = fp_r2($invBuckets[$key]['in'] + $delta);
+                        else $invBuckets[$key]['out'] = fp_r2($invBuckets[$key]['out'] + abs($delta));
+                        $invBuckets[$key]['cnt']++;
+                    } else {
+                        if (in_array($ref, ['service', 'service_credit'], true)) $key = 'srv_inflow';
+                        elseif ($ref === 'debt_collect') $key = 'debt_col';
+                        elseif (in_array($ref, ['rep_pay', 'rep_advance', 'rep_credit', 'rep_use_advance'], true)) $key = 'rep_flow';
+                        elseif ($ref === 'expense') $key = 'exp_out';
+                        else $key = 'other_op';
+
+                        if ($delta >= 0) $opBuckets[$key]['in'] = fp_r2($opBuckets[$key]['in'] + $delta);
+                        else $opBuckets[$key]['out'] = fp_r2($opBuckets[$key]['out'] + abs($delta));
+                        $opBuckets[$key]['cnt']++;
+                    }
+                }
+
+                $sumBuckets = function (array $buckets): array {
+                    $rows = [];
+                    $net = 0.0;
+                    foreach ($buckets as $k => $b) {
+                        $bNet = fp_r2($b['in'] - $b['out']);
+                        $net = fp_r2($net + $bNet);
+                        $rows[] = [
+                            'key'   => $k,
+                            'label' => $b['label'],
+                            'in'    => $b['in'],
+                            'out'   => $b['out'],
+                            'net'   => $bNet,
+                            'cnt'   => $b['cnt'],
+                        ];
+                    }
+                    return ['rows' => $rows, 'net' => $net];
+                };
+                $opRes  = $sumBuckets($opBuckets);
+                $invRes = $sumBuckets($invBuckets);
+                $finRes = $sumBuckets($finBuckets);
+
+                // Indirect Method Reconciliation (Net Profit -> Operating Cash Flow)
+                $reSt = $pdo->prepare("
+                    SELECT a.slug, a.type,
+                           COALESCE(SUM(l.debit), 0) AS sd,
+                           COALESCE(SUM(l.credit), 0) AS sc
+                    FROM fp_journal_lines l
+                    JOIN fp_journal_entries e ON e.id = l.entry_id
+                    JOIN fp_accounts a ON a.id = l.account_id
+                    WHERE e.entry_date BETWEEN ? AND ? AND a.is_group = 0
+                    GROUP BY a.slug, a.type
+                ");
+                $reSt->execute([$from, $to]);
+                $indRev = 0.0; $indExp = 0.0;
+                $dCustRecv = 0.0; $dRepAdv = 0.0; $dRepDebt = 0.0; $dOtherPay = 0.0; $dPosClr = 0.0; $deprAdd = 0.0;
+                foreach ($reSt->fetchAll() as $ir) {
+                    $sd = (float) $ir['sd']; $sc = (float) $ir['sc'];
+                    if ($ir['type'] === 'revenue') $indRev = fp_r2($indRev + ($sc - $sd));
+                    elseif ($ir['type'] === 'expense') $indExp = fp_r2($indExp + ($sd - $sc));
+                    elseif ($ir['slug'] === 'cust_recv') $dCustRecv = fp_r2(-($sd - $sc));
+                    elseif ($ir['slug'] === 'rep_advance') $dRepAdv = fp_r2(-($sd - $sc));
+                    elseif ($ir['slug'] === 'rep_debt') $dRepDebt = fp_r2($sc - $sd);
+                    elseif ($ir['slug'] === 'other_pay') $dOtherPay = fp_r2($sc - $sd);
+                    elseif ($ir['slug'] === 'pos_clearing') $dPosClr = fp_r2($sc - $sd);
+                    elseif ($ir['slug'] === 'accum_depr') $deprAdd = fp_r2($sc - $sd);
+                }
+                $indNetProfit = fp_r2($indRev - $indExp);
+                $indWorkSum = fp_r2($indNetProfit + $deprAdd + $dCustRecv + $dRepAdv + $dRepDebt + $dOtherPay + $dPosClr);
+                $indBridge = fp_r2($opRes['net'] - $indWorkSum);
+
+                $indLines = [
+                    ['label' => 'صافي الربح الدفتري للفترة',                       'amount' => $indNetProfit, 'kind' => 'base'],
+                    ['label' => '+ الإهلاك (مصروف غير نقدي)',                      'amount' => $deprAdd,      'kind' => 'adj'],
+                    ['label' => 'التغير في مستحقات عملاء الآجل',                  'amount' => $dCustRecv,    'kind' => 'wc'],
+                    ['label' => 'التغير في مقدمات مندوبي الشحن',                  'amount' => $dRepAdv,      'kind' => 'wc'],
+                    ['label' => 'التغير في آجل مندوبي الشحن (المستحق علينا)',     'amount' => $dRepDebt,     'kind' => 'wc'],
+                    ['label' => 'التغير في الموردين والديون الأخرى',              'amount' => $dOtherPay,    'kind' => 'wc'],
+                    ['label' => 'التغير في تسويات مبيعات الكارت (POS)',           'amount' => $dPosClr,      'kind' => 'wc'],
+                ];
+                if (abs($indBridge) >= 0.01) {
+                    $indLines[] = ['label' => 'تسويات وبنود تشغيلية أخرى غير متكررة', 'amount' => $indBridge, 'kind' => 'adj'];
+                }
+
+                // Total current actual cash + digital from accounts table for instant comparison
+                $curActualCash = fp_r2($pdo->query("SELECT COALESCE(SUM(balance),0) FROM fp_accounts WHERE is_group=0 AND type='asset' AND ui_group NOT IN ('recv','fixed','group')")->fetchColumn());
+
+                fp_json([
+                    'ok'                         => true,
+                    'view'                       => 'cashflow',
+                    'period_title'               => $pTitle,
+                    'from'                       => $from,
+                    'to'                         => $to,
+                    'opening_cash'               => $openCash,
+                    'ending_cash'                => $endCash,
+                    'current_actual_cash'        => $curActualCash,
+                    'net_change'                 => $netCashChange,
+                    'book_net_profit'            => $indNetProfit,
+                    'internal_transfers_count'   => $internalCount,
+                    'internal_transfers_volume'  => $internalVolume,
+                    'operating'                  => $opRes,
+                    'investing'                  => $invRes,
+                    'financing'                  => $finRes,
+                    'indirect_lines'             => $indLines,
+                    'reconciled'                 => (fp_r2($openCash + $opRes['net'] + $invRes['net'] + $finRes['net']) === $endCash),
+                ]);
+            }
+
+            // ── 3) الميزانية العمومية + المؤشرات (CFO) + تحليل 12 شهر ──
+            if ($view === 'balancesheet') {
+                $asYear = (int) substr($asOf, 0, 4);
+                $asYearStart = sprintf('%04d-01-01', $asYear);
+
+                // As-of balances for all leaf accounts
+                $bsSt = $pdo->prepare("
+                    SELECT a.id, a.code, a.slug, a.name, a.short_name, a.ui_group, a.type, a.normal_side,
+                           COALESCE(SUM(l.debit), 0) AS sd,
+                           COALESCE(SUM(l.credit), 0) AS sc
+                    FROM fp_accounts a
+                    LEFT JOIN fp_journal_lines l ON l.account_id = a.id
+                        AND l.entry_id IN (SELECT id FROM fp_journal_entries WHERE entry_date <= ?)
+                    WHERE a.is_group = 0
+                    GROUP BY a.id, a.code, a.slug, a.name, a.short_name, a.ui_group, a.type, a.normal_side
+                    ORDER BY a.sort_order ASC, a.code ASC
+                ");
+                $bsSt->execute([$asOf]);
+
+                $curAssets = []; $fixedAssets = []; $curLiab = [];
+                $totCash = 0.0; $totDigital = 0.0; $totRecv = 0.0; $totFixedNet = 0.0;
+                $totCurLiab = 0.0; $capBase = 0.0; $drawings = 0.0; $posClr = 0.0;
+
+                foreach ($bsSt->fetchAll() as $r) {
+                    $bal = $r['normal_side'] === 'debit'
+                        ? fp_r2((float) $r['sd'] - (float) $r['sc'])
+                        : fp_r2((float) $r['sc'] - (float) $r['sd']);
+                    $aid = (int) $r['id'];
+
+                    if ($r['type'] === 'asset') {
+                        if ($r['ui_group'] === 'fixed') {
+                            $signed = $r['normal_side'] === 'debit' ? $bal : -$bal;
+                            $totFixedNet = fp_r2($totFixedNet + $signed);
+                            $fixedAssets[] = ['account_id' => $aid, 'code' => $r['code'], 'name' => $r['short_name'], 'amount' => $signed];
+                        } else {
+                            if ($r['ui_group'] === 'cash') $totCash = fp_r2($totCash + $bal);
+                            elseif ($r['ui_group'] === 'recv') $totRecv = fp_r2($totRecv + $bal);
+                            else $totDigital = fp_r2($totDigital + $bal);
+
+                            $catLbl = $r['ui_group'] === 'cash' ? 'نقدية بالخزينة'
+                                : ($r['ui_group'] === 'recv' ? 'عملاء ومستحقات' : 'مكن ومحافظ إلكترونية');
+                            $curAssets[] = ['account_id' => $aid, 'code' => $r['code'], 'name' => $r['short_name'], 'cat' => $catLbl, 'ui_group' => $r['ui_group'], 'amount' => $bal];
+                        }
+                    } elseif ($r['type'] === 'liability') {
+                        $totCurLiab = fp_r2($totCurLiab + $bal);
+                        $curLiab[] = ['account_id' => $aid, 'code' => $r['code'], 'name' => $r['short_name'], 'amount' => $bal];
+                    } elseif ($r['type'] === 'equity') {
+                        if ($r['slug'] === 'drawings') $drawings = fp_r2($drawings + $bal);
+                        elseif ($r['slug'] === 'pos_clearing') $posClr = fp_r2($posClr + $bal);
+                        else $capBase = fp_r2($capBase + $bal);
+                    }
+                }
+
+                // Retained earnings (< $asYearStart) vs YTD Net Profit ($asYearStart..$asOf)
+                $reQ = $pdo->prepare("
+                    SELECT CASE WHEN e.entry_date < ? THEN 'prior' ELSE 'ytd' END AS bucket,
+                           COALESCE(SUM(CASE WHEN a.type = 'revenue' THEN (l.credit - l.debit) ELSE 0 END), 0) AS rev,
+                           COALESCE(SUM(CASE WHEN a.type = 'expense' THEN (l.debit - l.credit) ELSE 0 END), 0) AS exp
+                    FROM fp_journal_lines l
+                    JOIN fp_journal_entries e ON e.id = l.entry_id
+                    JOIN fp_accounts a ON a.id = l.account_id
+                    WHERE e.entry_date <= ? AND a.type IN ('revenue', 'expense')
+                    GROUP BY bucket
+                ");
+                $reQ->execute([$asYearStart, $asOf]);
+                $priorNet = 0.0; $ytdRev = 0.0; $ytdExp = 0.0; $ytdNet = 0.0;
+                foreach ($reQ->fetchAll() as $row) {
+                    if ($row['bucket'] === 'prior') {
+                        $priorNet = fp_r2((float) $row['rev'] - (float) $row['exp']);
+                    } else {
+                        $ytdRev = fp_r2($row['rev']);
+                        $ytdExp = fp_r2($row['exp']);
+                        $ytdNet = fp_r2($ytdRev - $ytdExp);
+                    }
+                }
+
+                $totCurAssets = fp_r2($totCash + $totDigital + $totRecv);
+                $totAssets    = fp_r2($totCurAssets + $totFixedNet);
+                $totEquity    = fp_r2($capBase + $priorNet + $ytdNet - $drawings + $posClr);
+                $totClaims    = fp_r2($totCurLiab + $totEquity);
+                $balanceGap   = fp_r2($totAssets - $totClaims);
+
+                // CFO Ratios
+                $totCashDigital = fp_r2($totCash + $totDigital);
+                $currentRatio   = $totCurLiab > 0 ? round($totCurAssets / $totCurLiab, 2) : null;
+                $roePct         = $totEquity > 0 ? round(($ytdNet / $totEquity) * 100, 1) : 0.0;
+                $netMarginPct   = $ytdRev > 0 ? round(($ytdNet / $ytdRev) * 100, 1) : 0.0;
+
+                $debtRow = $pdo->query("SELECT COALESCE(SUM(total_amount),0) AS tot, COALESCE(SUM(paid_amount),0) AS paid FROM fp_debts WHERE kind='receivable' AND status<>'voided'")->fetch();
+                $collRatePct = (float) $debtRow['tot'] > 0 ? round(((float) $debtRow['paid'] / (float) $debtRow['tot']) * 100, 1) : 100.0;
+
+                // Cash Runway: average daily operating expense in last 90 days up to $asOf
+                $d90 = date('Y-m-d', strtotime($asOf . ' -89 days'));
+                $burnSt = $pdo->prepare("
+                    SELECT COALESCE(SUM(l.debit - l.credit), 0) AS exp90
+                    FROM fp_journal_lines l
+                    JOIN fp_journal_entries e ON e.id = l.entry_id
+                    JOIN fp_accounts a ON a.id = l.account_id
+                    WHERE a.type = 'expense' AND a.is_group = 0 AND e.entry_date BETWEEN ? AND ?
+                ");
+                $burnSt->execute([$d90, $asOf]);
+                $exp90 = fp_r2($burnSt->fetchColumn());
+                $avgDailyBurn = fp_r2($exp90 / 90);
+                $runwayDays = $avgDailyBurn > 0 ? (int) round($totCashDigital / $avgDailyBurn) : null;
+
+                // 12-Month Revenue / Expense / Net Profit Analysis for $year
+                $m12St = $pdo->prepare("
+                    SELECT MONTH(e.entry_date) AS m,
+                           COALESCE(SUM(CASE WHEN a.type = 'revenue' THEN (l.credit - l.debit) ELSE 0 END), 0) AS rev,
+                           COALESCE(SUM(CASE WHEN a.type = 'expense' THEN (l.debit - l.credit) ELSE 0 END), 0) AS exp
+                    FROM fp_journal_lines l
+                    JOIN fp_journal_entries e ON e.id = l.entry_id
+                    JOIN fp_accounts a ON a.id = l.account_id
+                    WHERE YEAR(e.entry_date) = ? AND a.type IN ('revenue','expense')
+                    GROUP BY m
+                ");
+                $m12St->execute([$year]);
+                $m12Map = [];
+                foreach ($m12St->fetchAll() as $mr) {
+                    $m12Map[(int) $mr['m']] = ['rev' => fp_r2($mr['rev']), 'exp' => fp_r2($mr['exp'])];
+                }
+                $arMonths = [1=>'يناير',2=>'فبراير',3=>'مارس',4=>'أبريل',5=>'مايو',6=>'يونيو',7=>'يوليو',8=>'أغسطس',9=>'سبتمبر',10=>'أكتوبر',11=>'نوفمبر',12=>'ديسمبر'];
+                $monthly12 = [];
+                for ($m = 1; $m <= 12; $m++) {
+                    $r = $m12Map[$m]['rev'] ?? 0.0;
+                    $x = $m12Map[$m]['exp'] ?? 0.0;
+                    $monthly12[] = ['m' => $m, 'label' => $arMonths[$m], 'rev' => $r, 'exp' => $x, 'net' => fp_r2($r - $x)];
+                }
+
+                // Tool / Sector Profitability for $year (excludes internal transfers)
+                $secSt = $pdo->prepare("
+                    SELECT e.ui_cat AS slug,
+                           COALESCE(t.name, CASE WHEN e.ui_cat='cash' THEN 'الخزينة والمباشر' ELSE e.ui_cat END) AS name,
+                           COUNT(*) AS cnt,
+                           COALESCE(SUM(e.sale_amount), 0) AS volume,
+                           COALESCE(SUM(e.profit_amount), 0) AS profit
+                    FROM fp_journal_entries e
+                    LEFT JOIN fp_tools t ON t.slug = e.ui_cat
+                    WHERE YEAR(e.entry_date) = ? AND e.status = 'posted' AND e.ref_type IN ('service','service_credit')
+                    GROUP BY e.ui_cat, t.name
+                    ORDER BY profit DESC
+                ");
+                $secSt->execute([$year]);
+                $sectors = [];
+                foreach ($secSt->fetchAll() as $sr) {
+                    $vol = fp_r2($sr['volume']);
+                    $prof = fp_r2($sr['profit']);
+                    $sectors[] = [
+                        'slug'   => (string) $sr['slug'],
+                        'name'   => (string) $sr['name'],
+                        'cnt'    => (int) $sr['cnt'],
+                        'volume' => $vol,
+                        'profit' => $prof,
+                        'margin' => $vol > 0 ? round(($prof / $vol) * 100, 2) : 0.0,
+                    ];
+                }
+
+                // Top 10 Expense Items for $year
+                $top10St = $pdo->prepare("
+                    SELECT a.id, a.code, a.short_name AS name, COALESCE(p.name, 'أخرى') AS group_name,
+                           COALESCE(SUM(l.debit - l.credit), 0) AS total
+                    FROM fp_journal_lines l
+                    JOIN fp_journal_entries e ON e.id = l.entry_id
+                    JOIN fp_accounts a ON a.id = l.account_id
+                    LEFT JOIN fp_accounts p ON p.id = a.parent_id
+                    WHERE YEAR(e.entry_date) = ? AND a.type = 'expense' AND a.is_group = 0
+                    GROUP BY a.id, a.code, a.short_name, p.name
+                    HAVING total > 0
+                    ORDER BY total DESC
+                    LIMIT 10
+                ");
+                $top10St->execute([$year]);
+                $top10Exp = $top10St->fetchAll();
+                $yrTotRev = array_sum(array_column($monthly12, 'rev'));
+                $yrTotExp = array_sum(array_column($monthly12, 'exp'));
+
+                fp_json([
+                    'ok'               => true,
+                    'view'             => 'balancesheet',
+                    'as_of'            => $asOf,
+                    'year'             => $year,
+                    'current_assets'   => $curAssets,
+                    'fixed_assets'     => $fixedAssets,
+                    'tot_cash'         => $totCash,
+                    'tot_digital'      => $totDigital,
+                    'tot_cash_digital' => $totCashDigital,
+                    'tot_recv'         => $totRecv,
+                    'tot_cur_assets'   => $totCurAssets,
+                    'tot_fixed_net'    => $totFixedNet,
+                    'tot_assets'       => $totAssets,
+                    'current_liab'     => $curLiab,
+                    'tot_cur_liab'     => $totCurLiab,
+                    'equity'           => [
+                        'capital_base'     => $capBase,
+                        'retained'         => $priorNet,
+                        'current_net'      => $ytdNet,
+                        'drawings'         => $drawings,
+                        'pos_clearing'     => $posClr,
+                        'total_equity'     => $totEquity,
+                    ],
+                    'tot_claims'       => $totClaims,
+                    'balance_gap'      => $balanceGap,
+                    'is_balanced'      => (abs($balanceGap) < 0.01),
+                    'three_link'       => [
+                        'pnl_ytd_net'     => $ytdNet,
+                        'bs_ytd_net'      => $ytdNet,
+                        'cf_ending_cash'  => $totCashDigital,
+                        'bs_cash_digital' => $totCashDigital,
+                    ],
+                    'ratios'           => [
+                        'current_ratio'       => $currentRatio,
+                        'roe_pct'             => $roePct,
+                        'net_margin_pct'      => $netMarginPct,
+                        'collection_rate_pct' => $collRatePct,
+                        'avg_daily_burn'      => $avgDailyBurn,
+                        'cash_runway_days'    => $runwayDays,
+                    ],
+                    'monthly_12'       => $monthly12,
+                    'yr_total_rev'     => fp_r2($yrTotRev),
+                    'yr_total_exp'     => fp_r2($yrTotExp),
+                    'yr_exp_to_rev'    => $yrTotRev > 0 ? round(($yrTotExp / $yrTotRev) * 100, 1) : 0.0,
+                    'sectors'          => $sectors,
+                    'top_10_expenses'  => $top10Exp,
+                ]);
+            }
+
+            // ── 4) الموازنة التقديرية وتوقع السيولة (12 شهر) ──
+            if ($view === 'budget') {
+                $accs = $pdo->query("
+                    SELECT a.id, a.code, a.short_name AS name, a.type, COALESCE(p.name, '') AS parent_name
+                    FROM fp_accounts a
+                    LEFT JOIN fp_accounts p ON p.id = a.parent_id
+                    WHERE a.is_group = 0 AND a.is_active = 1 AND a.type IN ('revenue','expense')
+                    ORDER BY a.type ASC, a.code ASC
+                ")->fetchAll();
+
+                $bSt = $pdo->prepare('SELECT account_id, month, planned_amount FROM fp_budgets WHERE year = ?');
+                $bSt->execute([$year]);
+                $planMap = [];
+                foreach ($bSt->fetchAll() as $br) {
+                    $planMap[(int) $br['account_id']][(int) $br['month']] = fp_r2($br['planned_amount']);
+                }
+
+                $aSt = $pdo->prepare("
+                    SELECT l.account_id, MONTH(e.entry_date) AS m,
+                           SUM(CASE WHEN a.type = 'revenue' THEN (l.credit - l.debit) ELSE (l.debit - l.credit) END) AS actual_amt
+                    FROM fp_journal_lines l
+                    JOIN fp_journal_entries e ON e.id = l.entry_id
+                    JOIN fp_accounts a ON a.id = l.account_id
+                    WHERE YEAR(e.entry_date) = ? AND a.type IN ('revenue','expense') AND a.is_group = 0
+                    GROUP BY l.account_id, m
+                ");
+                $aSt->execute([$year]);
+                $actMap = [];
+                foreach ($aSt->fetchAll() as $ar) {
+                    $actMap[(int) $ar['account_id']][(int) $ar['m']] = fp_r2($ar['actual_amt']);
+                }
+
+                $items = [];
+                $totPlanRev = 0.0; $totActRev = 0.0;
+                $totPlanExp = 0.0; $totActExp = 0.0;
+                $alerts = [];
+
+                foreach ($accs as $a) {
+                    $aid = (int) $a['id'];
+                    $months = [];
+                    $sumP = 0.0; $sumA = 0.0;
+                    for ($m = 1; $m <= 12; $m++) {
+                        $p = $planMap[$aid][$m] ?? 0.0;
+                        $act = $actMap[$aid][$m] ?? 0.0;
+                        $sumP = fp_r2($sumP + $p);
+                        $sumA = fp_r2($sumA + $act);
+                        $months[$m] = ['planned' => $p, 'actual' => $act];
+                    }
+                    $var = fp_r2($sumA - $sumP);
+                    $varPct = $sumP > 0 ? round(($var / $sumP) * 100, 1) : null;
+                    $over = ($a['type'] === 'expense' && $sumP > 0 && $sumA > $sumP);
+                    if ($over) {
+                        $alerts[] = ['name' => $a['name'], 'planned' => $sumP, 'actual' => $sumA, 'over' => fp_r2($sumA - $sumP)];
+                    }
+                    if ($a['type'] === 'revenue') {
+                        $totPlanRev = fp_r2($totPlanRev + $sumP);
+                        $totActRev  = fp_r2($totActRev + $sumA);
+                    } else {
+                        $totPlanExp = fp_r2($totPlanExp + $sumP);
+                        $totActExp  = fp_r2($totActExp + $sumA);
+                    }
+                    $items[] = [
+                        'account_id'  => $aid,
+                        'code'        => (string) $a['code'],
+                        'name'        => (string) $a['name'],
+                        'type'        => (string) $a['type'],
+                        'parent_name' => (string) $a['parent_name'],
+                        'months'      => $months,
+                        'tot_planned' => $sumP,
+                        'tot_actual'  => $sumA,
+                        'variance'    => $var,
+                        'var_pct'     => $varPct,
+                        'over_budget' => $over,
+                    ];
+                }
+
+                // 12-Month Rolling Cash Forecast starting next month
+                $curCashNow = fp_r2($pdo->query("SELECT COALESCE(SUM(balance),0) FROM fp_accounts WHERE is_group=0 AND type='asset' AND ui_group NOT IN ('recv','fixed','group')")->fetchColumn());
+                $openRecv   = fp_r2($pdo->query("SELECT COALESCE(SUM(balance),0) FROM fp_accounts WHERE slug IN ('cust_recv','rep_advance')")->fetchColumn());
+                $openPay    = fp_r2($pdo->query("SELECT COALESCE(SUM(balance),0) FROM fp_accounts WHERE slug IN ('rep_debt','other_pay')")->fetchColumn());
+
+                // Historical monthly average fallback from last 90 days
+                $d90 = date('Y-m-d', strtotime($today . ' -89 days'));
+                $avgQ = $pdo->prepare("
+                    SELECT COALESCE(SUM(CASE WHEN a.type='revenue' THEN (l.credit - l.debit) ELSE 0 END), 0) AS rev,
+                           COALESCE(SUM(CASE WHEN a.type='expense' THEN (l.debit - l.credit) ELSE 0 END), 0) AS exp,
+                           COUNT(DISTINCT e.entry_date) AS active_days
+                    FROM fp_journal_lines l
+                    JOIN fp_journal_entries e ON e.id = l.entry_id
+                    JOIN fp_accounts a ON a.id = l.account_id
+                    WHERE e.entry_date BETWEEN ? AND ? AND a.type IN ('revenue','expense')
+                ");
+                $avgQ->execute([$d90, $today]);
+                $avgR = $avgQ->fetch();
+                $histActDays = max(1, (int) ($avgR['active_days'] ?? 0));
+                $scaleMonth = min(30.0, 30.0) / max(1, min(30, $histActDays));
+                $histMonthlyRev = fp_r2(((float) $avgR['rev'] / $histActDays) * 26); // ~26 working days/month
+                $histMonthlyExp = fp_r2(((float) $avgR['exp'] / $histActDays) * 26);
+
+                $arMonths = [1=>'يناير',2=>'فبراير',3=>'مارس',4=>'أبريل',5=>'مايو',6=>'يونيو',7=>'يوليو',8=>'أغسطس',9=>'سبتمبر',10=>'أكتوبر',11=>'نوفمبر',12=>'ديسمبر'];
+                $forecast = [];
+                $runCash = $curCashNow;
+                $baseMonthTs = strtotime(date('Y-m-01'));
+                for ($i = 0; $i < 12; $i++) {
+                    $ts = strtotime("+{$i} month", $baseMonthTs);
+                    $fY = (int) date('Y', $ts);
+                    $fM = (int) date('n', $ts);
+                    $mPlanRev = 0.0; $mPlanExp = 0.0;
+                    if ($fY === $year) {
+                        foreach ($items as $it) {
+                            if ($it['type'] === 'revenue') $mPlanRev += $it['months'][$fM]['planned'];
+                            else $mPlanExp += $it['months'][$fM]['planned'];
+                        }
+                    }
+                    $projIn  = fp_r2($mPlanRev > 0 ? $mPlanRev : $histMonthlyRev);
+                    $projOut = fp_r2($mPlanExp > 0 ? $mPlanExp : $histMonthlyExp);
+                    $debtIn  = ($i === 0) ? fp_r2($openRecv * 0.6) : (($i === 1) ? fp_r2($openRecv * 0.4) : 0.0);
+                    $debtOut = ($i === 0) ? fp_r2($openPay * 0.6)  : (($i === 1) ? fp_r2($openPay * 0.4)  : 0.0);
+
+                    $netM = fp_r2(($projIn + $debtIn) - ($projOut + $debtOut));
+                    $runCash = fp_r2($runCash + $netM);
+                    $forecast[] = [
+                        'ym'       => sprintf('%04d-%02d', $fY, $fM),
+                        'label'    => $arMonths[$fM] . ' ' . $fY,
+                        'inflow'   => fp_r2($projIn + $debtIn),
+                        'outflow'  => fp_r2($projOut + $debtOut),
+                        'net'      => $netM,
+                        'end_cash' => $runCash,
+                        'status'   => $runCash < 0 ? 'deficit' : ($netM < 0 && $runCash < ($projOut * 0.5) ? 'tight' : 'ok'),
+                    ];
+                }
+
+                fp_json([
+                    'ok'           => true,
+                    'view'         => 'budget',
+                    'year'         => $year,
+                    'items'        => $items,
+                    'tot_plan_rev' => $totPlanRev,
+                    'tot_act_rev'  => $totActRev,
+                    'tot_plan_exp' => $totPlanExp,
+                    'tot_act_exp'  => $totActExp,
+                    'alerts'       => $alerts,
+                    'cur_cash'     => $curCashNow,
+                    'forecast'     => $forecast,
+                ]);
+            }
+
+            // ── 5) شجرة الحسابات وقفل الفترات ──
+            if ($view === 'periods') {
+                $pRows = $pdo->query("SELECT * FROM fp_accounting_periods")->fetchAll();
+                $pMap = [];
+                foreach ($pRows as $pr) {
+                    $pMap[$pr['ym']] = $pr;
+                }
+
+                $mStatsSt = $pdo->prepare("
+                    SELECT MONTH(e.entry_date) AS m,
+                           COUNT(DISTINCT CASE WHEN e.status='posted' AND e.ref_type<>'reversal' AND e.is_opening=0 THEN e.id END) AS ops,
+                           COALESCE(SUM(CASE WHEN a.type='revenue' THEN (l.credit - l.debit) ELSE 0 END), 0) AS rev,
+                           COALESCE(SUM(CASE WHEN a.type='expense' THEN (l.debit - l.credit) ELSE 0 END), 0) AS exp
+                    FROM fp_journal_entries e
+                    LEFT JOIN fp_journal_lines l ON l.entry_id = e.id
+                    LEFT JOIN fp_accounts a ON a.id = l.account_id
+                    WHERE YEAR(e.entry_date) = ?
+                    GROUP BY m
+                ");
+                $mStatsSt->execute([$year]);
+                $mStatMap = [];
+                foreach ($mStatsSt->fetchAll() as $ms) {
+                    $mStatMap[(int) $ms['m']] = $ms;
+                }
+
+                $arMonths = [1=>'يناير',2=>'فبراير',3=>'مارس',4=>'أبريل',5=>'مايو',6=>'يونيو',7=>'يوليو',8=>'أغسطس',9=>'سبتمبر',10=>'أكتوبر',11=>'نوفمبر',12=>'ديسمبر'];
+                $months = [];
+                for ($m = 1; $m <= 12; $m++) {
+                    $ymKey = sprintf('%04d-%02d', $year, $m);
+                    $pr = $pMap[$ymKey] ?? null;
+                    $ms = $mStatMap[$m] ?? ['ops' => 0, 'rev' => 0, 'exp' => 0];
+                    $rev = fp_r2($ms['rev']); $exp = fp_r2($ms['exp']);
+                    $months[] = [
+                        'ym'          => $ymKey,
+                        'label'       => $arMonths[$m] . ' ' . $year,
+                        'status'      => $pr ? $pr['status'] : 'open',
+                        'closed_at'   => $pr['closed_at'] ?? null,
+                        'reopened_at' => $pr['reopened_at'] ?? null,
+                        'notes'       => $pr['notes'] ?? null,
+                        'ops'         => (int) $ms['ops'],
+                        'rev'         => $rev,
+                        'exp'         => $exp,
+                        'net'         => fp_r2($rev - $exp),
+                    ];
+                }
+
+                $audit = $pdo->query('SELECT * FROM fp_period_audit ORDER BY id DESC LIMIT 40')->fetchAll();
+                $tree = $pdo->query('SELECT id, code, slug, name, short_name, phone_or_meta, parent_id, ui_group, type, normal_side, is_group, balance, is_active FROM fp_accounts ORDER BY code ASC')->fetchAll();
+                foreach ($tree as &$t) {
+                    $t['id'] = (int) $t['id'];
+                    $t['parent_id'] = $t['parent_id'] !== null ? (int) $t['parent_id'] : null;
+                    $t['is_group'] = (int) $t['is_group'];
+                    $t['balance'] = fp_r2($t['balance']);
+                }
+                unset($t);
+
+                fp_json([
+                    'ok'     => true,
+                    'view'   => 'periods',
+                    'year'   => $year,
+                    'months' => $months,
+                    'audit'  => $audit,
+                    'tree'   => $tree,
+                ]);
+            }
+
+            // ── 6) تفاصيل أي رقم (Drill-down) ──
+            if ($view === 'drilldown') {
+                $accId = (int) ($_GET['account_id'] ?? 0);
+                $asOfMode = !empty($_GET['as_of']);
+                $acc = FawryLedger::accountById($pdo, $accId);
+                $dw = $asOfMode ? 'e.entry_date <= ?' : 'e.entry_date BETWEEN ? AND ?';
+                $dp = $asOfMode ? [$accId, $asOf] : [$accId, $from, $to];
+                if (!$asOfMode && $tool !== '' && $tool !== 'all') {
+                    $dw .= ' AND e.ui_cat = ?';
+                    $dp[] = $tool;
+                }
+                $dlSt = $pdo->prepare("
+                    SELECT e.id AS entry_id, e.entry_no, e.entry_date, LEFT(e.entry_time, 5) AS entry_time,
+                           e.ref_type, e.description, e.notes, e.status,
+                           l.debit, l.credit, l.line_note, p.name AS party_name
+                    FROM fp_journal_lines l
+                    JOIN fp_journal_entries e ON e.id = l.entry_id
+                    LEFT JOIN fp_parties p ON p.id = COALESCE(l.party_id, e.party_id)
+                    WHERE l.account_id = ? AND {$dw}
+                    ORDER BY e.entry_date DESC, e.id DESC
+                    LIMIT 150
+                ");
+                $dlSt->execute($dp);
+                $rows = $dlSt->fetchAll();
+                $totD = 0.0; $totC = 0.0;
+                foreach ($rows as $r) {
+                    $totD = fp_r2($totD + (float) $r['debit']);
+                    $totC = fp_r2($totC + (float) $r['credit']);
+                }
+                fp_json([
+                    'ok'      => true,
+                    'view'    => 'drilldown',
+                    'account' => $acc,
+                    'lines'   => $rows,
+                    'total'   => $acc['normal_side'] === 'debit' ? fp_r2($totD - $totC) : fp_r2($totC - $totD),
+                ]);
+            }
+
+            fp_json(['ok' => false, 'error' => 'عرض محاسبي غير معروف.'], 422);
+        }
+
+        case 'period_toggle': {
+            fp_require_owner($pdo);
+            $b = fp_request_body();
+            $ym = trim((string) ($b['ym'] ?? ''));
+            $act = (string) ($b['action_type'] ?? 'close');
+            $reason = trim((string) ($b['reason'] ?? ''));
+            if (!preg_match('/^\d{4}-\d{2}$/', $ym)) {
+                fp_json(['ok' => false, 'error' => 'صيغة الشهر غير صحيحة.'], 422);
+            }
+            if (!in_array($act, ['close', 'reopen'], true)) {
+                fp_json(['ok' => false, 'error' => 'إجراء غير صالح.'], 422);
+            }
+            if ($act === 'reopen' && mb_strlen($reason) < 3) {
+                fp_json(['ok' => false, 'error' => 'يجب كتابة سبب إعادة فتح الشهر المقفول (3 أحرف على الأقل) لتسجيله في سجل التدقيق.'], 422);
+            }
+            $now = date('Y-m-d H:i:s');
+            $who = (string) ($user['display_name'] ?? $user['username']);
+            FawryLedger::tx($pdo, function () use ($pdo, $ym, $act, $reason, $now, $user, $who): void {
+                if ($act === 'close') {
+                    $pdo->prepare("
+                        INSERT INTO fp_accounting_periods (ym, status, closed_at, closed_by, notes)
+                        VALUES (?, 'closed', ?, ?, ?)
+                        ON DUPLICATE KEY UPDATE status = 'closed', closed_at = VALUES(closed_at), closed_by = VALUES(closed_by), notes = VALUES(notes)
+                    ")->execute([$ym, $now, $user['id'], $reason !== '' ? mb_substr($reason, 0, 255) : 'تمت المراجعة وقفل الشهر']);
+                } else {
+                    $pdo->prepare("
+                        INSERT INTO fp_accounting_periods (ym, status, reopened_at, reopened_by, notes)
+                        VALUES (?, 'open', ?, ?, ?)
+                        ON DUPLICATE KEY UPDATE status = 'open', reopened_at = VALUES(reopened_at), reopened_by = VALUES(reopened_by), notes = VALUES(notes)
+                    ")->execute([$ym, $now, $user['id'], mb_substr($reason, 0, 255)]);
+                }
+                $pdo->prepare('INSERT INTO fp_period_audit (ym, action, reason, user_id, user_name) VALUES (?, ?, ?, ?, ?)')
+                    ->execute([$ym, $act, $reason !== '' ? mb_substr($reason, 0, 300) : ($act === 'close' ? 'قفل الشهر بعد المراجعة' : ''), $user['id'], $who]);
+            });
+            fp_json(['ok' => true]);
+        }
+
+        case 'adjusting_entry': {
+            fp_require_owner($pdo);
+            $b = fp_request_body();
+            $res = FawryLedger::postAdjustingEntry($pdo, $b, $user);
+            fp_mark_req_done($b);
+            fp_json(['ok' => true, 'result' => $res]);
+        }
+
+        case 'budget_save': {
+            fp_require_owner($pdo);
+            $b = fp_request_body();
+            $year = (int) ($b['year'] ?? date('Y'));
+            $entries = is_array($b['entries'] ?? null) ? $b['entries'] : [];
+            if ($year < 2000 || $year > 2100) {
+                fp_json(['ok' => false, 'error' => 'سنة غير صالحة.'], 422);
+            }
+            FawryLedger::tx($pdo, function () use ($pdo, $year, $entries, $user): void {
+                $st = $pdo->prepare("
+                    INSERT INTO fp_budgets (year, month, account_id, planned_amount, updated_by)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE planned_amount = VALUES(planned_amount), updated_by = VALUES(updated_by)
+                ");
+                foreach ($entries as $item) {
+                    $aid = (int) ($item['account_id'] ?? 0);
+                    $m   = (int) ($item['month'] ?? 0);
+                    $amt = max(0.0, fp_r2($item['amount'] ?? 0));
+                    if ($aid > 0 && $m >= 1 && $m <= 12) {
+                        $st->execute([$year, $m, $aid, $amt, $user['id']]);
+                    }
+                }
+            });
+            fp_json(['ok' => true]);
+        }
+
+        case 'budget_autofill': {
+            fp_require_owner($pdo);
+            $b = fp_request_body();
+            $year = (int) ($b['year'] ?? date('Y'));
+            if ($year < 2000 || $year > 2100) {
+                fp_json(['ok' => false, 'error' => 'سنة غير صالحة.'], 422);
+            }
+            // Compute monthly average per revenue/expense account over last 180 days
+            $d180 = date('Y-m-d', strtotime('-179 days'));
+            $totDays = (int) $pdo->query("SELECT COUNT(DISTINCT entry_date) FROM fp_journal_entries WHERE entry_date >= '{$d180}' AND is_opening = 0")->fetchColumn();
+            $monthsSpan = max(1.0, min(6.0, $totDays / 26.0));
+
+            $rows = $pdo->prepare("
+                SELECT a.id, a.type,
+                       COALESCE(SUM(CASE WHEN a.type='revenue' THEN (l.credit - l.debit) ELSE (l.debit - l.credit) END), 0) AS net_amt
+                FROM fp_accounts a
+                LEFT JOIN fp_journal_lines l ON l.account_id = a.id
+                    AND l.entry_id IN (SELECT id FROM fp_journal_entries WHERE entry_date >= ?)
+                WHERE a.is_group = 0 AND a.is_active = 1 AND a.type IN ('revenue','expense')
+                GROUP BY a.id, a.type
+            ");
+            $rows->execute([$d180]);
+            $countSaved = 0;
+            FawryLedger::tx($pdo, function () use ($pdo, $rows, $monthsSpan, $year, $user, &$countSaved): void {
+                $ins = $pdo->prepare("
+                    INSERT INTO fp_budgets (year, month, account_id, planned_amount, updated_by)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE planned_amount = VALUES(planned_amount), updated_by = VALUES(updated_by)
+                ");
+                foreach ($rows->fetchAll() as $r) {
+                    $avgM = max(0.0, fp_r2(((float) $r['net_amt']) / $monthsSpan));
+                    // Round neatly to nearest 5 EGP when > 20
+                    if ($avgM >= 20) $avgM = round($avgM / 5) * 5;
+                    for ($m = 1; $m <= 12; $m++) {
+                        $ins->execute([$year, $m, (int) $r['id'], $avgM, $user['id']]);
+                    }
+                    $countSaved++;
+                }
+            });
+            fp_json(['ok' => true, 'accounts_filled' => $countSaved]);
+        }
+
         // ─────────────────────────────────────────────
         // OWNER-ONLY: Dynamic Settings (Services, Groups, Expenses, Accounts, Users)
         // ─────────────────────────────────────────────
@@ -2441,19 +3570,47 @@ try {
             fp_require_owner($pdo);
             $b = fp_request_body();
             $name = trim((string) ($b['name'] ?? ''));
+            $notes = trim((string) ($b['notes'] ?? ''));
+            $parentId = (int) ($b['parent_id'] ?? 0);
             if ($name === '') fp_json(['ok' => false, 'error' => 'اسم بند المصروف مطلوب.'], 422);
-            $dup = $pdo->prepare("SELECT id FROM fp_accounts WHERE type = 'expense' AND short_name = ? LIMIT 1");
+            $dup = $pdo->prepare("SELECT id FROM fp_accounts WHERE type = 'expense' AND is_group = 0 AND short_name = ? LIMIT 1");
             $dup->execute([$name]);
             if ($dup->fetchColumn()) fp_json(['ok' => false, 'error' => 'بند المصروف هذا موجود بالفعل.'], 409);
-            $parentId = (int) FawryLedger::accountBySlug($pdo, 'grp_exp')['id'];
-            $maxCode = (int) $pdo->query("SELECT COALESCE(MAX(CAST(code AS UNSIGNED)), 5100) FROM fp_accounts WHERE code >= '5100' AND code < '5900'")->fetchColumn();
+
+            if ($parentId > 0) {
+                $pChk = $pdo->prepare("SELECT id FROM fp_accounts WHERE id = ? AND type = 'expense' AND is_group = 1 AND parent_id IS NOT NULL LIMIT 1");
+                $pChk->execute([$parentId]);
+                $parentId = (int) $pChk->fetchColumn();
+            }
+            if ($parentId <= 0) {
+                $miscGrp = $pdo->query("SELECT id FROM fp_accounts WHERE slug = 'grp_exp_misc' LIMIT 1")->fetchColumn();
+                $parentId = $miscGrp ? (int) $miscGrp : (int) FawryLedger::accountBySlug($pdo, 'grp_exp')['id'];
+            }
+
+            $maxCode = (int) $pdo->query("SELECT COALESCE(MAX(CAST(code AS UNSIGNED)), 5100) FROM fp_accounts WHERE is_group = 0 AND code >= '5100' AND code < '5900'")->fetchColumn();
             $nextCode = (string) ($maxCode + 1);
             $pdo->prepare("
-                INSERT INTO fp_accounts (code, slug, name, short_name, parent_id, ui_group, type, normal_side, is_group, allow_negative, is_system, sort_order)
-                VALUES (?, ?, ?, ?, ?, 'exp', 'expense', 'debit', 0, 0, 0, 120)
-            ")->execute([$nextCode, 'exp_custom_' . $nextCode, $name, $name, $parentId]);
+                INSERT INTO fp_accounts (code, slug, name, short_name, phone_or_meta, parent_id, ui_group, type, normal_side, is_group, allow_negative, is_system, sort_order)
+                VALUES (?, ?, ?, ?, ?, ?, 'exp', 'expense', 'debit', 0, 0, 0, 120)
+            ")->execute([$nextCode, 'exp_custom_' . $nextCode, $name, $name, $notes !== '' ? mb_substr($notes, 0, 160) : null, $parentId]);
             fp_mark_req_done($b);
             fp_json(['ok' => true, 'code' => $nextCode]);
+        }
+
+        case 'expense_reassign_group': {
+            fp_require_owner($pdo);
+            $b = fp_request_body();
+            $accId = (int) ($b['account_id'] ?? 0);
+            $parentId = (int) ($b['parent_id'] ?? 0);
+            $aChk = $pdo->prepare("SELECT id FROM fp_accounts WHERE id = ? AND type = 'expense' AND is_group = 0 LIMIT 1");
+            $aChk->execute([$accId]);
+            $pChk = $pdo->prepare("SELECT id FROM fp_accounts WHERE id = ? AND type = 'expense' AND is_group = 1 AND parent_id IS NOT NULL LIMIT 1");
+            $pChk->execute([$parentId]);
+            if (!$aChk->fetchColumn() || !$pChk->fetchColumn()) {
+                fp_json(['ok' => false, 'error' => 'الحساب أو الفئة الرئيسية غير صالحة.'], 422);
+            }
+            $pdo->prepare('UPDATE fp_accounts SET parent_id = ? WHERE id = ?')->execute([$parentId, $accId]);
+            fp_json(['ok' => true]);
         }
 
         case 'account_create': {
@@ -2580,6 +3737,32 @@ try {
                 fp_set_setting($pdo, 'staff_can_edit_today', !empty($b['staff_can_edit_today']) ? '1' : '0');
             }
             fp_json(['ok' => true]);
+        }
+
+        case 'ai_settings_save': {
+            fp_require_owner($pdo);
+            $b = fp_request_body();
+            if (!empty($b['clear'])) {
+                fp_set_setting($pdo, 'gemini_api_key', '');
+            } else {
+                $newKey = trim((string) ($b['api_key'] ?? ''));
+                if ($newKey === '' || strlen($newKey) < 12) {
+                    fp_json(['ok' => false, 'error' => 'أدخل مفتاح تشغيل صالحاً.'], 422);
+                }
+                fp_set_setting($pdo, 'gemini_api_key', mb_substr($newKey, 0, 200));
+            }
+            $c = fp_gemini_config($pdo);
+            fp_json([
+                'ok'        => true,
+                'ai_status' => ['configured' => $c['configured'], 'source' => $c['source'], 'masked' => $c['masked']],
+            ]);
+        }
+
+        case 'ai_analytics': {
+            fp_require_owner($pdo);
+            $b = fp_request_body();
+            $out = fp_handle_ai_analytics($pdo, $b);
+            fp_json(array_merge(['ok' => true], $out));
         }
 
         case 'export_csv': {

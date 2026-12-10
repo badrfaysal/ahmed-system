@@ -29,3 +29,7 @@ Thumbs.db
 
 # إعدادات Claude المحلية (خاصة بالجهاز)
 /.claude/settings.local.json
+
+# مفاتيح وإعدادات محلية لسيستم المحل (ممنوع رفعها على GitHub)
+/public/fawry-shop/config.local.php
+/public/fawry-shop/ai.local.php

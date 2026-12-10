@@ -22,7 +22,7 @@ function fp_ensure_installed(PDO $pdo): void
         $exists = $pdo->query("SHOW TABLES LIKE 'fp_settings'")->fetchColumn();
         if ($exists) {
             $prevVer = $pdo->query("SELECT s_value FROM fp_settings WHERE s_key = 'schema_version' LIMIT 1")->fetchColumn();
-            if ($prevVer === '1.3') {
+            if ($prevVer === '1.4') {
                 $checked = true;
                 return;
             }
@@ -259,10 +259,54 @@ function fp_ensure_installed(PDO $pdo): void
         $pdo->exec('ALTER TABLE fp_services MODIFY COLUMN scopes_json VARCHAR(500) NOT NULL');
     }
 
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS fp_accounting_periods (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            ym CHAR(7) NOT NULL UNIQUE,
+            status ENUM('open','closed') NOT NULL DEFAULT 'open',
+            closed_at DATETIME NULL,
+            closed_by INT UNSIGNED NULL,
+            reopened_at DATETIME NULL,
+            reopened_by INT UNSIGNED NULL,
+            notes VARCHAR(255) NULL,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            KEY idx_fp_ap_status (status)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS fp_period_audit (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            ym CHAR(7) NOT NULL,
+            action ENUM('close','reopen') NOT NULL,
+            reason VARCHAR(300) NULL,
+            user_id INT UNSIGNED NULL,
+            user_name VARCHAR(120) NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY idx_fp_pa_ym (ym),
+            KEY idx_fp_pa_created (created_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS fp_budgets (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            year SMALLINT UNSIGNED NOT NULL,
+            month TINYINT UNSIGNED NOT NULL,
+            account_id INT UNSIGNED NOT NULL,
+            planned_amount DECIMAL(14,2) NOT NULL DEFAULT 0.00,
+            updated_by INT UNSIGNED NULL,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            UNIQUE KEY uk_fp_bgt (year, month, account_id),
+            CONSTRAINT fk_fp_bgt_acc FOREIGN KEY (account_id) REFERENCES fp_accounts(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+
     // Seed defaults on very first run
     fp_seed_users($pdo);
     fp_seed_base_structure($pdo);
     fp_seed_default_tools($pdo);
+    fp_ensure_3level_tree($pdo);
 
     if (fp_get_setting($pdo, 'shop_name', '') === '') {
         fp_set_setting($pdo, 'shop_name', 'دفتر المحل');
@@ -273,7 +317,7 @@ function fp_ensure_installed(PDO $pdo): void
     if (fp_get_setting($pdo, 'staff_can_edit_today', '') === '') {
         fp_set_setting($pdo, 'staff_can_edit_today', '1');
     }
-    fp_set_setting($pdo, 'schema_version', '1.3');
+    fp_set_setting($pdo, 'schema_version', '1.4');
 
     $checked = true;
 }
@@ -451,6 +495,92 @@ function fp_seed_base_structure(PDO $pdo): void
     }
 }
 
+function fp_ensure_3level_tree(PDO $pdo): void
+{
+    $getBySlug = function (string $slug) use ($pdo): ?array {
+        $st = $pdo->prepare('SELECT * FROM fp_accounts WHERE slug = ? LIMIT 1');
+        $st->execute([$slug]);
+        return $st->fetch() ?: null;
+    };
+
+    $grpExp = $getBySlug('grp_exp');
+    if ($grpExp) {
+        $expGroups = [
+            ['5010', 'grp_exp_payroll', 'الرواتب والأجور والعمالة',        'رواتب وأجور',        111],
+            ['5020', 'grp_exp_rent',    'الإيجارات والمرافق والاتصالات',   'إيجارات ومرافق',     112],
+            ['5030', 'grp_exp_trans',   'النقل والمواصلات',                 'نقل ومواصلات',       113],
+            ['5040', 'grp_exp_admin',   'مصاريف إدارية ومكتبية وضيافة',    'إدارية وضيافة',      114],
+            ['5050', 'grp_exp_comm',    'العمولات والتسويق والمصاريف البنكية','عمولات وبنكية',    115],
+            ['5060', 'grp_exp_tax',     'ضرائب ورسوم حكومية',              'ضرائب ورسوم',        116],
+            ['5070', 'grp_exp_bad',     'إهلاك وديون معدومة وهالك',        'إهلاك ومعدوم',       117],
+            ['5080', 'grp_exp_misc',    'تبرعات ونثريات طارئة',            'نثريات طارئة',       118],
+        ];
+        $insGrp = $pdo->prepare("
+            INSERT INTO fp_accounts (code, slug, name, short_name, parent_id, ui_group, type, normal_side, is_group, allow_negative, is_system, sort_order)
+            VALUES (?, ?, ?, ?, ?, 'group', 'expense', 'debit', 1, 0, 1, ?)
+        ");
+        $grpIds = [];
+        foreach ($expGroups as [$code, $slug, $name, $short, $sort]) {
+            $ex = $getBySlug($slug);
+            if ($ex) {
+                $grpIds[$slug] = (int) $ex['id'];
+            } else {
+                $insGrp->execute([$code, $slug, $name, $short, (int) $grpExp['id'], $sort]);
+                $grpIds[$slug] = (int) $pdo->lastInsertId();
+            }
+        }
+
+        // Migrate default seed leaf expenses from direct grp_exp child to their fixed Level-2 parent group
+        $leafMap = [
+            'exp_salaries' => 'grp_exp_payroll',
+            'exp_rent'     => 'grp_exp_rent',
+            'exp_utils'    => 'grp_exp_rent',
+            'exp_trans'    => 'grp_exp_trans',
+            'exp_hosp'     => 'grp_exp_admin',
+            'exp_maint'    => 'grp_exp_admin',
+            'exp_misc'     => 'grp_exp_misc',
+        ];
+        $updParent = $pdo->prepare('UPDATE fp_accounts SET parent_id = ? WHERE slug = ? AND parent_id = ?');
+        foreach ($leafMap as $lSlug => $pSlug) {
+            if (!empty($grpIds[$pSlug])) {
+                $updParent->execute([$grpIds[$pSlug], $lSlug, (int) $grpExp['id']]);
+            }
+        }
+        // Any custom leaf expenses created before v1.4 directly under grp_exp move cleanly into grp_exp_misc
+        if (!empty($grpIds['grp_exp_misc'])) {
+            $pdo->prepare("UPDATE fp_accounts SET parent_id = ? WHERE type = 'expense' AND is_group = 0 AND parent_id = ?")
+                ->execute([$grpIds['grp_exp_misc'], (int) $grpExp['id']]);
+        }
+    }
+
+    // Ensure non-current fixed assets & accumulated depreciation structure exists (zero balance by default)
+    $grpAssets = $getBySlug('grp_assets');
+    if ($grpAssets) {
+        $grpFixed = $getBySlug('grp_fixed');
+        if (!$grpFixed) {
+            $pdo->prepare("
+                INSERT INTO fp_accounts (code, slug, name, short_name, parent_id, ui_group, type, normal_side, is_group, allow_negative, is_system, sort_order)
+                VALUES ('1400', 'grp_fixed', 'الأصول الثابتة (أجهزة ومعدات)', 'أصول ثابتة', ?, 'group', 'asset', 'debit', 1, 0, 1, 65)
+            ")->execute([(int) $grpAssets['id']]);
+            $fixedParentId = (int) $pdo->lastInsertId();
+        } else {
+            $fixedParentId = (int) $grpFixed['id'];
+        }
+        if (!$getBySlug('fixed_equip')) {
+            $pdo->prepare("
+                INSERT INTO fp_accounts (code, slug, name, short_name, phone_or_meta, parent_id, ui_group, type, normal_side, is_group, allow_negative, is_system, sort_order)
+                VALUES ('1401', 'fixed_equip', 'أجهزة وماكينات ومعدات المحل', 'أجهزة ومعدات', 'أصول ثابتة طويلة الأجل', ?, 'fixed', 'asset', 'debit', 0, 0, 1, 66)
+            ")->execute([$fixedParentId]);
+        }
+        if (!$getBySlug('accum_depr')) {
+            $pdo->prepare("
+                INSERT INTO fp_accounts (code, slug, name, short_name, phone_or_meta, parent_id, ui_group, type, normal_side, is_group, allow_negative, is_system, sort_order)
+                VALUES ('1490', 'accum_depr', 'مجمع إهلاك الأصول الثابتة', 'مجمع الإهلاك', 'يُطرح من تكلفة الأصول الثابتة', ?, 'fixed', 'asset', 'credit', 0, 1, 1, 67)
+            ")->execute([$fixedParentId]);
+        }
+    }
+}
+
 /**
  * Wipe transactions and reset balances to zero while keeping accounts, tools, services, and users intact.
  */
@@ -461,6 +591,8 @@ function fp_wipe_transactions(PDO $pdo): void
     $pdo->exec('TRUNCATE TABLE fp_debts');
     $pdo->exec('TRUNCATE TABLE fp_journal_lines');
     $pdo->exec('TRUNCATE TABLE fp_journal_entries');
+    $pdo->exec('TRUNCATE TABLE fp_accounting_periods');
+    $pdo->exec('TRUNCATE TABLE fp_period_audit');
     $pdo->exec("DELETE FROM fp_parties WHERE kind <> 'rep'");
     $pdo->exec('UPDATE fp_accounts SET opening_balance = 0.00, balance = 0.00');
     $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');

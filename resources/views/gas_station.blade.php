@@ -561,7 +561,7 @@
             border-bottom: 3px solid #f59e0b !important;
         }
     @media print {
-        @page { margin: 0mm !important; }
+        @page { size: A4 portrait; margin: 0mm !important; }
         .sidebar, .mobile-header, .radar-floating-trigger, .gas-main-tabs, .no-print { display: none !important; }
         .main-content { margin-right: 0 !important; width: 100% !important; padding: 8mm !important; }
         body { background: #fff !important; }
@@ -1280,6 +1280,7 @@
                     </span>
                     <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="اختيار سريع للفترة">
                         @php $curPer = $filterPeriod ?? 'month'; @endphp
+                        <button type="button" class="btn {{ $curPer === 'today' ? 'btn-dark fw-bold' : 'btn-outline-secondary' }}" onclick="setAnalyticsPeriod('today')">اليوم</button>
                         <button type="button" class="btn {{ $curPer === 'week' ? 'btn-dark fw-bold' : 'btn-outline-secondary' }}" onclick="setAnalyticsPeriod('week')">آخر أسبوع</button>
                         <button type="button" class="btn {{ $curPer === 'month' ? 'btn-dark fw-bold' : 'btn-outline-secondary' }}" onclick="setAnalyticsPeriod('month')">آخر شهر (الافتراضي)</button>
                         <button type="button" class="btn {{ $curPer === 'this_month' ? 'btn-dark fw-bold' : 'btn-outline-secondary' }}" onclick="setAnalyticsPeriod('this_month')">هذا الشهر</button>
@@ -4993,7 +4994,10 @@
             return `${year}-${month}-${day}`;
         };
 
-        if (currentDriverModalFilter === 'month') {
+        if (currentDriverModalFilter === 'today') {
+            fromDate = formatDate(now);
+            toDate = formatDate(now);
+        } else if (currentDriverModalFilter === 'month') {
             const past30 = new Date(now.getTime() - (30 * 24 * 60 * 60 * 1000));
             fromDate = formatDate(past30);
             toDate = formatDate(now);
@@ -5047,7 +5051,9 @@
                 const errEl = document.getElementById('driverReportError');
                 errEl.style.display = 'block';
                 if (err.message === 'NOT_FOUND_IN_PERIOD') {
-                    const filterName = (currentDriverModalFilter === 'month') ? 'آخر شهر' : 'الفترة المحددة';
+                    const filterName = currentDriverModalFilter === 'today'
+                        ? 'اليوم'
+                        : ((currentDriverModalFilter === 'month') ? 'آخر شهر' : 'الفترة المحددة');
                     errEl.className = 'alert alert-warning text-center shadow-sm p-4';
                     errEl.innerHTML = `
                         <div class="py-2">
@@ -5114,6 +5120,7 @@
     }
 
     function updateDriverModalFilterButtons() {
+        const btnToday = document.getElementById('driver_filter_btn_today');
         const btnMonth = document.getElementById('driver_filter_btn_month');
         const btn3Months = document.getElementById('driver_filter_btn_3months');
         const btnAll = document.getElementById('driver_filter_btn_all');
@@ -5126,12 +5133,14 @@
             if (btn) btn.className = 'btn btn-sm btn-primary fw-bold px-2 py-1 rounded-2 shadow-xs';
         };
 
+        resetBtn(btnToday);
         resetBtn(btnMonth);
         resetBtn(btn3Months);
         resetBtn(btnAll);
         resetBtn(btnCustom);
 
-        if (currentDriverModalFilter === 'month') activeBtn(btnMonth);
+        if (currentDriverModalFilter === 'today') activeBtn(btnToday);
+        else if (currentDriverModalFilter === 'month') activeBtn(btnMonth);
         else if (currentDriverModalFilter === '3months') activeBtn(btn3Months);
         else if (currentDriverModalFilter === 'all') activeBtn(btnAll);
         else if (currentDriverModalFilter === 'custom') activeBtn(btnCustom);
@@ -5175,6 +5184,7 @@
         const dateBadge = document.getElementById('modalDateRangeBadge');
         if (dateBadge && data.date_range) {
             const filterLabelMap = {
+                today: 'اليوم',
                 month: 'آخر شهر',
                 '3months': 'آخر 3 شهور',
                 all: 'السجل بالكامل',
@@ -5979,78 +5989,78 @@
 
         @media print {
             .no-print, .no-print-toolbar { display: none !important; }
-            body { padding: 0 !important; margin: 0 !important; }
+            body { padding: 0 !important; margin: 0 !important; font-size: 11.5px !important; line-height: 1.35 !important; }
             .print-margin-table > thead { display: table-header-group; }
             .print-margin-table > tfoot { display: table-footer-group; }
-            .print-margin-table > thead > tr > td { height: 8mm; }
-            .print-margin-table > tfoot > tr > td { height: 8mm; }
-            .print-margin-table > tbody > tr > td { padding: 0 8mm; }
+            .print-margin-table > thead > tr > td { height: 5mm; }
+            .print-margin-table > tfoot > tr > td { height: 5mm; }
+            .print-margin-table > tbody > tr > td { padding: 0 6mm; }
             .page-break { page-break-before: always; }
         }
 
         /* ── ترويسة التقرير الرسمية ── */
         .report-header {
             border-bottom: 2.5px solid #0f172a;
-            padding-bottom: 12px;
-            margin-bottom: 14px;
+            padding-bottom: 7px;
+            margin-bottom: 8px;
             position: relative;
         }
         .header-grid {
             display: grid;
             grid-template-columns: 1fr auto;
             align-items: center;
-            gap: 15px;
+            gap: 12px;
         }
         .company-title {
-            font-size: 20px;
+            font-size: 18px;
             font-weight: 800;
             color: #0f172a;
-            margin: 0 0 4px 0;
+            margin: 0 0 2px 0;
             letter-spacing: -0.3px;
         }
         .company-subtitle {
-            font-size: 11.5px;
+            font-size: 11px;
             color: #475569;
             font-weight: 600;
-            margin: 0 0 6px 0;
+            margin: 0 0 4px 0;
         }
         .report-badge {
             display: inline-block;
             background: #f1f5f9;
             border: 1px solid #cbd5e1;
             color: #0f172a;
-            padding: 3px 10px;
+            padding: 2px 8px;
             border-radius: 4px;
-            font-size: 11px;
+            font-size: 10.8px;
             font-weight: 700;
         }
         .meta-table {
             border-collapse: collapse;
-            font-size: 10.5px;
+            font-size: 10.2px;
             background: #f8fafc;
             border: 1px solid #cbd5e1;
             border-radius: 6px;
         }
         .meta-table td {
-            padding: 3px 8px;
+            padding: 2.5px 7px;
             border-bottom: 1px solid #e2e8f0;
         }
         .meta-table td.lbl {
             font-weight: 700;
             color: #475569;
             background: #f1f5f9;
-            width: 85px;
+            width: 82px;
         }
 
         /* ── بطاقة هوية الشاحنة والسائق ── */
         .section-title {
-            font-size: 12.5px;
+            font-size: 12px;
             font-weight: 700;
             color: #0f172a;
             background: #f1f5f9;
             border-right: 4px solid #0284c7;
-            padding: 5px 10px;
-            margin: 12px 0 8px 0;
+            padding: 4px 9px;
+            margin: 7px 0 5px 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -6058,24 +6068,24 @@
         .id-grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 6px;
-            margin-bottom: 12px;
+            gap: 5px;
+            margin-bottom: 7px;
         }
         .id-box {
             border: 1px solid #cbd5e1;
             border-radius: 6px;
-            padding: 6px 10px;
+            padding: 4px 8px;
             background: #fff;
         }
         .id-box .lbl {
-            font-size: 10px;
+            font-size: 9.8px;
             color: #64748b;
             font-weight: 600;
-            margin-bottom: 2px;
+            margin-bottom: 1px;
             display: block;
         }
         .id-box .val {
-            font-size: 12.5px;
+            font-size: 12.2px;
             font-weight: 700;
             color: #0f172a;
         }
@@ -6088,30 +6098,30 @@
         .kpi-grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 6px;
-            margin-bottom: 12px;
+            gap: 5px;
+            margin-bottom: 7px;
         }
         .kpi-cell {
             border: 1px solid #cbd5e1;
             border-radius: 6px;
-            padding: 7px 10px;
+            padding: 5px 8px;
             background: #f8fafc;
             text-align: center;
         }
         .kpi-cell .lbl {
-            font-size: 10px;
+            font-size: 9.8px;
             color: #475569;
             font-weight: 600;
             display: block;
-            margin-bottom: 3px;
+            margin-bottom: 2px;
         }
         .kpi-cell .val {
-            font-size: 13.5px;
+            font-size: 13px;
             font-weight: 800;
             color: #0f172a;
         }
         .kpi-cell .sub-val {
-            font-size: 9.5px;
+            font-size: 9.2px;
             color: #64748b;
             margin-top: 1px;
             display: block;
@@ -6123,24 +6133,25 @@
             max-width: 100%;
             table-layout: fixed;
             border-collapse: collapse;
-            font-size: 10px;
-            margin-bottom: 12px;
+            font-size: 10.4px;
+            margin-bottom: 8px;
         }
         .table-pro th {
             background: #0f172a;
             color: #fff;
-            padding: 5px 4px;
+            padding: 4px 3px;
             font-weight: 700;
             text-align: center;
             border: 1px solid #0f172a;
             overflow-wrap: break-word;
         }
         .table-pro td {
-            padding: 4px 5px;
+            padding: 3px 4px;
             border: 1px solid #cbd5e1;
             color: #1e293b;
             overflow-wrap: break-word;
             word-break: break-word;
+            line-height: 1.25;
         }
         .table-pro tbody tr:nth-child(even) {
             background: #f8fafc;
@@ -6213,36 +6224,36 @@
         .signatures-box {
             border: 1.5px solid #0f172a;
             border-radius: 8px;
-            padding: 14px 18px;
-            margin-top: 15px;
+            padding: 8px 12px;
+            margin-top: 8px;
             background: #fff;
             page-break-inside: avoid;
         }
         .signatures-grid {
             display: grid;
             grid-template-columns: 1fr 1fr 1fr;
-            gap: 20px;
+            gap: 14px;
             text-align: center;
         }
         .sig-block .sig-title {
             font-weight: 700;
             color: #0f172a;
-            font-size: 11.5px;
-            margin-bottom: 28px;
+            font-size: 11px;
+            margin-bottom: 16px;
         }
         .sig-block .sig-line {
             border-bottom: 1.5px dashed #94a3b8;
             width: 75%;
-            margin: 0 auto 4px auto;
+            margin: 0 auto 3px auto;
         }
         .sig-block .sig-name {
-            font-size: 10px;
+            font-size: 9.5px;
             color: #64748b;
         }
 
         .report-footer {
-            margin-top: 14px;
-            padding-top: 8px;
+            margin-top: 6px;
+            padding-top: 5px;
             border-top: 1px solid #cbd5e1;
             display: flex;
             justify-content: space-between;
@@ -6788,6 +6799,9 @@
             <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2" style="background: #f8fafc;">
                 <div class="d-flex align-items-center gap-1 flex-wrap" id="driverModalDateFilterPresets">
                     <span class="text-secondary small fw-bold me-1"><i class="fa fa-filter text-primary me-1"></i>الفترة:</span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold px-2 py-1 rounded-2" id="driver_filter_btn_today" onclick="setDriverReportDateFilter('today')">
+                        اليوم
+                    </button>
                     <button type="button" class="btn btn-sm btn-primary fw-bold px-2 py-1 rounded-2 shadow-xs" id="driver_filter_btn_month" onclick="setDriverReportDateFilter('month')">
                         <i class="fa fa-calendar-check me-1"></i>آخر شهر (الافتراضي)
                     </button>

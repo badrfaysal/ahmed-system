@@ -239,6 +239,48 @@ try {
         .alloc-bar { display: flex; height: 18px; border-radius: 99px; overflow: hidden; background: var(--soft); margin: 8px 0 10px; }
         .alloc-bar > i { display: block; height: 100%; }
         @media (max-width: 960px) { .brief-list, .bal-sheet { grid-template-columns: 1fr; } }
+        /* ═══ ACCOUNTING STATEMENTS (القوائم المحاسبية) ═══ */
+        .acc-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; margin-bottom: 14px; }
+        .acc-kpi { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 13px 15px; box-shadow: var(--shadow); border-top: 3.5px solid var(--accent); }
+        .acc-kpi.is-green { border-top-color: var(--green); }
+        .acc-kpi.is-red   { border-top-color: var(--red); }
+        .acc-kpi.is-blue  { border-top-color: var(--blue); }
+        .acc-kpi.is-rep   { border-top-color: var(--rep); }
+        .acc-kpi small { display: block; font-size: 0.72rem; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+        .acc-kpi strong { display: block; font-size: 1.24rem; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.25; }
+        .acc-kpi span.sub { display: block; font-size: 0.7rem; color: var(--muted); margin-top: 3px; }
+        .acc-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; align-items: start; }
+        .acc-stmt-tbl { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+        .acc-stmt-tbl th { background: var(--soft); color: var(--accent-dark); font-weight: 800; font-size: 0.73rem; padding: 9px 12px; border-bottom: 1.5px solid var(--line-2); }
+        .acc-stmt-tbl td { padding: 8px 12px; border-bottom: 1px solid var(--soft); font-variant-numeric: tabular-nums; }
+        .acc-stmt-tbl tr.is-sec td { background: #f4f8f7; font-weight: 800; color: var(--accent-dark); border-top: 1px solid var(--line); }
+        .acc-stmt-tbl tr.is-sub td:first-child { padding-right: 26px; color: var(--muted); font-size: 0.78rem; }
+        .acc-stmt-tbl tr.is-total td { background: var(--teal-bg); font-weight: 800; color: var(--accent-dark); border-top: 1.5px solid #b5dcd6; border-bottom: 1.5px solid #b5dcd6; font-size: 0.88rem; }
+        .acc-stmt-tbl tr.is-grand td { background: linear-gradient(100deg, #1f5c5b, #287271); color: #fff; font-weight: 800; font-size: 0.92rem; }
+        .acc-stmt-tbl tr.is-drill { cursor: pointer; transition: background-color .14s ease; }
+        .acc-stmt-tbl tr.is-drill:hover td { background: #edf7f5; }
+        .acc-click-num { cursor: pointer; text-decoration: underline dotted rgba(40,114,113,.5); text-underline-offset: 3px; }
+        .acc-click-num:hover { color: var(--accent-dark); }
+        .acc-proof-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+        .acc-proof-card { background: linear-gradient(135deg, #f2faf8, #ffffff); border: 1.5px solid #bfe2db; border-radius: var(--r-xl); padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; box-shadow: var(--shadow); }
+        .acc-cfo-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 14px; }
+        .acc-cfo-box { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 11px 13px; box-shadow: var(--shadow); }
+        .acc-cfo-box small { display: block; font-size: 0.7rem; font-weight: 700; color: var(--muted); }
+        .acc-cfo-box b { display: block; font-size: 1.08rem; font-weight: 800; color: var(--accent-dark); margin: 2px 0; font-variant-numeric: tabular-nums; }
+        .acc-cfo-box span { font-size: 0.67rem; color: var(--subtle); }
+        .acc-bgt-inp { width: 72px; border: 1px solid var(--line-2); border-radius: 6px; padding: 3px 5px; font-size: 0.73rem; font-weight: 700; text-align: left; direction: ltr; font-variant-numeric: tabular-nums; background: #fff; }
+        .acc-bgt-inp:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(40,114,113,.15); }
+        .acc-period-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+        .acc-period-card { background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r-lg); padding: 12px 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px; }
+        .acc-period-card.is-closed { background: #fbf8f4; border-color: #e2c99d; }
+        .acc-tree-l1 { border: 1.5px solid var(--line); border-radius: var(--r-xl); margin-bottom: 12px; overflow: hidden; background: var(--card); box-shadow: var(--shadow); }
+        .acc-tree-l1-h { padding: 11px 15px; background: var(--soft); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 0.9rem; color: var(--accent-dark); }
+        .acc-tree-l2 { padding: 9px 15px; border-bottom: 1px solid var(--soft); background: #fafcfb; font-weight: 800; font-size: 0.8rem; color: var(--ink); display: flex; align-items: center; justify-content: space-between; }
+        .acc-tree-l3 { padding: 7px 30px 7px 14px; border-bottom: 1px solid var(--soft); font-size: 0.78rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+        .acc-tree-l3:last-child { border-bottom: none; }
+        @media (max-width: 1080px) { .acc-kpis { grid-template-columns: repeat(2, 1fr); } .acc-cfo-grid { grid-template-columns: repeat(3, 1fr); } .acc-period-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 820px) { .acc-grid-2, .acc-proof-grid { grid-template-columns: 1fr; } .acc-cfo-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 560px) { .acc-period-grid { grid-template-columns: 1fr; } }
         .dash-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 11px; margin-bottom: 14px; }
         .dash-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; align-items: stretch; }
         .dash-grid-wide { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; margin-bottom: 14px; align-items: stretch; }
@@ -315,6 +357,10 @@ try {
         body[data-view="entry"] .fab, body[data-view="today"] .fab, body[data-view="home"] .fab:not(.show) { display: none; }
 
         .hero-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; margin-bottom: 13px; }
+        .hero-strip.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+        .hero-strip.cols-5 .hero-box:not(.is-split) { padding: 13px 13px; }
+        .hero-strip.cols-5 .hero-lbl { font-size: 0.71rem; }
+        .hero-strip.cols-5 .hero-lbl span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .hero-strip.cols-3 { grid-template-columns: repeat(3, 1fr); }
         .hero-strip.cols-2 { grid-template-columns: repeat(2, 1fr); }
         .hero-box {
@@ -322,18 +368,38 @@ try {
             padding: 14px 16px; transition: transform .15s ease;
         }
         .hero-box:hover { transform: translateY(-2px); }
-        .hero-box.tint, .hero-box.is-dark {
+        .hero-box.tint, .hero-box.is-dark, .hero-box.is-split {
             color: #fff; border: none;
-            background: linear-gradient(135deg, var(--tone), var(--tone2, var(--tone)));
             box-shadow: var(--shadow-strong);
         }
+        .hero-box.tint, .hero-box.is-dark {
+            background: linear-gradient(135deg, var(--tone), var(--tone2, var(--tone)));
+        }
+        .hero-box.is-split {
+            padding: 0; overflow: hidden; display: flex; flex-direction: column;
+            background: linear-gradient(to left, #28855b 0%, #1e6e50 50%, #c4453a 50%, #a43228 100%);
+        }
+        .hero-split-top {
+            display: flex; align-items: center; justify-content: space-between; gap: 6px;
+            padding: 8px 12px 6px; font-size: 0.74rem; font-weight: 700;
+            background: rgba(15, 23, 32, 0.16); color: #fff; border-bottom: 1px solid rgba(255,255,255,0.18);
+        }
+        .hero-split-grid {
+            display: grid; grid-template-columns: 1fr 1fr; flex: 1;
+        }
+        .hero-split-half {
+            padding: 9px 10px 11px; display: flex; flex-direction: column; justify-content: center; min-width: 0;
+        }
+        .hero-split-half.is-our { border-left: 1px solid rgba(255,255,255,0.22); }
+        .hero-split-lbl { font-size: 0.7rem; font-weight: 700; color: rgba(255,255,255,0.9); margin-bottom: 2px; }
+        .hero-split-half .hero-val { font-size: 1.15rem; line-height: 1.18; }
         .hero-box.is-dark { --tone: #1f5c5b; --tone2: #33877d; }
         .hero-box.tint.t1 { --tone: #3a7ca5; --tone2: #2e678c; }
         .hero-box.tint.t2 { --tone: #3a8a64; --tone2: #287271; }
         .hero-box.tint.t3 { --tone: #b27d2b; --tone2: #c9943d; }
         .hero-box.tint.t4 { --tone: #b85445; --tone2: #c87456; }
         .hero-box.tint.t5 { --tone: #5a6d90; --tone2: #485875; }
-        .hero-box:is(.tint, .is-dark) :is(.hero-lbl, .hero-sub, .hero-sub *, .cur, .hero-val, .hero-lbl span) { color: #fff !important; }
+        .hero-box:is(.tint, .is-dark, .is-split) :is(.hero-lbl, .hero-sub, .hero-sub *, .cur, .hero-val, .hero-lbl span, .hero-split-top, .hero-split-top *, .hero-split-lbl) { color: #fff !important; }
         .hero-box .badge { background: rgba(255,255,255,.24); color: #fff; }
         .hero-lbl { font-size: 0.75rem; font-weight: 700; color: var(--muted); margin-bottom: 3px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
         .hero-val { font-size: 1.44rem; font-weight: 800; line-height: 1.2; }
@@ -515,6 +581,24 @@ try {
         .act-btn:hover { background: var(--accent); color: #fff; }
         .act-btn.is-rep { border-color: var(--rep); background: var(--rep-bg); color: var(--rep); }
         .act-btn.is-rep:hover { background: var(--rep); color: #fff; }
+        .act-btn.is-green { border-color: #218353; background: #e6f6ed; color: #16653e; }
+        .act-btn.is-green:hover { background: #1e7e4f; color: #fff; }
+        .act-btn.is-red { border-color: #c84437; background: #fde9e7; color: #a82d22; }
+        .act-btn.is-red:hover { background: #c0392b; color: #fff; }
+        .nav-right-btn.is-green { background: #e6f6ed; border-color: #84cba6; color: #15623c; font-weight: 800; }
+        .nav-right-btn.is-green:hover { background: #1f7d4e; border-color: #1f7d4e; color: #fff; }
+        .nav-right-btn.is-red { background: #fde9e7; border-color: #eea9a2; color: #a62b20; font-weight: 800; }
+        .nav-right-btn.is-red:hover { background: #c0392b; border-color: #c0392b; color: #fff; }
+        .hero-box.tint.is-debts-our { --tone: #1f7a4d; --tone2: #155c39; }
+        .hero-box.tint.is-debts-owe { --tone: #c63b2f; --tone2: #9b261c; }
+        .table-card.debts-card-our { border: 1.5px solid #96d1b2; border-right: 4px solid #1e7e4f; background: #fafdfb; }
+        .table-card.debts-card-our .debts-card-head { padding: 11px 14px; border-bottom: 1px solid #bfe4d0; background: linear-gradient(135deg, #dcf3e6, #eef9f2); color: #14633c; display: flex; align-items: center; justify-content: space-between; }
+        .table-card.debts-card-our thead th { background: #f1faf5; color: #175c3a; border-bottom-color: #cde9d9; }
+        .table-card.debts-card-our tbody tr:hover td { background: #eff9f3; }
+        .table-card.debts-card-owe { border: 1.5px solid #f0aba4; border-right: 4px solid #c0392b; background: #fffbfa; }
+        .table-card.debts-card-owe .debts-card-head { padding: 11px 14px; border-bottom: 1px solid #f3c4c0; background: linear-gradient(135deg, #fde4e1, #fff1ef); color: #9c271d; display: flex; align-items: center; justify-content: space-between; }
+        .table-card.debts-card-owe thead th { background: #fff4f3; color: #8c241b; border-bottom-color: #f4d0cc; }
+        .table-card.debts-card-owe tbody tr:hover td { background: #fff2f0; }
         .del-btn { border: none; background: transparent; color: var(--subtle); cursor: pointer; padding: 3px 7px; border-radius: 6px; font-size: 0.73rem; font-weight: 700; }
         .del-btn:hover { background: var(--red-bg); color: var(--red); }
 
@@ -573,8 +657,13 @@ try {
         .m-btn { flex: 1; border: none; background: transparent; color: var(--muted); font-size: 0.62rem; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 1px; border-radius: 9px; cursor: pointer; }
         .m-btn.active { color: var(--accent); background: var(--teal-bg); }
 
+        @media (max-width: 1120px) {
+            .hero-strip.cols-5 { grid-template-columns: repeat(2, 1fr); }
+            .hero-strip.cols-5 .hero-box.is-split { grid-column: span 2; }
+        }
         @media (max-width: 980px) {
-            .hero-strip { grid-template-columns: repeat(2, 1fr); }
+            .hero-strip, .hero-strip.cols-5 { grid-template-columns: repeat(2, 1fr); }
+            .hero-strip.cols-5 .hero-box.is-split { grid-column: span 2; }
             .groups-grid, .entry-layout { grid-template-columns: 1fr; }
             .form-grid, .form-grid.cols-4 { grid-template-columns: 1fr 1fr; }
         }
@@ -582,7 +671,8 @@ try {
             .nav-tabs { display: none; }
             .mobile-nav { display: flex; }
             .page { padding: 14px 16px 82px; }
-            .hero-strip, .hero-strip.cols-2, .hero-strip.cols-3 { grid-template-columns: 1fr 1fr; gap: 8px; }
+            .hero-strip, .hero-strip.cols-2, .hero-strip.cols-3, .hero-strip.cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+            .hero-strip.cols-5 .hero-box.is-split { grid-column: span 2; }
             .hero-val { font-size: 1.12rem; }
             .tiles-grid, .tiles-grid.cols-4 { grid-template-columns: repeat(2, 1fr); }
             .inputs-row, .credit-fields, .form-grid, .form-grid.cols-2, .form-grid.cols-4 { grid-template-columns: 1fr; }
@@ -687,6 +777,558 @@ try {
         .an-act p { font-size: 0.74rem; color: var(--muted); line-height: 1.52; margin-top: 2px; }
         @media (max-width: 1020px) { .an-grid { grid-template-columns: 1fr; } .an-grid.is-single .an-stats { grid-template-columns: repeat(2, 1fr); } }
         @media (max-width: 600px) { .an-proj-row, .an-rail { grid-template-columns: 1fr 1fr; } }
+
+        /* ═══ SLIDING FULL-SCREEN ANALYTICS CURTAIN DRAWER (REPORTS TAB) ═══ */
+        @media (min-width: 681px) {
+            body.is-auth[data-role="owner"][data-view="reports"] .page { padding-right: 60px; }
+        }
+        .an-drawer-shell {
+            position: fixed; inset: 0; z-index: 112;
+            overflow: hidden;
+            pointer-events: none; visibility: hidden;
+            transition: visibility 0s linear .70s;
+        }
+        body.is-auth[data-role="owner"][data-view="reports"] .an-drawer-shell {
+            visibility: visible;
+            transition: visibility 0s linear 0s;
+        }
+        .an-backdrop {
+            position: absolute; inset: 0;
+            background: rgba(11, 34, 32, .48);
+            opacity: 0; pointer-events: none;
+            will-change: opacity;
+            overscroll-behavior: contain; touch-action: none;
+            transition: opacity .52s cubic-bezier(.32, .72, 0, 1);
+        }
+        .an-drawer-shell.is-open .an-backdrop {
+            opacity: 1; pointer-events: auto;
+            transition: opacity .48s cubic-bezier(.22, 1, .36, 1);
+        }
+        /* Leading / trailing silk curtain veil (pure GPU transform) */
+        .an-curtain-veil {
+            position: absolute; inset: 0;
+            background: linear-gradient(180deg, #0d4f49 0%, #164869 56%, #2f316b 100%);
+            transform: translate3d(100%, 0, 0);
+            pointer-events: none;
+            will-change: transform;
+            transition: transform .64s cubic-bezier(.32, .72, 0, 1);
+        }
+        .an-curtain-veil::after {
+            content: ''; position: absolute; top: 0; bottom: 0; right: 100%; width: 56px;
+            background: linear-gradient(to left, rgba(9, 32, 30, .34), transparent);
+            pointer-events: none;
+        }
+        body.is-auth[data-role="owner"][data-view="reports"] .an-drawer-shell.is-open .an-curtain-veil {
+            transform: translate3d(0, 0, 0);
+            transition: transform .52s cubic-bezier(.22, 1, .36, 1);
+        }
+        .an-drawer {
+            --an-rail-w: 46px;
+            position: absolute; top: 0; bottom: 0; right: 0;
+            width: 100%;
+            display: flex; flex-direction: row;
+            transform: translate3d(100%, 0, 0);
+            transition: transform .54s cubic-bezier(.32, .72, 0, 1);
+            will-change: transform;
+            pointer-events: none;
+        }
+        body.is-auth[data-role="owner"][data-view="reports"] .an-drawer {
+            transform: translate3d(calc(100% - var(--an-rail-w)), 0, 0);
+        }
+        body.is-auth[data-role="owner"][data-view="reports"] .an-drawer-shell.is-open .an-drawer {
+            transform: translate3d(0, 0, 0);
+            transition: transform .68s cubic-bezier(.22, 1, .36, 1);
+        }
+        .an-drawer-panel {
+            flex: 1; min-width: 0; height: 100%;
+            position: relative;
+            display: flex; flex-direction: column; overflow: hidden;
+            contain: layout paint style;
+            background:
+                radial-gradient(circle at 8% 10%, rgba(40, 114, 113, .085), transparent 36%),
+                radial-gradient(circle at 92% 88%, rgba(60, 58, 130, .075), transparent 40%),
+                linear-gradient(135deg, #f5f2ec 0%, #eaf2ef 52%, #f5efe4 100%);
+            opacity: 0; pointer-events: none;
+            transition: opacity 0s linear .58s;
+        }
+        .an-drawer-panel::before {
+            content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 28px;
+            background: linear-gradient(to right, rgba(11, 44, 41, .16), transparent);
+            pointer-events: none; z-index: 4;
+        }
+        .an-drawer-shell.is-open .an-drawer-panel {
+            opacity: 1; pointer-events: auto;
+            transition: opacity 0s linear 0s;
+        }
+        .an-drawer-bar {
+            flex-shrink: 0;
+            background: #fbfbf9;
+            border-bottom: 1px solid var(--line);
+            box-shadow: 0 3px 14px rgba(17, 26, 36, .05);
+            padding: 13px 26px;
+            position: relative; z-index: 2;
+        }
+        .an-drawer-bar-inner {
+            max-width: 1460px; margin: 0 auto;
+            display: flex; flex-direction: column; gap: 10px;
+            opacity: 0; transform: translate3d(34px, 0, 0);
+            will-change: transform, opacity;
+            transition: transform .22s ease, opacity .18s ease;
+        }
+        .an-drawer-shell.is-open .an-drawer-bar-inner {
+            opacity: 1; transform: translate3d(0, 0, 0);
+            transition: transform .52s cubic-bezier(.22, 1, .36, 1) .14s, opacity .38s ease .14s;
+        }
+        .an-drawer-top {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+        }
+        .an-drawer-brand {
+            display: flex; align-items: center; gap: 11px; min-width: 0;
+        }
+        .an-drawer-ico {
+            width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
+            background: linear-gradient(130deg, #0f5f58 0%, #1c4e80 58%, #3c3a82 100%);
+            color: #fff; display: grid; place-items: center;
+            box-shadow: 0 6px 14px rgba(22, 74, 108, .24);
+        }
+        .an-drawer-ico svg { width: 19px; height: 19px; }
+        .an-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .an-period-chip {
+            display: inline-flex; align-items: center;
+            font-size: 0.7rem; font-weight: 800; color: var(--accent-dark);
+            background: var(--teal-bg); border: 1px solid #b9dfd9;
+            padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+        }
+        .an-period-chip:empty { display: none; }
+        .an-drawer-actions {
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        }
+        .an-close-btn {
+            border: 1.5px solid var(--line-2); background: var(--card); color: var(--ink);
+            border-radius: 11px; padding: 7px 13px;
+            font-family: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 6px;
+            transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .18s cubic-bezier(.34,1.56,.64,1);
+        }
+        .an-close-btn:hover { background: var(--teal-bg); border-color: var(--accent); color: var(--accent-dark); transform: translateY(-1.5px); }
+        .an-close-btn svg { width: 15px; height: 15px; }
+        .an-drawer-scroll {
+            flex: 1; min-height: 0; overflow-y: auto;
+            overscroll-behavior: contain;
+            padding: 18px 26px 90px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .an-drawer-inner {
+            max-width: 1460px; margin: 0 auto;
+        }
+        /* Pure-GPU staggered card glide inside the curtain (zero reflow, interruptible) */
+        .an-drawer-shell #rAiTopBanner {
+            opacity: 0; transform: translate3d(28px, 0, 0);
+            transition: transform .2s ease, opacity .16s ease;
+        }
+        .an-drawer-shell.is-open #rAiTopBanner {
+            opacity: 1; transform: translate3d(0, 0, 0);
+            transition: transform .48s cubic-bezier(.22, 1, .36, 1) .16s, opacity .36s ease .16s;
+        }
+        .an-drawer-shell #rAnalyticsHub .an-card {
+            opacity: 0; transform: translate3d(42px, 0, 0) scale(.985);
+            will-change: transform, opacity;
+            transition: transform .22s ease, opacity .18s ease;
+        }
+        .an-drawer-shell.is-open #rAnalyticsHub .an-card {
+            opacity: 1; transform: translate3d(0, 0, 0) scale(1);
+            transition: transform .56s cubic-bezier(.22, 1, .36, 1), opacity .42s ease, box-shadow .22s ease;
+        }
+        .an-drawer-shell.is-open #rAnalyticsHub .an-card:nth-child(1) { transition-delay: .17s, .17s, 0s; }
+        .an-drawer-shell.is-open #rAnalyticsHub .an-card:nth-child(2) { transition-delay: .23s, .23s, 0s; }
+        .an-drawer-shell.is-open #rAnalyticsHub .an-card:nth-child(3) { transition-delay: .29s, .29s, 0s; }
+        .an-drawer-shell.is-open #rAnalyticsHub .an-card:nth-child(4) { transition-delay: .35s, .35s, 0s; }
+        .an-drawer-shell.is-open #rAnalyticsHub .an-card:hover {
+            transform: translate3d(0, -2.5px, 0) scale(1);
+            transition-delay: 0s;
+            transition-duration: .2s;
+        }
+        .an-edge-rail {
+            width: var(--an-rail-w); flex-shrink: 0; height: 100%;
+            position: relative; pointer-events: none;
+        }
+        .an-drawer-shell.is-open .an-edge-rail {
+            pointer-events: auto; cursor: pointer;
+        }
+        /* Full-height vertical curtain rod — unfolds cleanly via GPU scaleY */
+        .an-edge-spine {
+            position: absolute; inset: 0;
+            background: linear-gradient(180deg, #0f5f58 0%, #1c4e80 56%, #3c3a82 100%);
+            border-right: 1px solid rgba(255, 255, 255, .22);
+            transform-origin: center center;
+            transform: scaleY(.26);
+            opacity: 0; pointer-events: none;
+            will-change: transform, opacity;
+            transition: transform .48s cubic-bezier(.32, .72, 0, 1), opacity .22s ease .18s, filter .18s ease;
+        }
+        .an-edge-spine::before {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(90deg, rgba(255,255,255,.12), transparent 55%, rgba(0,0,0,.12));
+        }
+        .an-drawer-shell.is-open .an-edge-spine {
+            transform: scaleY(1);
+            opacity: 1;
+            transition: transform .62s cubic-bezier(.22, 1, .36, 1) .04s, opacity .18s ease 0s, filter .18s ease;
+        }
+        .an-drawer-shell.is-open .an-edge-rail:hover .an-edge-spine {
+            filter: brightness(1.1);
+        }
+        /* Fixed-geometry handle tab (never animates width/height -> zero layout jitter) */
+        .an-drawer .an-edge-tab {
+            position: absolute; right: 0; top: 50%;
+            width: calc(var(--an-rail-w) + 6px);
+            height: 196px;
+            transform: translate3d(6px, -50%, 0);
+            border: none;
+            border-radius: 18px 0 0 18px;
+            background: transparent;
+            color: #fff; cursor: pointer; pointer-events: auto;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 11px;
+            padding: 16px 6px 16px 0;
+            will-change: transform;
+            transition: transform .26s cubic-bezier(.22, 1, .36, 1);
+        }
+        .an-drawer .an-edge-tab::before {
+            content: ''; position: absolute; inset: 0; pointer-events: none;
+            border-radius: 18px 0 0 18px;
+            border-left: 1.5px solid rgba(255, 255, 255, .28);
+            border-top: 1.5px solid rgba(255, 255, 255, .22);
+            border-bottom: 1.5px solid rgba(255, 255, 255, .22);
+            background: linear-gradient(180deg, #0f5f58 0%, #1c4e80 56%, #3c3a82 100%);
+            box-shadow: -6px 0 22px rgba(15, 76, 70, .28), 0 6px 16px rgba(17, 26, 36, .14);
+            opacity: 1;
+            transition: opacity .12s ease, filter .18s ease;
+        }
+        .an-drawer-shell:not(.is-open) .an-edge-tab:hover {
+            transform: translate3d(0, -50%, 0);
+        }
+        .an-drawer-shell:not(.is-open) .an-edge-tab:hover::before {
+            filter: brightness(1.1);
+        }
+        .an-drawer-shell.is-open .an-edge-tab {
+            transform: translate3d(6px, -50%, 0);
+        }
+        .an-drawer-shell.is-open .an-edge-tab::before {
+            opacity: 0;
+        }
+        .an-edge-dots {
+            display: grid; grid-template-columns: repeat(2, 6px); gap: 3.5px;
+            position: relative; z-index: 1;
+            transition: transform .48s cubic-bezier(.34, 1.56, .64, 1);
+        }
+        .an-drawer-shell.is-open .an-edge-dots { transform: rotate(90deg); }
+        .an-edge-dots i {
+            display: block; width: 6px; height: 6px; border-radius: 50%;
+            box-shadow: 0 0 6px rgba(255, 255, 255, .45);
+        }
+        .an-edge-label {
+            writing-mode: vertical-rl;
+            font-size: 0.94rem; font-weight: 800; letter-spacing: 0;
+            line-height: 1.75; padding: 2px 4px;
+            color: #fff; white-space: nowrap;
+            position: relative; z-index: 1;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, .2);
+        }
+        .an-edge-arrow {
+            width: 17px; height: 17px; flex-shrink: 0;
+            position: relative; z-index: 1; opacity: .94;
+            transition: transform .5s cubic-bezier(.22, 1, .36, 1);
+            animation: anArrowHint 2.2s ease-in-out infinite;
+        }
+        .an-drawer-shell.is-open .an-edge-arrow {
+            animation: none;
+            transform: rotate(180deg);
+        }
+        .an-drawer-shell.is-open .an-edge-rail:hover .an-edge-arrow {
+            transform: rotate(180deg) translateX(-3px);
+        }
+        @keyframes anArrowHint {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(-3px); }
+        }
+        @media (max-width: 680px) {
+            .an-drawer {
+                --an-rail-w: 38px;
+                width: calc(100% + var(--an-rail-w));
+            }
+            .an-drawer .an-edge-tab {
+                top: 46%;
+                height: 162px;
+                gap: 8px;
+            }
+            .an-edge-label { font-size: 0.84rem; line-height: 1.6; }
+            .an-drawer-bar { padding: 11px 14px; }
+            .an-drawer-scroll { padding: 14px 14px 86px; }
+            .an-drawer-ico { display: none; }
+        }
+
+        /* ═══ ELDABA AI ADVISOR & CHAT UI ═══ */
+        .ai-cta-btn {
+            background: linear-gradient(125deg, #0f5f58, #1c4e80 58%, #3c3a82);
+            color: #fff; border: none; border-radius: 11px; padding: 8px 15px;
+            font-family: inherit; font-size: 0.82rem; font-weight: 800; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+            box-shadow: 0 6px 18px rgba(22, 74, 108, .24); position: relative; overflow: hidden;
+            transition: transform .16s ease, filter .16s ease, box-shadow .16s ease;
+        }
+        .ai-cta-btn:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1.5px); box-shadow: 0 9px 22px rgba(22, 74, 108, .28); }
+        .ai-cta-btn:disabled { opacity: .68; cursor: wait; }
+        .ai-cta-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+        .ai-banner {
+            background: linear-gradient(135deg, #0d3f3c, #183d63 62%, #312f68);
+            color: #f3fbf9; border-radius: 14px; padding: 14px 18px; margin-bottom: 12px;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+            box-shadow: 0 10px 26px rgba(13, 63, 60, .2);
+        }
+        .ai-banner strong { font-size: 1rem; font-weight: 900; display: block; color: #fff; line-height: 1.5; }
+        .ai-banner small { font-size: 0.76rem; color: rgba(232, 246, 243, .85); font-weight: 600; }
+        .ai-loading {
+            background: linear-gradient(110deg, #eef6f5 25%, #f4f2fc 50%, #eef6f5 75%);
+            background-size: 200% 100%; animation: aiPulse 1.4s ease infinite;
+            border: 1px solid #cde0dc; border-radius: 14px; padding: 18px;
+            text-align: center; font-size: 0.88rem; font-weight: 800; color: var(--accent-dark);
+            margin-bottom: 12px;
+        }
+        @keyframes aiPulse { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+        .ai-pts { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+        .ai-pts li { position: relative; padding: 9px 22px 9px 12px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line); font-size: 0.87rem; line-height: 1.75; color: var(--ink); }
+        .ai-pts li::before { content: ''; position: absolute; right: 9px; top: 18px; width: 6px; height: 6px; border-radius: 50%; background: var(--an-tone, var(--accent)); }
+        /* ═══ ELDABA AI FLOATING CHATBOT ═══ */
+        .ai-bot-fab {
+            position: fixed; right: 20px; bottom: 20px; z-index: 120;
+            display: inline-flex; align-items: center; gap: 9px;
+            background: linear-gradient(130deg, #0d4f49 0%, #174c6e 62%, #31346e 100%);
+            color: #fff; border: 1.5px solid rgba(255, 255, 255, .24);
+            border-radius: 999px; padding: 11px 18px 11px 15px;
+            font-family: inherit; font-size: 0.9rem; font-weight: 900; letter-spacing: .2px;
+            cursor: pointer; overflow: visible;
+            box-shadow: 0 12px 30px rgba(13, 75, 70, .34), 0 2px 8px rgba(0, 0, 0, .14);
+            transition: transform .2s cubic-bezier(.22,1,.36,1), box-shadow .2s ease, filter .18s ease;
+        }
+        .ai-bot-fab:hover { transform: translateY(-3px) scale(1.025); filter: brightness(1.07); box-shadow: 0 16px 36px rgba(13, 75, 70, .42), 0 4px 12px rgba(0, 0, 0, .16); }
+        .ai-bot-fab:active { transform: translateY(0) scale(.97); }
+        .ai-bot-fab-ic {
+            width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+            background: rgba(255, 255, 255, .17); border: 1px solid rgba(255, 255, 255, .28);
+            display: inline-flex; align-items: center; justify-content: center; position: relative;
+        }
+        .ai-bot-fab-ic svg { width: 16px; height: 16px; }
+        .ai-bot-fab-dot {
+            position: absolute; bottom: -1px; left: -1px;
+            width: 9px; height: 9px; border-radius: 50%;
+            background: #34d399; border: 2px solid #0f4e49;
+        }
+        .ai-bot-fab.is-off .ai-bot-fab-dot { background: #94a3b8; }
+        .ai-bot-fab .ic-close { display: none; }
+        .ai-bot-fab.is-open .ic-spark { display: none; }
+        .ai-bot-fab.is-open .ic-close { display: block; }
+        .ai-chat-card {
+            position: fixed; right: 20px; bottom: 84px; z-index: 125;
+            width: 440px; max-width: calc(100vw - 28px);
+            height: 600px; max-height: calc(100vh - 108px);
+            background: var(--card); border: 1.5px solid #c3d9d4;
+            border-radius: 20px;
+            box-shadow: 0 22px 56px rgba(10, 44, 41, .26), 0 4px 16px rgba(0, 0, 0, .09);
+            overflow: hidden; display: flex; flex-direction: column;
+            transform-origin: bottom right;
+            opacity: 0; transform: translateY(16px) scale(.94); pointer-events: none; visibility: hidden;
+            transition: opacity .22s ease, transform .26s cubic-bezier(.22,1,.36,1), width .24s ease, height .24s ease, visibility .22s ease;
+        }
+        .ai-chat-card.is-open {
+            opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; visibility: visible;
+        }
+        .ai-chat-card.is-wide {
+            width: 680px; height: min(760px, calc(100vh - 108px));
+        }
+        .ai-chat-head {
+            padding: 12px 15px; flex-shrink: 0;
+            background: linear-gradient(135deg, #0d4b46 0%, #164869 65%, #2d3263 100%);
+            color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        }
+        .ai-chat-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .ai-brand-avatar {
+            width: 36px; height: 36px; border-radius: 12px; flex-shrink: 0;
+            background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .28);
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 0.8rem; font-weight: 900; letter-spacing: .5px; color: #fff; position: relative;
+        }
+        .ai-brand-avatar::after {
+            content: ''; position: absolute; bottom: -2px; left: -2px;
+            width: 9px; height: 9px; border-radius: 50%;
+            background: #34d399; border: 2px solid #0f4b47;
+        }
+        .ai-brand-avatar.is-off::after { background: #94a3b8; }
+        .ai-chat-title { font-size: 0.98rem; font-weight: 900; letter-spacing: .2px; color: #fff; line-height: 1.2; }
+        .ai-chat-sub { font-size: 0.74rem; color: rgba(234, 248, 245, .85); font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ai-head-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .ai-head-btn {
+            background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .25);
+            color: #fff; border-radius: 9px; padding: 5px 10px; height: 31px;
+            font-family: inherit; font-size: 0.74rem; font-weight: 800; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center;
+            transition: background .15s ease;
+        }
+        .ai-head-btn.is-ic { width: 31px; padding: 0; }
+        .ai-head-btn svg { width: 15px; height: 15px; }
+        .ai-head-btn:hover { background: rgba(255, 255, 255, .25); }
+        .ai-chat-log {
+            flex: 1; min-height: 0; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 13px;
+            padding: 15px 15px; scroll-behavior: smooth;
+            background:
+                radial-gradient(circle at 12% 18%, rgba(40, 114, 113, .055), transparent 38%),
+                radial-gradient(circle at 88% 82%, rgba(49, 47, 104, .05), transparent 42%),
+                #f4f7f6;
+        }
+        .ai-turn { display: flex; align-items: flex-end; gap: 8px; max-width: 92%; animation: aiMsgIn .22s ease both; }
+        .ai-turn.is-user { align-self: flex-start; flex-direction: row; }
+        .ai-turn.is-ai { align-self: flex-end; flex-direction: row-reverse; }
+        @keyframes aiMsgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .ai-turn-av {
+            width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 0.66rem; font-weight: 900;
+        }
+        .ai-turn.is-ai .ai-turn-av {
+            background: linear-gradient(135deg, #0f5f58, #284b7a); color: #fff;
+            box-shadow: 0 3px 10px rgba(15, 95, 88, .22);
+        }
+        .ai-turn.is-user .ai-turn-av {
+            background: #d8ece8; color: var(--accent-dark); border: 1px solid #b9dbd4;
+        }
+        .ai-msg { padding: 11px 14px; border-radius: 15px; word-break: break-word; text-align: right; }
+        .ai-msg.is-user {
+            background: linear-gradient(135deg, #0f625a, #1d756d);
+            color: #fff; font-size: 0.94rem; line-height: 1.72; font-weight: 600;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 4px 12px rgba(15, 98, 90, .2);
+        }
+        .ai-msg.is-ai {
+            background: #ffffff; border: 1px solid #d3e2df; color: #152523;
+            font-size: 0.98rem; line-height: 1.88; font-weight: 500;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 3px 12px rgba(15, 65, 60, .06);
+        }
+        .ai-msg.is-err {
+            background: #fff4f2; border: 1.5px solid #f0b8ae; color: #8c2618;
+            font-weight: 700;
+        }
+        .ai-err-banner {
+            background: #fff4f2; border: 1.5px solid #f0b8ae; color: #8c2618;
+            border-radius: 13px; padding: 12px 16px; margin-bottom: 12px;
+            font-size: 0.9rem; font-weight: 800; text-align: center;
+        }
+        .ai-msg.is-ai b { color: #0c4f49; font-weight: 800; }
+        .ai-msg.is-ai .ai-h { font-size: 1.02rem; font-weight: 900; color: #0d4b46; margin: 9px 0 4px; }
+        .ai-msg.is-ai .ai-h:first-child { margin-top: 0; }
+        .ai-msg.is-ai .ai-hr { border: none; border-top: 1px solid #dbe7e4; margin: 10px 0; }
+        .ai-msg.is-ai .ai-p { margin: 0 0 6px; }
+        .ai-msg.is-ai .ai-p:last-child { margin-bottom: 0; }
+        .ai-msg.is-ai ul, .ai-msg.is-ai ol { margin: 5px 0 7px; padding-right: 20px; }
+        .ai-msg.is-ai li { margin-bottom: 5px; }
+        .ai-msg.is-ai li:last-child { margin-bottom: 0; }
+        .ai-msg-tbl-wrap { overflow-x: auto; margin: 8px 0; border-radius: 10px; border: 1px solid #d6e4e1; max-width: 100%; }
+        .ai-msg-tbl { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+        .ai-msg-tbl th, .ai-msg-tbl td { padding: 6px 9px; border-bottom: 1px solid #e3ecea; text-align: right; white-space: nowrap; }
+        .ai-msg-tbl th { background: #edf5f3; color: #0d4b46; font-weight: 800; }
+        .ai-msg-meta { font-size: 0.7rem; color: var(--muted); margin-top: 6px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+        .ai-msg.is-user .ai-msg-meta { color: rgba(235, 250, 247, .82); justify-content: flex-start; }
+        .ai-typing { display: inline-flex; align-items: center; gap: 9px; color: var(--accent-dark); font-size: 0.9rem; font-weight: 700; }
+        .ai-typing-dots { display: inline-flex; gap: 4px; }
+        .ai-typing-dots span {
+            width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+            animation: aiDotBounce 1.15s infinite ease-in-out;
+        }
+        .ai-typing-dots span:nth-child(2) { animation-delay: .16s; }
+        .ai-typing-dots span:nth-child(3) { animation-delay: .32s; }
+        @keyframes aiDotBounce { 0%, 80%, 100% { transform: scale(.6); opacity: .45; } 40% { transform: scale(1.1); opacity: 1; } }
+        .ai-chat-foot {
+            flex-shrink: 0; background: #fff; border-top: 1px solid #d9e6e3;
+            padding: 9px 12px 11px; display: flex; flex-direction: column; gap: 8px;
+            position: relative;
+        }
+        .ai-suggest-wrap {
+            display: flex; flex-direction: column; gap: 10px;
+            margin-top: 2px;
+        }
+        .ai-sg-block {
+            background: #ffffff; border: 1px solid #d5e4e1; border-radius: 14px;
+            padding: 10px 12px; box-shadow: 0 2px 8px rgba(15, 65, 60, .04);
+        }
+        .ai-sg-title {
+            font-size: 0.74rem; font-weight: 900; color: #0e5952;
+            margin-bottom: 7px; display: flex; align-items: center; gap: 6px;
+        }
+        .ai-sg-title::before {
+            content: ''; width: 7px; height: 7px; border-radius: 50%;
+            background: linear-gradient(135deg, #0f5f58, #284b7a); flex-shrink: 0;
+        }
+        .ai-sg-list { display: flex; flex-wrap: wrap; gap: 6px; }
+        .ai-sg-btn {
+            background: #f3f8f7; border: 1px solid #cfe1dd; color: #163633;
+            border-radius: 10px; padding: 7px 11px; font-family: inherit;
+            font-size: 0.82rem; font-weight: 700; line-height: 1.4; cursor: pointer;
+            text-align: right; transition: background .15s ease, border-color .15s ease, color .15s ease, transform .12s ease;
+        }
+        .ai-sg-btn:hover { background: #e2f2ef; border-color: var(--accent); color: #0a4943; transform: translateY(-1px); }
+        .ai-suggest-drawer {
+            display: none; max-height: 245px; overflow-y: auto;
+            background: #f5f9f8; border: 1px solid #cfe0dc; border-radius: 13px;
+            padding: 9px; flex-direction: column; gap: 8px;
+            animation: aiMsgIn .18s ease both;
+        }
+        .ai-suggest-drawer.is-open { display: flex; }
+        .ai-suggest-drawer .ai-sg-block { padding: 8px 10px; border-radius: 11px; }
+        .ai-suggest-drawer .ai-sg-btn { padding: 5px 10px; font-size: 0.78rem; }
+        .ai-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; align-items: center; }
+        .ai-chip {
+            background: #f2f7f6; border: 1px solid #cfe0dc; color: #16403c; white-space: nowrap; flex-shrink: 0;
+            border-radius: 999px; padding: 5px 11px; font-family: inherit;
+            font-size: 0.75rem; font-weight: 700; cursor: pointer;
+            transition: background .15s ease, border-color .15s ease;
+        }
+        .ai-chip:hover { border-color: var(--accent); background: #e3f2ef; color: var(--accent-dark); }
+        .ai-chip.is-menu {
+            background: #e7f3f1; border-color: #9ec9c1; color: #0b4d47; font-weight: 800;
+        }
+        .ai-chip.is-menu.active { background: #0f5f58; border-color: #0f5f58; color: #fff; }
+        .ai-composer {
+            display: flex; align-items: flex-end; gap: 7px;
+            background: #f5f8f7; border: 1.5px solid #c9dcd8; border-radius: 13px;
+            padding: 6px 8px 6px 6px; transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+        }
+        .ai-composer:focus-within { border-color: var(--accent); background: #fff; box-shadow: 0 0 0 3px rgba(40, 114, 113, .13); }
+        .ai-composer textarea {
+            flex: 1; border: none; background: transparent; resize: none; outline: none;
+            font-family: inherit; font-size: 0.94rem; line-height: 1.55; color: var(--ink);
+            padding: 4px 5px; min-height: 34px; max-height: 108px; overflow-y: auto;
+        }
+        .ai-send-btn {
+            background: linear-gradient(125deg, #0f5f58, #1c4e80);
+            color: #fff; border: none; border-radius: 10px; padding: 8px 14px;
+            font-family: inherit; font-size: 0.84rem; font-weight: 800; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+            transition: filter .15s ease, transform .12s ease;
+        }
+        .ai-send-btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+        .ai-send-btn:disabled { opacity: .65; cursor: wait; }
+        .ai-send-btn svg { width: 14px; height: 14px; transform: scaleX(-1); }
+        @media (max-width: 680px) {
+            .ai-bot-fab { bottom: 68px; right: 12px; padding: 9px 14px 9px 12px; font-size: 0.84rem; }
+            .ai-chat-card, .ai-chat-card.is-wide {
+                right: 8px; left: 8px; bottom: 68px; width: auto; max-width: none;
+                height: calc(100vh - 88px); max-height: none; border-radius: 16px;
+            }
+            #btnAiExpand { display: none; }
+            .ai-turn { max-width: 96%; gap: 6px; }
+            .ai-turn-av { width: 25px; height: 25px; font-size: 0.62rem; }
+            .ai-msg.is-ai { font-size: 0.94rem; padding: 10px 12px; }
+        }
 
         /* ═══ SYSTEM-WIDE MOTION, SPRING INTERACTIONS & COUNT-UP POLISH ═══ */
         .view.active { animation: viewGlideIn .34s cubic-bezier(.22,1,.36,1) both; }
@@ -794,7 +1436,9 @@ try {
         tbody tr:hover { background-color: rgba(15, 118, 110, .045); }
 
         @media (prefers-reduced-motion: reduce) {
-            .view.active, .fx-stagger-in, .fx-row-in, .fx-tap-pop, .fx-num-done, .fx-ripple, .modal-bg.open, .modal-bg.open .modal-card {
+            .view.active, .fx-stagger-in, .fx-row-in, .fx-tap-pop, .fx-num-done, .fx-ripple, .modal-bg.open, .modal-bg.open .modal-card,
+            .an-drawer-shell, .an-backdrop, .an-curtain-veil, .an-drawer, .an-drawer-panel, .an-drawer-bar-inner, .an-edge-spine, .an-edge-tab, .an-edge-tab::before, .an-edge-dots, .an-edge-arrow,
+            .an-drawer-shell #rAiTopBanner, .an-drawer-shell #rAnalyticsHub .an-card {
                 animation: none !important; transition: none !important;
             }
         }
@@ -901,7 +1545,7 @@ try {
                 <button class="nav-tab" data-v="transfer" onclick="go('transfer')"><svg class="ic"><use href="#i-swap"/></svg>تحويل وتسوية</button>
                 <button class="nav-tab" data-v="log" onclick="go('log')"><svg class="ic"><use href="#i-list"/></svg>السجل <span class="nav-count" id="topLogCount">0</span></button>
                 <button class="nav-tab owner-only" data-v="reports" onclick="go('reports')"><svg class="ic"><use href="#i-chart"/></svg>التقارير</button>
-                <button class="nav-tab owner-only" data-v="ledger" onclick="go('ledger')"><svg class="ic"><use href="#i-book"/></svg>الميزانية</button>
+                <button class="nav-tab owner-only" data-v="ledger" onclick="go('ledger')"><svg class="ic"><use href="#i-book"/></svg>القوائم المحاسبية</button>
                 <button class="nav-tab owner-only" data-v="settings" onclick="go('settings')"><svg class="ic"><use href="#i-cog"/></svg>الإعدادات</button>
             </nav>
 
@@ -948,7 +1592,7 @@ try {
             </div>
 
             <!-- شاشة المالك -->
-            <div class="hero-strip owner-only">
+            <div class="hero-strip cols-5 owner-only">
                 <div class="hero-box is-dark">
                     <div class="hero-lbl"><span><svg class="ic"><use href="#i-vault"/></svg> صافي رأس المال</span><span class="badge" id="hEqBadge">متزن ✓</span></div>
                     <div class="hero-val num maskable" id="hGrandTotal">0.00<span class="cur">ج</span></div>
@@ -959,15 +1603,31 @@ try {
                     <div class="hero-val num maskable" id="hCashBal">0.00<span class="cur">ج</span></div>
                     <div class="hero-sub">الموجود في الدرج الآن</div>
                 </div>
+                <div class="hero-box tint t5" style="cursor:pointer;" onclick="document.getElementById('homeGroupsGrid')?.scrollIntoView({behavior:'smooth',block:'start'})">
+                    <div class="hero-lbl"><span><svg class="ic"><use href="#i-pos"/></svg> أرصدة المكن والمحافظ</span></div>
+                    <div class="hero-val num maskable" id="hDigitalBal">0.00<span class="cur">ج</span></div>
+                    <div class="hero-sub" id="hDigitalSub">كاش + أرصدة = 0.00 ج</div>
+                </div>
                 <div class="hero-box tint t2" style="cursor:pointer;" onclick="go('reports')">
                     <div class="hero-lbl"><span><svg class="ic"><use href="#i-trend"/></svg> ربح النهارده</span><span class="badge" id="hTodayOpsBadge">0</span></div>
                     <div class="hero-val num" id="hProfitToday">0.00<span class="cur">ج</span></div>
                     <div class="hero-sub" id="hProfitTodaySub">كاش 0.00 · رصيد 0.00</div>
                 </div>
-                <div class="hero-box tint t3" style="cursor:pointer;" onclick="go('debts')">
-                    <div class="hero-lbl"><span><svg class="ic"><use href="#i-clock"/></svg> المستحقات والديون</span><span class="badge">تفاصيل</span></div>
-                    <div class="hero-val num maskable" id="hRecvTotal">0.00<span class="cur">ج لينا</span></div>
-                    <div class="hero-sub">علينا: <strong id="hPayTotal">0.00 ج</strong></div>
+                <div class="hero-box is-split" style="cursor:pointer;" onclick="go('debts')">
+                    <div class="hero-split-top">
+                        <span><svg class="ic"><use href="#i-clock"/></svg> المستحقات والديون</span>
+                        <span class="badge">تفاصيل</span>
+                    </div>
+                    <div class="hero-split-grid">
+                        <div class="hero-split-half is-our">
+                            <span class="hero-split-lbl">لينا برّه</span>
+                            <div class="hero-val num maskable" id="hRecvTotal">0.00<span class="cur">ج</span></div>
+                        </div>
+                        <div class="hero-split-half is-owe">
+                            <span class="hero-split-lbl">علينا</span>
+                            <div class="hero-val num maskable" id="hPayTotal">0.00<span class="cur">ج</span></div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -1279,25 +1939,36 @@ try {
                     <select id="debtsQuickParty" class="select-input" style="width:auto;min-width:190px;padding:6px 10px;font-size:0.78rem;" onchange="if(this.value){openPartyModal(Number(this.value));this.value='';}">
                         <option value="">كشف حساب عميل / مورد...</option>
                     </select>
-                    <button class="nav-right-btn" onclick="openAddDebtModal('receivable')">+ مستحق لينا</button>
-                    <button class="nav-right-btn owner-only" onclick="openAddDebtModal('payable')">+ دين علينا</button>
+                    <button class="nav-right-btn is-green" onclick="openAddDebtModal('receivable')">+ مستحق لينا</button>
+                    <button class="nav-right-btn is-red owner-only" onclick="openAddDebtModal('payable')">+ دين علينا</button>
                 </div>
             </div>
             <div class="hero-strip cols-3">
-                <div class="hero-box tint t2">
+                <div class="hero-box tint is-debts-our">
                     <div class="hero-lbl"><span>المستحقات (لينا برّه)</span><span class="badge" id="dRecvCount">0</span></div>
                     <div class="hero-val num" id="dRecvSum">0.00<span class="cur">ج</span></div>
                     <div class="hero-sub" id="dRecvSub">—</div>
                 </div>
-                <div class="hero-box tint t4">
+                <div class="hero-box tint is-debts-owe">
                     <div class="hero-lbl"><span>الديون (علينا برّه)</span><span class="badge" id="dPayCount">0</span></div>
                     <div class="hero-val num" id="dPaySum">0.00<span class="cur">ج</span></div>
                     <div class="hero-sub" id="dPaySub">—</div>
                 </div>
-                <div class="hero-box tint t3" style="cursor:pointer;" onclick="jumpTo('rep')">
-                    <div class="hero-lbl"><span>مندوبو الشحن</span><span class="badge" id="dRepStatus">متصفي</span></div>
-                    <div class="hero-val num" id="dRepVal">0.00<span class="cur">ج</span></div>
-                    <div class="hero-sub" id="dRepSub">اضغط لتسجيل حركة</div>
+                <div class="hero-box is-split" style="cursor:pointer;" onclick="jumpTo('rep')">
+                    <div class="hero-split-top">
+                        <span>مندوبو الشحن</span>
+                        <span class="badge" id="dRepStatus">متصفي</span>
+                    </div>
+                    <div class="hero-split-grid">
+                        <div class="hero-split-half is-our">
+                            <span class="hero-split-lbl">مقدم لينا عندهم</span>
+                            <div class="hero-val num" id="dRepAdvVal">0.00<span class="cur">ج</span></div>
+                        </div>
+                        <div class="hero-split-half is-owe">
+                            <span class="hero-split-lbl">آجل علينا ليهم</span>
+                            <div class="hero-val num" id="dRepDebtVal">0.00<span class="cur">ج</span></div>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="table-card no-print" style="margin-bottom:13px;">
@@ -1312,15 +1983,17 @@ try {
                 </div>
             </div>
             <div class="groups-grid">
-                <div class="table-card">
-                    <div style="padding:11px 14px;border-bottom:1px solid var(--line);background:var(--green-bg);">
-                        <strong style="font-size:0.86rem;color:var(--green);">المستحقات — لينا عند مين؟</strong>
+                <div class="table-card debts-card-our">
+                    <div class="debts-card-head">
+                        <strong style="font-size:0.86rem;">المستحقات — لينا عند مين؟</strong>
+                        <span class="badge b-green">لينا برّه</span>
                     </div>
                     <div class="table-wrap"><table><thead><tr><th>الشخص / الجهة</th><th>التفاصيل</th><th>الإجمالي</th><th>المتبقي</th><th>إجراء</th></tr></thead><tbody id="debtsRecvTbody"></tbody></table></div>
                 </div>
-                <div class="table-card">
-                    <div style="padding:11px 14px;border-bottom:1px solid var(--line);background:var(--red-bg);">
-                        <strong style="font-size:0.86rem;color:var(--red);">الديون — علينا لمين؟</strong>
+                <div class="table-card debts-card-owe">
+                    <div class="debts-card-head">
+                        <strong style="font-size:0.86rem;">الديون — علينا لمين؟</strong>
+                        <span class="badge b-red">علينا برّه</span>
                     </div>
                     <div class="table-wrap"><table><thead><tr><th>الشخص / المندوب / الجهة</th><th>التفاصيل</th><th>الإجمالي</th><th>المتبقي</th><th>إجراء</th></tr></thead><tbody id="debtsPayTbody"></tbody></table></div>
                 </div>
@@ -1329,39 +2002,31 @@ try {
 
         <!-- ═══════ 4. تحويل وتسوية (TRANSFER) ═══════ -->
         <section class="view" id="v-transfer">
-            <div class="section-head"><div class="section-title"><svg class="ic"><use href="#i-swap"/></svg> تسوية آخر اليوم والتحويل بين الحسابات</div></div>
+            <div class="section-head"><div class="section-title"><svg class="ic"><use href="#i-swap"/></svg> التحويل بين الحسابات والخزنة وتسوية الرصيد</div></div>
 
             <div class="table-card panel">
-                <h3><span>1) تسوية عمولات الرصيد آخر اليوم للدرج</span><small>يسحب العمولة من الرصيد ويحطها في الدرج بدون تغيير رأس المال</small></h3>
+                <h3>
+                    <span>تحويل مبلغ من أي حساب أو خزنة إلى أي مكان (وتسوية عمولات آخر اليوم)</span>
+                    <small>نقل فوري بين الدرج، المكن، المحافظ، إنستاباي، والحساب المجمع بدون تغيير الربح أو رأس المال</small>
+                </h3>
                 <div id="eodCardsWrap" class="tiles-grid" style="margin-bottom:12px;"></div>
                 <form onsubmit="submitEod(event)" class="amount-panel">
                     <div class="form-grid">
-                        <div class="fg"><label>سحب من حساب</label><select id="eodFrom" class="select-input" onchange="updateEodHint()"></select></div>
-                        <div class="fg"><label>إيداع في (الوجهة)</label><select id="eodTo" class="select-input" onchange="updateEodHint()"></select></div>
-                        <div class="fg"><label>المبلغ (ج)</label><input type="number" step="0.01" min="0.01" inputmode="decimal" id="eodAmount" class="small-input" placeholder="10.00" required oninput="updateEodHint()"></div>
-                    </div>
-                    <div id="eodHint" style="font-size:0.76rem;margin:7px 0;color:var(--muted);"></div>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <input type="text" id="eodNote" class="small-input" style="flex:1;min-width:190px;" placeholder="ملاحظة (اختياري)...">
-                        <button type="submit" class="submit-btn is-sm" id="btnEodSubmit">✓ ترحيل التسوية</button>
-                    </div>
-                </form>
-            </div>
-
-            <div class="table-card panel">
-                <h3><span>2) تحويل مباشر بين الحسابات والحساب المجمع</span><small>نقل رصيد مباشر بين أي حسابين بدون المرور على خزنة السيستم</small></h3>
-                <form onsubmit="submitDirectTransfer(event)">
-                    <div class="groups-grid" style="margin-bottom:10px;">
-                        <div><div class="step-label"><span class="step-num">من</span> المحوَّل منه</div><div class="tiles-grid cols-2 pick-tiles" id="trFromTiles"></div></div>
-                        <div><div class="step-label"><span class="step-num">إلى</span> المستلم</div><div class="tiles-grid cols-2 pick-tiles" id="trToTiles"></div></div>
-                    </div>
-                    <div class="amount-panel">
-                        <div class="form-grid">
-                            <div class="fg"><label>المبلغ (ج)</label><input type="number" step="0.01" min="0.01" inputmode="decimal" id="trAmount" class="small-input" placeholder="0.00" required oninput="updateTrPreview()"></div>
-                            <div class="fg"><label>ملاحظة</label><input type="text" id="trNote" class="small-input" placeholder="تجميع رصيد / تغذية محفظة"></div>
-                            <div class="fg" style="display:flex;align-items:flex-end;"><button type="submit" class="submit-btn" id="btnTrSubmit" style="padding:8px 12px;font-size:0.84rem;">⇄ تنفيذ التحويل</button></div>
+                        <div class="fg"><label>من حساب / خزنة (سحب من)</label><select id="eodFrom" class="select-input" onchange="eodSelectedKind='direct_transfer';updateEodHint()"></select></div>
+                        <div class="fg"><label>إلى حساب / خزنة (إيداع في)</label><select id="eodTo" class="select-input" onchange="updateEodHint()"></select></div>
+                        <div class="fg">
+                            <label style="display:flex;justify-content:space-between;align-items:center;">
+                                <span>المبلغ (ج)</span>
+                                <button type="button" class="act-btn" style="padding:1px 7px;font-size:0.68rem;" onclick="fillAllFromBal()">كل المتاح</button>
+                            </label>
+                            <input type="number" step="0.01" min="0.01" inputmode="decimal" id="eodAmount" class="small-input" placeholder="0.00" required oninput="updateEodHint()">
                         </div>
-                        <div id="trPreview" class="impact-strip" style="margin-top:8px;margin-bottom:0;"></div>
+                    </div>
+                    <div id="eodHint" class="impact-strip" style="margin:9px 0;"></div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <input type="text" id="eodNote" class="small-input" style="flex:1;min-width:190px;" placeholder="ملاحظة (مثل: تغذية محفظة / تسوية آخر اليوم / تجميع رصيد)...">
+                        <button type="button" class="nav-right-btn" onclick="swapTransferAccounts()" title="تبديل من وإلى">⇄ عكس</button>
+                        <button type="submit" class="submit-btn is-sm" id="btnEodSubmit">✓ تنفيذ التحويل</button>
                     </div>
                 </form>
             </div>
@@ -1427,24 +2092,6 @@ try {
             </div>
 
             <div class="dash-kpis" id="rKpis"></div>
-
-            <!-- 4-Pillar Simplified Analytics Hub -->
-            <div class="an-wrap">
-                <div class="an-head no-print">
-                    <div class="an-head-title">
-                        <strong>التحليلات الذكية المبسطة (افهم شغلك في 4 خطوات)</strong>
-                        <small>إجابات مباشرة من أرقامك الفعلية: إيه اللي حصل؟ ليه حصل؟ إيه المتوقع؟ وأعمل إيه دلوقتي؟</small>
-                    </div>
-                    <div class="filter-pills" id="anFocusPills">
-                        <button type="button" class="f-pill active" data-af="all" onclick="setAnalyticsFocus('all')">عرض الأربعة معاً</button>
-                        <button type="button" class="f-pill" data-af="desc" onclick="setAnalyticsFocus('desc')">1 · الوصفي</button>
-                        <button type="button" class="f-pill" data-af="diag" onclick="setAnalyticsFocus('diag')">2 · التشخيصي</button>
-                        <button type="button" class="f-pill" data-af="pred" onclick="setAnalyticsFocus('pred')">3 · التنبؤي</button>
-                        <button type="button" class="f-pill" data-af="pres" onclick="setAnalyticsFocus('pres')">4 · التوجيهي</button>
-                    </div>
-                </div>
-                <div class="an-grid" id="rAnalyticsHub"></div>
-            </div>
 
             <div class="section-head" style="margin-top:6px;margin-bottom:10px;">
                 <div class="section-title" style="font-size:0.9rem;">الرسوم البيانية والتفاصيل الكاملة</div>
@@ -1530,37 +2177,59 @@ try {
             </div>
         </section>
 
-        <!-- ═══════ 7. الميزانية وموقف المحل (BALANCE SHEET & LEDGER — OWNER ONLY) ═══════ -->
+        <!-- ═══════ 7. القوائم المحاسبية والتقارير المالية (ACCOUNTING STATEMENTS — OWNER ONLY) ═══════ -->
         <section class="view owner-only" id="v-ledger">
             <div class="section-head">
-                <div class="section-title"><svg class="ic"><use href="#i-book"/></svg> الميزانية وموقف المحل المالي</div>
+                <div class="section-title"><svg class="ic"><use href="#i-book"/></svg> القوائم المحاسبية والتقارير المالية</div>
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;" class="no-print">
                     <div class="filter-pills" id="ledgerSubPills">
-                        <button class="f-pill active" data-ls="overview" onclick="setLedgerSub('overview')">ملخص الميزانية</button>
-                        <button class="f-pill" data-ls="entries" onclick="setLedgerSub('entries')">حركة الفلوس خطوة بخطوة</button>
-                        <button class="f-pill" data-ls="chart" onclick="setLedgerSub('chart')">كل الحسابات وكشوفاتها</button>
+                        <button class="f-pill active" data-ls="pnl" onclick="setLedgerSub('pnl')">1) الأرباح والخسائر</button>
+                        <button class="f-pill" data-ls="cashflow" onclick="setLedgerSub('cashflow')">2) التدفقات النقدية</button>
+                        <button class="f-pill" data-ls="balancesheet" onclick="setLedgerSub('balancesheet')">3) المركز المالي والمؤشرات</button>
+                        <button class="f-pill" data-ls="budget" onclick="setLedgerSub('budget')">4) الموازنة والسيولة</button>
+                        <button class="f-pill" data-ls="periods" onclick="setLedgerSub('periods')">5) الشجرة وقفل الفترات</button>
+                        <button class="f-pill" data-ls="entries" onclick="setLedgerSub('entries')">6) القيود واليوميات</button>
                     </div>
                     <label id="accModeWrap" style="display:none;font-size:0.74rem;color:var(--muted);align-items:center;gap:5px;cursor:pointer;background:var(--card);border:1px solid var(--line-2);padding:4px 10px;border-radius:999px;">
                         <input type="checkbox" id="chkAccMode" onchange="loadLedger()"> وضع المحاسب (مدين/دائن)
                     </label>
-                    <button class="nav-right-btn" onclick="printBudgetDocument()"><svg class="ic"><use href="#i-print"/></svg> طباعة الميزانية (A4)</button>
+                    <button class="act-btn" id="btnAccExcel" onclick="exportAccountingExcel()" title="تصدير الجدول الحالي إلى Excel (CSV)">تصدير Excel</button>
+                    <button class="nav-right-btn" onclick="printAccountingStatement()"><svg class="ic"><use href="#i-print"/></svg> طباعة A4</button>
                 </div>
             </div>
-            <div class="table-card no-print" style="margin-bottom:13px;">
+            <div class="table-card no-print" id="ledFilterBar" style="margin-bottom:13px;">
                 <div class="filter-row" style="border-bottom:none;">
-                    <div class="filter-pills" id="ledPeriodPills">
-                        <button class="f-pill active" data-lp="all" onclick="setLedgerPeriod('all')">كل الوقت</button>
-                        <button class="f-pill" data-lp="today" onclick="setLedgerPeriod('today')">النهارده</button>
-                        <button class="f-pill" data-lp="7" onclick="setLedgerPeriod('7')">7 أيام</button>
-                        <button class="f-pill" data-lp="month" onclick="setLedgerPeriod('month')">الشهر ده</button>
-                        <button class="f-pill" data-lp="30" onclick="setLedgerPeriod('30')">30 يوم</button>
+                    <div id="ledRangeControls" style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
+                        <div class="filter-pills" id="ledPeriodPills">
+                            <button class="f-pill active" data-lp="month" onclick="setLedgerPeriod('month')">الشهر ده</button>
+                            <button class="f-pill" data-lp="today" onclick="setLedgerPeriod('today')">النهارده</button>
+                            <button class="f-pill" data-lp="7" onclick="setLedgerPeriod('7')">7 أيام</button>
+                            <button class="f-pill" data-lp="30" onclick="setLedgerPeriod('30')">30 يوم</button>
+                            <button class="f-pill" data-lp="quarter" onclick="setLedgerPeriod('quarter')">ربع سنة</button>
+                            <button class="f-pill" data-lp="year" onclick="setLedgerPeriod('year')">السنة دي</button>
+                            <button class="f-pill" data-lp="all" onclick="setLedgerPeriod('all')">كل الوقت</button>
+                        </div>
+                        <input type="date" id="ledFrom" class="small-input" style="width:auto;padding:4px 8px;font-size:0.74rem;" onchange="setLedgerPeriod('custom')">
+                        <span style="font-size:0.72rem;color:var(--muted);">←</span>
+                        <input type="date" id="ledTo" class="small-input" style="width:auto;padding:4px 8px;font-size:0.74rem;" onchange="setLedgerPeriod('custom')">
+                        <select id="ledFilterTool" class="select-input" style="width:auto;min-width:140px;padding:5px 9px;font-size:0.76rem;display:none;" onchange="loadLedger()">
+                            <option value="all">كل القطاعات والأدوات</option>
+                        </select>
+                        <select id="ledFilterCat" class="select-input" style="width:auto;min-width:145px;padding:5px 9px;font-size:0.76rem;display:none;" onchange="loadLedger()">
+                            <option value="all">كل الأقسام</option>
+                        </select>
                     </div>
-                    <input type="date" id="ledFrom" class="small-input" style="width:auto;padding:4px 8px;font-size:0.74rem;" onchange="setLedgerPeriod('custom')">
-                    <span style="font-size:0.72rem;color:var(--muted);">←</span>
-                    <input type="date" id="ledTo" class="small-input" style="width:auto;padding:4px 8px;font-size:0.74rem;" onchange="setLedgerPeriod('custom')">
-                    <select id="ledFilterCat" class="select-input" style="width:auto;min-width:145px;padding:5px 9px;font-size:0.76rem;display:none;" onchange="loadLedger()">
-                        <option value="all">كل الأقسام</option>
-                    </select>
+                    <div id="ledAsOfControls" style="display:none;gap:7px;flex-wrap:wrap;align-items:center;">
+                        <span style="font-size:0.75rem;font-weight:700;color:var(--muted);">المركز المالي حتى تاريخ:</span>
+                        <input type="date" id="ledAsOf" class="small-input" style="width:auto;padding:4px 8px;font-size:0.74rem;" onchange="loadLedger()">
+                        <button type="button" class="f-pill" onclick="setAsOfPreset('today')">اليوم</button>
+                        <button type="button" class="f-pill" onclick="setAsOfPreset('last_month')">نهاية الشهر الماضي</button>
+                        <button type="button" class="f-pill" onclick="setAsOfPreset('last_year')">نهاية العام الماضي</button>
+                    </div>
+                    <div id="ledYearControls" style="display:none;gap:7px;flex-wrap:wrap;align-items:center;">
+                        <span style="font-size:0.75rem;font-weight:700;color:var(--muted);">السنة المحاسبية:</span>
+                        <select id="ledYear" class="select-input" style="width:auto;min-width:95px;padding:5px 9px;font-size:0.78rem;" onchange="loadLedger()"></select>
+                    </div>
                 </div>
             </div>
             <div id="ledgerIntegrityBar" class="eq-bar"></div>
@@ -1708,9 +2377,10 @@ try {
                 <div class="set-hint">هنا بتحدد أسماء المصروفات اليومية (زي إيجار أو كهرباء) وتصنيفات الأرباح عشان تطلعلك مرتبة في التقارير.</div>
                 <div class="groups-grid">
                     <div class="table-card panel">
-                        <h3><span>بنود المصروفات</span><small>بتظهرلك لما تسجّل مصروف من الخزنة</small></h3>
-                        <form onsubmit="createExpense(event)" style="display:flex;gap:6px;margin-bottom:12px;">
-                            <input type="text" id="newExpName" class="small-input" placeholder="مثال: إنترنت / صيانة / نظافة" required>
+                        <h3><span>بنود المصروفات</span><small>مربوطة بالفئة الرئيسية الثابتة لتجميع القوائم المحاسبية</small></h3>
+                        <form onsubmit="createExpense(event)" style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;">
+                            <select id="newExpGroup" class="select-input" style="min-width:165px;flex:1;" required></select>
+                            <input type="text" id="newExpName" class="small-input" style="min-width:150px;flex:1;" placeholder="مثال: إنترنت / صيانة / نظافة" required>
                             <button type="submit" class="submit-btn is-sm">+ إضافة</button>
                         </form>
                         <div id="setExpWrap" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
@@ -1764,6 +2434,16 @@ try {
                     </div>
                 </div>
 
+                <div class="table-card panel" style="border-right:4px solid #3c3a82;margin-bottom:12px;">
+                    <h3><span>إعدادات eldaba AI</span><span class="badge b-gray" id="aiKeyStatusBadge">—</span></h3>
+                    <p style="font-size:0.79rem;color:var(--muted);margin-bottom:10px;">يُحفظ مفتاح التشغيل داخل قاعدة البيانات على السيرفر فقط ولا يُرفع على GitHub. عند رفع التعديلات للسيرفر أو عند تجديد المفتاح، الصقه هنا واضغط حفظ.</p>
+                    <form onsubmit="saveAiKey(event)" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <input type="password" id="siAiKey" class="small-input" style="flex:1;min-width:240px;" autocomplete="off" placeholder="الصق مفتاح تشغيل eldaba AI الجديد هنا...">
+                        <button type="submit" class="submit-btn is-sm">✓ حفظ المفتاح</button>
+                        <button type="button" class="act-btn" id="btnClearAiKey" style="display:none;" onclick="clearAiKey()">إزالة المفتاح المحفوظ</button>
+                    </form>
+                </div>
+
                 <div class="table-card panel" style="border-right:4px solid var(--red);">
                     <h3 style="color:var(--red);"><span>تصفير العمليات والبدء من جديد</span></h3>
                     <p style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">يمسح جميع العمليات والأرصدة ويُعيد الحسابات إلى الصفر — مع الحفاظ على المكن والمحافظ والخدمات والمستخدمين كما هم.</p>
@@ -1784,11 +2464,115 @@ try {
         <button class="m-btn" data-v="transfer" onclick="go('transfer')"><svg class="ic"><use href="#i-swap"/></svg><span>تسوية</span></button>
         <button class="m-btn" data-v="log" onclick="go('log')"><svg class="ic"><use href="#i-list"/></svg><span>السجل</span></button>
         <button class="m-btn owner-only" data-v="reports" onclick="go('reports')"><svg class="ic"><use href="#i-chart"/></svg><span>تقارير</span></button>
-        <button class="m-btn owner-only" data-v="ledger" onclick="go('ledger')"><svg class="ic"><use href="#i-book"/></svg><span>الميزانية</span></button>
+        <button class="m-btn owner-only" data-v="ledger" onclick="go('ledger')"><svg class="ic"><use href="#i-book"/></svg><span>القوائم</span></button>
         <button class="m-btn owner-only" data-v="settings" onclick="go('settings')"><svg class="ic"><use href="#i-cog"/></svg><span>إعدادات</span></button>
     </nav>
 
     <button class="fab no-print" onclick="newOp()">+ عملية جديدة</button>
+
+    <!-- Sliding Full-Screen 4-Pillar Analytics Side Drawer (owner-only, visible on Reports tab) -->
+    <div class="an-drawer-shell owner-only no-print" id="anDrawerShell">
+        <div class="an-backdrop" onclick="toggleAnalyticsDrawer(false)" aria-hidden="true"></div>
+        <div class="an-curtain-veil" aria-hidden="true"></div>
+        <aside class="an-drawer" id="anDrawer">
+            <div class="an-drawer-panel" id="anDrawerPanel" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="anDrawerHeading" inert>
+                <div class="an-drawer-bar">
+                    <div class="an-drawer-bar-inner">
+                        <div class="an-drawer-top">
+                            <div class="an-drawer-brand">
+                                <span class="an-drawer-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M12 20V4M20 20v-7"/></svg></span>
+                                <div class="an-head-title">
+                                    <div class="an-title-row">
+                                        <strong id="anDrawerHeading">التحليلات الذكية المبسطة (افهم شغلك في 4 خطوات)</strong>
+                                        <span class="an-period-chip" id="anDrawerPeriod"></span>
+                                    </div>
+                                    <small>إجابات مباشرة من أرقامك الفعلية: إيه اللي حصل؟ ليه حصل؟ إيه المتوقع؟ وأعمل إيه دلوقتي؟</small>
+                                </div>
+                            </div>
+                            <div class="an-drawer-actions">
+                                <button type="button" class="ai-cta-btn" id="btnRunAiAnalyze" onclick="runAiAnalysis()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/></svg><span>حلل بال AI</span></button>
+                                <button type="button" class="act-btn" id="btnAiSrcToggle" style="display:none;" onclick="toggleAnalyticsSource()">عرض الإحصائي الفوري</button>
+                                <button type="button" class="an-close-btn" id="anCloseBtn" onclick="toggleAnalyticsDrawer(false)" aria-label="إغلاق التحليلات والعودة للتقارير">
+                                    <span>رجوع للتقارير</span>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="filter-pills" id="anFocusPills">
+                            <button type="button" class="f-pill active" data-af="all" onclick="setAnalyticsFocus('all')">عرض الأربعة معاً</button>
+                            <button type="button" class="f-pill" data-af="desc" onclick="setAnalyticsFocus('desc')">1 · الوصفي</button>
+                            <button type="button" class="f-pill" data-af="diag" onclick="setAnalyticsFocus('diag')">2 · التشخيصي</button>
+                            <button type="button" class="f-pill" data-af="pred" onclick="setAnalyticsFocus('pred')">3 · التنبؤي</button>
+                            <button type="button" class="f-pill" data-af="pres" onclick="setAnalyticsFocus('pres')">4 · التوجيهي</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="an-drawer-scroll" id="anDrawerScroll">
+                    <div class="an-drawer-inner">
+                        <div id="rAiTopBanner" class="no-print"></div>
+                        <div class="an-grid" id="rAnalyticsHub"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="an-edge-rail" onclick="if(event.target===this && document.getElementById('anDrawerShell')?.classList.contains('is-open')) toggleAnalyticsDrawer(false)">
+                <div class="an-edge-spine" aria-hidden="true"></div>
+                <button type="button" class="an-edge-tab no-ripple" id="anEdgeTab" onclick="toggleAnalyticsDrawer()" aria-expanded="false" aria-controls="anDrawerPanel" aria-label="فتح التحليلات الأربعة" title="فتح التحليلات الأربعة">
+                    <span class="an-edge-dots" aria-hidden="true">
+                        <i style="background:#2dd4bf;"></i>
+                        <i style="background:#60a5fa;"></i>
+                        <i style="background:#c084fc;"></i>
+                        <i style="background:#fbbf24;"></i>
+                    </span>
+                    <span class="an-edge-label">التحليلات</span>
+                    <svg class="an-edge-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Floating eldaba AI Chatbot (owner-only, accessible from every screen) -->
+    <button type="button" class="ai-bot-fab owner-only no-print" id="aiBotFab" onclick="toggleAiChat()" aria-label="فتح محادثة eldaba AI">
+        <span class="ai-bot-fab-ic">
+            <svg class="ic-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            <svg class="ic-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <span class="ai-bot-fab-dot"></span>
+        </span>
+        <span dir="ltr">eldaba AI</span>
+    </button>
+
+    <section class="ai-chat-card owner-only no-print" id="aiChatWidget" aria-label="محادثة eldaba AI">
+        <div class="ai-chat-head">
+            <div class="ai-chat-brand">
+                <span class="ai-brand-avatar" id="aiBrandAvatar" dir="ltr">AI</span>
+                <div style="min-width:0;">
+                    <div class="ai-chat-title" dir="ltr" style="text-align:right;">eldaba AI</div>
+                    <div class="ai-chat-sub">مساعدك الذكي في إدارة المحل</div>
+                </div>
+            </div>
+            <div class="ai-head-actions">
+                <button type="button" class="ai-head-btn" id="btnClearAiChat" style="display:none;" onclick="clearAiChat()">جديدة</button>
+                <button type="button" class="ai-head-btn is-ic" id="btnAiExpand" onclick="toggleAiChatWide()" title="تكبير أو تصغير النافذة" aria-label="تكبير أو تصغير النافذة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+                <button type="button" class="ai-head-btn is-ic" onclick="toggleAiChat(false)" title="إغلاق" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+        </div>
+        <div class="ai-chat-log" id="aiChatLog"></div>
+        <div class="ai-chat-foot">
+            <div class="ai-suggest-drawer" id="aiSuggestDrawer"></div>
+            <div class="ai-chips" id="aiQuickChips" style="display:none;">
+                <button type="button" class="ai-chip is-menu" id="btnAiSuggestToggle" onclick="toggleAiSuggestDrawer()">كل الاقتراحات</button>
+                <button type="button" class="ai-chip" onclick="askAiPrompt(0,0)">مبيعات الشهر ده</button>
+                <button type="button" class="ai-chip" onclick="askAiPrompt(3,0)">أداء الموظفين</button>
+                <button type="button" class="ai-chip" onclick="askAiPrompt(1,0)">أسدّد لمين الأول؟</button>
+                <button type="button" class="ai-chip" onclick="askAiPrompt(1,1)">أشحن أي مكنة؟</button>
+                <button type="button" class="ai-chip" onclick="askAiPrompt(0,2)">أكتر خدمات مربحة</button>
+                <button type="button" class="ai-chip" onclick="askAiPrompt(2,1)">العمليات الملغية</button>
+            </div>
+            <form class="ai-composer" onsubmit="event.preventDefault(); askEldabaAi();">
+                <textarea id="aiQuestionInput" rows="1" maxlength="600" placeholder="اكتب رسالتك هنا..." oninput="autoResizeAiInput(this)" onkeydown="handleAiInputKey(event)"></textarea>
+                <button type="submit" class="ai-send-btn" id="btnAskAi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span>إرسال</span></button>
+            </form>
+        </div>
+    </section>
 </div>
 
 <!-- ═══════════ MODALS ═══════════ -->
@@ -1952,6 +2736,23 @@ try {
     </div>
 </div>
 
+<!-- Drill-down Modal for Accounting Numbers -->
+<div class="modal-bg" id="accDrillModal" onclick="if(event.target===this)closeModal('accDrillModal')">
+    <div class="modal-card" style="max-width:780px;">
+        <div class="modal-head"><span id="adrTitle">تفاصيل البند</span><button style="background:none;border:none;color:#fff;font-size:1.1rem;cursor:pointer;" onclick="closeModal('accDrillModal')">✕</button></div>
+        <div class="modal-body" id="adrBody"></div>
+        <div class="modal-foot"><button type="button" class="nav-right-btn" onclick="closeModal('accDrillModal')">إغلاق</button></div>
+    </div>
+</div>
+
+<!-- Reopen Closed Period / Adjusting Entry Modal -->
+<div class="modal-bg" id="accActionModal" onclick="if(event.target===this)closeModal('accActionModal')">
+    <div class="modal-card" style="max-width:540px;">
+        <div class="modal-head"><span id="aamTitle">إجراء محاسبي</span><button style="background:none;border:none;color:#fff;font-size:1.1rem;cursor:pointer;" onclick="closeModal('accActionModal')">✕</button></div>
+        <div class="modal-body" id="aamBody"></div>
+    </div>
+</div>
+
 <div class="toast-box" id="toast"></div>
 <div id="printStatementArea" class="stmt-doc"></div>
 
@@ -1960,7 +2761,7 @@ let CSRF = <?= json_encode($csrf) ?>;
 let APP = { user: null, accounts: [], groups: [], services: [], parties: [], summary: {}, today_recent: [], shop_name: '', shop_subtitle: '' };
 let st = { cat: null, accountId: null, op: null, service: null, sub: null, feeMode: 'cash', isCredit: false, repPartyId: null };
 let logDateMode = 'today', logCat = 'all', logTimer = null;
-let repPeriod = '7', ledgerSub = 'overview', debtsViewMode = 'party', trFromId = null, trToId = null;
+let repPeriod = '7', ledgerSub = 'pnl', debtsViewMode = 'party', trFromId = null, trToId = null;
 
 const r2 = n => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
 const fmt = n => r2(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -2194,6 +2995,8 @@ document.addEventListener('pointerdown', (ev) => {
         playSound('nav');
     } else if (target.closest('.quick-chips')) {
         playSound('tick');
+    } else if (target.matches('#anEdgeTab, #anCloseBtn')) {
+        // Sound handled once inside toggleAnalyticsDrawer()
     } else if (target.matches('#btnGuide')) {
         playSound('modal');
     } else if (box && (!btn || btn.matches('.tile, .sub-tile'))) {
@@ -2424,6 +3227,7 @@ async function api(action, opts = {}) {
         const resp = await fetch('./api.php?' + qs, fetchOpts);
         const data = await resp.json().catch(() => ({ ok: false, error: 'استجابة غير صالحة من السيرفر.' }));
         if (resp.status === 401 && data.auth_required) {
+            toggleAnalyticsDrawer(false, { silent: true });
             document.body.classList.remove('is-auth');
             throw new Error(data.error || 'يرجى تسجيل الدخول');
         }
@@ -2458,7 +3262,7 @@ const accById = id => APP.accounts.find(a => a.id === Number(id));
 const accBySlug = sl => APP.accounts.find(a => a.slug === sl);
 const accsByGroup = g => APP.accounts.filter(a => a.ui_group === g);
 const sumGroup = g => r2(accsByGroup(g).reduce((a, x) => a + x.balance, 0));
-const opAccounts = () => APP.accounts.filter(a => a.type === 'asset' && !['cash','recv','group'].includes(a.ui_group));
+const opAccounts = () => APP.accounts.filter(a => a.type === 'asset' && !['cash','recv','group','fixed'].includes(a.ui_group));
 const allOpWithCash = () => [accBySlug('cash'), ...opAccounts()].filter(Boolean);
 const catInfo = c => CATS[c] || (toolBySlug(c) ? [toolBySlug(c).name, toolBySlug(c).color] : [c || 'عملية', 'gray']);
 const catBadge = c => { const [t, cl] = catInfo(c); return `<span class="badge b-${cl}">${esc(t)}</span>`; };
@@ -2511,6 +3315,7 @@ async function submitLogin(e) {
 async function doLogout() {
     try { await api('logout', { method: 'POST' }); } catch (e) {}
     resetLogFilters();
+    toggleAnalyticsDrawer(false, { silent: true });
     document.body.classList.remove('is-auth');
     document.getElementById('loginPass').value = '';
 }
@@ -2593,6 +3398,23 @@ function renderTopFilterSelects() {
             + `<option value="rep">المندوب</option><option value="cash">الخزنة والمصاريف</option><option value="transfer">تحويل / تسوية</option><option value="debt">تحصيل / سداد</option>`;
         lc.value = [...lc.options].some(o => o.value === cur) ? cur : 'all';
     }
+    const lt = document.getElementById('ledFilterTool');
+    if (lt) {
+        const cur = lt.value || 'all';
+        lt.innerHTML = `<option value="all">كل القطاعات والأدوات</option>`
+            + activeTools().map(t => `<option value="${esc(t.slug)}">${esc(t.name)}</option>`).join('')
+            + `<option value="cash">الخزنة والمصاريف</option><option value="rep">المندوب</option>`;
+        lt.value = [...lt.options].some(o => o.value === cur) ? cur : 'all';
+    }
+    const ly = document.getElementById('ledYear');
+    if (ly && !ly.options.length) {
+        const curY = new Date().getFullYear();
+        let opts = '';
+        for (let y = curY + 1; y >= curY - 3; y--) {
+            opts += `<option value="${y}" ${y === curY ? 'selected' : ''}>${y}</option>`;
+        }
+        ly.innerHTML = opts;
+    }
 }
 
 async function refreshBootstrap() {
@@ -2622,6 +3444,7 @@ async function go(view) {
     if (APP.user && APP.user.role === 'staff' && ['reports','ledger','settings'].includes(view)) {
         toast('هذه الشاشة مخصصة للمالك فقط', true); return;
     }
+    if (view !== 'reports') toggleAnalyticsDrawer(false, { silent: true });
     document.body.dataset.view = view;
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.getElementById('v-' + view)?.classList.add('active');
@@ -3027,11 +3850,13 @@ function renderHome() {
         const dCap = r2(s.capital - s.open_capital);
         document.getElementById('hCapitalDiff').textContent = `افتتاحي: ${fmt(s.open_capital)} · ${dCap >= 0 ? 'زيادة' : 'نقص'} ${fmt(Math.abs(dCap))} ج`;
         document.getElementById('hCashBal').innerHTML = `${fmt(s.cash_liquidity)}<span class="cur">ج</span>`;
+        document.getElementById('hDigitalBal').innerHTML = `${fmt(s.digital_balances)}<span class="cur">ج</span>`;
+        document.getElementById('hDigitalSub').textContent = `كاش + أرصدة = ${fmt(r2((s.cash_liquidity || 0) + (s.digital_balances || 0)))} ج`;
         document.getElementById('hProfitToday').innerHTML = `${fmt(s.today_profit_tot)}<span class="cur">ج</span>`;
         document.getElementById('hTodayOpsBadge').textContent = `${s.today_ops_count} اليوم`;
         document.getElementById('hProfitTodaySub').textContent = `كاش ${fmt(s.today_profit_cash)} · رصيد ${fmt(s.today_profit_bal)} · آجل ${fmt(s.today_profit_cred)}`;
-        document.getElementById('hRecvTotal').innerHTML = `${fmt(s.total_receivables)}<span class="cur">ج لينا</span>`;
-        document.getElementById('hPayTotal').textContent = fmt(s.total_payables) + ' ج';
+        document.getElementById('hRecvTotal').innerHTML = `${fmt(s.total_receivables)}<span class="cur">ج</span>`;
+        document.getElementById('hPayTotal').innerHTML = `${fmt(s.total_payables)}<span class="cur">ج</span>`;
         document.getElementById('capitalEqParts').innerHTML = `
             <span class="eq-chip">الأرصدة: ${fmt(s.digital_balances)}</span><span class="eq-op">+</span>
             <span class="eq-chip">الدرج: ${fmt(s.cash_liquidity)}</span><span class="eq-op">+</span>
@@ -3583,10 +4408,8 @@ async function loadDebts() {
 
     const activeReps = lastReps.filter(r => r.advance > 0 || r.debt > 0);
     document.getElementById('dRepStatus').textContent = `${activeReps.length} مندوب`;
-    document.getElementById('dRepVal').innerHTML = `${fmt(d.rep_advance > 0 && d.rep_debt === 0 ? d.rep_advance : d.rep_debt > 0 && d.rep_advance === 0 ? d.rep_debt : r2(d.rep_advance + d.rep_debt))}<span class="cur">ج</span>`;
-    document.getElementById('dRepSub').textContent = activeReps.length
-        ? activeReps.slice(0, 3).map(r => `${r.party_name}: ${r.advance > 0 ? 'لينا ' + fmt(r.advance) : 'علينا ' + fmt(r.debt)}`).join(' · ')
-        : 'كل المندوبين متصفين';
+    document.getElementById('dRepAdvVal').innerHTML = `${fmt(d.rep_advance)}<span class="cur">ج</span>`;
+    document.getElementById('dRepDebtVal').innerHTML = `${fmt(d.rep_debt)}<span class="cur">ج</span>`;
 
     renderDebtsTables();
     animateActiveView('debts');
@@ -3599,14 +4422,14 @@ function renderDebtsTables() {
     const repAdvRows = lastReps.filter(r => r.advance > 0 || (isParty && showSettled && Number(r.total_adv_in) > 0)).map(r => {
         const totA  = Math.max(Number(r.advance), Number(r.total_adv_in || 0));
         const usedA = r2(totA - Number(r.advance));
-        return `<tr style="background:${r.advance>0?'var(--rep-bg)':'#f8fbf9'};">
-            <td><span class="badge b-rep">مندوب شحن</span> <strong style="cursor:pointer;" onclick="openPartyModal(${r.party_id})">${esc(r.party_name)}</strong>${r.party_phone?` <small dir="ltr">(${esc(r.party_phone)})</small>`:''}</td>
+        return `<tr style="background:${r.advance>0?'#ebf8f1':'#f8fbf9'};">
+            <td><span class="badge b-green">مندوب شحن</span> <strong style="cursor:pointer;" onclick="openPartyModal(${r.party_id})">${esc(r.party_name)}</strong>${r.party_phone?` <small dir="ltr">(${esc(r.party_phone)})</small>`:''}</td>
             <td>${r.advance>0 ? (usedA>0 ? `مقدم شحن · تم استلام ${fmt(usedA)}` : 'مقدم شحن') : 'مقدم سابق (متصفي)'}</td>
             <td>${fmt(totA)}</td>
             <td class="${r.advance>0?'pos':''}"><b>${r.advance>0?fmt(r.advance):'<span class="badge b-green">مسدّد ✓</span>'}</b></td>
             <td style="white-space:nowrap;">
-                ${r.advance>0?`<button class="act-btn is-rep" onclick="jumpRepOp('rep_use_advance',${r.party_id})">استلام شحن</button>`:''}
-                <button class="act-btn" onclick="openPartyModal(${r.party_id})">كشف</button>
+                ${r.advance>0?`<button class="act-btn is-green" onclick="jumpRepOp('rep_use_advance',${r.party_id})">استلام شحن</button>`:''}
+                <button class="act-btn is-green" onclick="openPartyModal(${r.party_id})">كشف</button>
             </td>
         </tr>`;
     }).join('');
@@ -3614,14 +4437,14 @@ function renderDebtsTables() {
     const repDebtRows = lastReps.filter(r => r.debt > 0 || (isParty && showSettled && Number(r.total_debt_in) > 0)).map(r => {
         const totD  = Math.max(Number(r.debt), Number(r.total_debt_in || 0));
         const paidD = r2(totD - Number(r.debt));
-        return `<tr style="background:${r.debt>0?'var(--rep-bg)':'#f8fbf9'};">
-            <td><span class="badge b-rep">مندوب شحن</span> <strong style="cursor:pointer;" onclick="openPartyModal(${r.party_id})">${esc(r.party_name)}</strong>${r.party_phone?` <small dir="ltr">(${esc(r.party_phone)})</small>`:''}</td>
+        return `<tr style="background:${r.debt>0?'#fff0ee':'#fff9f8'};">
+            <td><span class="badge b-red">مندوب شحن</span> <strong style="cursor:pointer;" onclick="openPartyModal(${r.party_id})">${esc(r.party_name)}</strong>${r.party_phone?` <small dir="ltr">(${esc(r.party_phone)})</small>`:''}</td>
             <td>${r.debt>0 ? (paidD>0 ? `آجل شحن مكنة · مسدّد ${fmt(paidD)}` : 'آجل شحن مكنة') : 'آجل سابق (متصفي)'}</td>
             <td>${fmt(totD)}</td>
             <td class="${r.debt>0?'neg':''}"><b>${r.debt>0?fmt(r.debt):'<span class="badge b-green">مسدّد ✓</span>'}</b></td>
             <td style="white-space:nowrap;">
-                ${r.debt>0?`<button class="act-btn is-rep" onclick="jumpRepOp('rep_pay',${r.party_id})">سداد</button>`:''}
-                <button class="act-btn" onclick="openPartyModal(${r.party_id})">كشف</button>
+                ${r.debt>0?`<button class="act-btn is-red" onclick="jumpRepOp('rep_pay',${r.party_id})">سداد</button>`:''}
+                <button class="act-btn is-red" onclick="openPartyModal(${r.party_id})">كشف</button>
             </td>
         </tr>`;
     }).join('');
@@ -3636,8 +4459,8 @@ function renderDebtsTables() {
             <td>${fmt(g.total_amount)}</td>
             <td class="${g.remaining>0?'pos':''}"><b>${g.remaining>0?fmt(g.remaining):'<span class="badge b-green">مسدّد ✓</span>'}</b></td>
             <td style="white-space:nowrap;">
-                ${g.remaining>0 && g.party_id ? `<button class="act-btn" onclick="openSettleParty(${g.party_id},'receivable')">تحصيل</button>` : g.remaining>0 ? `<button class="act-btn" onclick="openSettleDebt(${g.items.find(i=>i.remaining>0).id})">تحصيل</button>` : ''}
-                ${g.party_id ? `<button class="act-btn" onclick="openPartyModal(${g.party_id})">تفاصيل</button>` : ''}
+                ${g.remaining>0 && g.party_id ? `<button class="act-btn is-green" onclick="openSettleParty(${g.party_id},'receivable')">تحصيل</button>` : g.remaining>0 ? `<button class="act-btn is-green" onclick="openSettleDebt(${g.items.find(i=>i.remaining>0).id})">تحصيل</button>` : ''}
+                ${g.party_id ? `<button class="act-btn is-green" onclick="openPartyModal(${g.party_id})">تفاصيل</button>` : ''}
             </td>
         </tr>`).join('');
 
@@ -3647,25 +4470,25 @@ function renderDebtsTables() {
             <td>${fmt(g.total_amount)}</td>
             <td class="${g.remaining>0?'neg':''}"><b>${g.remaining>0?fmt(g.remaining):'<span class="badge b-green">مسدّد ✓</span>'}</b></td>
             <td style="white-space:nowrap;">
-                ${g.remaining>0 && g.party_id ? `<button class="act-btn" onclick="openSettleParty(${g.party_id},'payable')">سداد</button>` : g.remaining>0 ? `<button class="act-btn" onclick="openSettleDebt(${g.items.find(i=>i.remaining>0).id})">سداد</button>` : ''}
-                ${g.party_id ? `<button class="act-btn" onclick="openPartyModal(${g.party_id})">تفاصيل</button>` : ''}
+                ${g.remaining>0 && g.party_id ? `<button class="act-btn is-red" onclick="openSettleParty(${g.party_id},'payable')">سداد</button>` : g.remaining>0 ? `<button class="act-btn is-red" onclick="openSettleDebt(${g.items.find(i=>i.remaining>0).id})">سداد</button>` : ''}
+                ${g.party_id ? `<button class="act-btn is-red" onclick="openPartyModal(${g.party_id})">تفاصيل</button>` : ''}
             </td>
         </tr>`).join('');
     } else {
         if (showSettled) {
             recvBody += lastRepSettledOps.filter(x => x.ref_type === 'rep_use_advance').map(x => `<tr>
-                <td><span class="badge b-rep">مندوب شحن</span> <strong>${esc(x.party_name)}</strong><br><small style="color:var(--muted);">${esc(x.description)}</small></td>
+                <td><span class="badge b-green">مندوب شحن</span> <strong>${esc(x.party_name)}</strong><br><small style="color:var(--muted);">${esc(x.description)}</small></td>
                 <td style="font-size:0.74rem;color:var(--muted);">${esc(x.entry_date)}</td>
                 <td>${fmt(x.amount)}</td>
                 <td><span class="badge b-green">تمت التصفية ✓</span></td>
-                <td>${x.party_id?`<button class="act-btn" onclick="openPartyModal(${x.party_id})">كشف</button>`:'—'}</td>
+                <td>${x.party_id?`<button class="act-btn is-green" onclick="openPartyModal(${x.party_id})">كشف</button>`:'—'}</td>
             </tr>`).join('');
             payBody += lastRepSettledOps.filter(x => x.ref_type === 'rep_pay').map(x => `<tr>
-                <td><span class="badge b-rep">مندوب شحن</span> <strong>${esc(x.party_name)}</strong><br><small style="color:var(--muted);">${esc(x.description)}</small></td>
+                <td><span class="badge b-red">مندوب شحن</span> <strong>${esc(x.party_name)}</strong><br><small style="color:var(--muted);">${esc(x.description)}</small></td>
                 <td style="font-size:0.74rem;color:var(--muted);">${esc(x.entry_date)}</td>
                 <td>${fmt(x.amount)}</td>
                 <td><span class="badge b-green">مسدّد ✓</span></td>
-                <td>${x.party_id?`<button class="act-btn" onclick="openPartyModal(${x.party_id})">كشف</button>`:'—'}</td>
+                <td>${x.party_id?`<button class="act-btn is-red" onclick="openPartyModal(${x.party_id})">كشف</button>`:'—'}</td>
             </tr>`).join('');
         }
         recvBody += lastDebts.filter(x => x.kind === 'receivable').map(x => `<tr>
@@ -3673,7 +4496,7 @@ function renderDebtsTables() {
             <td style="font-size:0.74rem;color:var(--muted);">${esc(x.debt_date)}</td>
             <td>${fmt(x.total_amount)}</td>
             <td class="${x.remaining>0?'pos':''}"><b>${x.remaining>0?fmt(x.remaining):'<span class="badge b-green">مسدّد ✓</span>'}</b></td>
-            <td>${x.remaining>0?`<button class="act-btn" onclick="openSettleDebt(${x.id})">تحصيل</button>`:'—'}</td>
+            <td>${x.remaining>0?`<button class="act-btn is-green" onclick="openSettleDebt(${x.id})">تحصيل</button>`:'—'}</td>
         </tr>`).join('');
 
         payBody += lastDebts.filter(x => x.kind === 'payable').map(x => `<tr>
@@ -3681,7 +4504,7 @@ function renderDebtsTables() {
             <td style="font-size:0.74rem;color:var(--muted);">${esc(x.debt_date)}</td>
             <td>${fmt(x.total_amount)}</td>
             <td class="${x.remaining>0?'neg':''}"><b>${x.remaining>0?fmt(x.remaining):'<span class="badge b-green">مسدّد ✓</span>'}</b></td>
-            <td>${x.remaining>0?`<button class="act-btn" onclick="openSettleDebt(${x.id})">سداد</button>`:'—'}</td>
+            <td>${x.remaining>0?`<button class="act-btn is-red" onclick="openSettleDebt(${x.id})">سداد</button>`:'—'}</td>
         </tr>`).join('');
     }
 
@@ -3983,6 +4806,7 @@ async function submitManualDebt(e) {
 }
 
 // ═══════════ 4. TRANSFER & EOD SETTLEMENT ═══════════
+let eodSelectedKind = 'direct_transfer';
 function renderTransfer() {
     const uns = APP.summary.unsettled_by_acc || {};
     const keys = Object.keys(uns);
@@ -3993,27 +4817,51 @@ function renderTransfer() {
             <span class="tile-sub">أرباح رصيد غير مُسوّاة اليوم: <b>${fmt(uns[aid])} ج</b></span>
             <span class="tile-tag" style="background:var(--teal-bg);color:var(--accent-dark);">اضغط للتعبئة ←</span>
         </button>`;
-    }).join('') || '<div class="empty" style="grid-column:1/-1;">كل عمولات الرصيد اليوم مُسوّاة (أو أدخل أي مبلغ يدوياً بالأسفل)</div>';
+    }).join('') || '<div class="empty" style="grid-column:1/-1;">كل عمولات الرصيد اليوم مُسوّاة — أو حوّل أي مبلغ بحرّية بالأسفل</div>';
 
     const ops = opAccounts();
     const cash = accBySlug('cash');
-    const ef = document.getElementById('eodFrom'), pf = ef.value;
-    ef.innerHTML = ops.map(a => `<option value="${a.id}" ${Number(pf)===a.id?'selected':''}>${esc(a.short_name)} (${fmt(a.balance)} ج)</option>`).join('');
-    const et = document.getElementById('eodTo'), pt = et.value || cash?.id;
-    et.innerHTML = [cash, ...ops].filter(Boolean).map(a => `<option value="${a.id}" ${Number(pt)===a.id?'selected':''}>${esc(a.short_name)} (${fmt(a.balance)} ج)</option>`).join('');
-    updateEodHint();
+    const allTransferAccs = [cash, ...ops].filter(Boolean);
+    const ef = document.getElementById('eodFrom');
+    const et = document.getElementById('eodTo');
+    const desiredFrom = trFromId && accById(trFromId) ? String(trFromId) : (ef.value || String((allTransferAccs.find(a => Number(a.balance) > 0) || allTransferAccs[1] || allTransferAccs[0] || {}).id || ''));
+    if (trFromId) trFromId = null;
 
-    const col = g => 't-' + (toolBySlug(g)?.color || 'insta');
-    document.getElementById('trFromTiles').innerHTML = ops.map(a => `<button type="button" class="tile is-compact ${col(a.ui_group)} ${trFromId===a.id?'active':''}" onclick="trFromId=${a.id};if(trToId===trFromId)trToId=null;renderTransfer();"><span class="tile-title">${esc(a.short_name)}</span><span class="tile-sub maskable">${fmt(a.balance)} ج</span></button>`).join('');
-    document.getElementById('trToTiles').innerHTML   = ops.map(a => `<button type="button" class="tile is-compact ${col(a.ui_group)} ${trToId===a.id?'active':''}" ${trFromId===a.id?'disabled style="opacity:.38;"':''} onclick="trToId=${a.id};renderTransfer();"><span class="tile-title">${esc(a.short_name)}</span><span class="tile-sub maskable">${fmt(a.balance)} ج</span></button>`).join('');
-    updateTrPreview();
+    ef.innerHTML = allTransferAccs.map(a => `<option value="${a.id}">${esc(a.short_name)} (${fmt(a.balance)} ج)</option>`).join('');
+    if (desiredFrom && allTransferAccs.some(a => String(a.id) === desiredFrom)) ef.value = desiredFrom;
+
+    const pt = et.value || String(cash?.id || (allTransferAccs.find(a => String(a.id) !== ef.value) || {}).id || '');
+    et.innerHTML = allTransferAccs.map(a => `<option value="${a.id}">${esc(a.short_name)} (${fmt(a.balance)} ج)</option>`).join('');
+    if (pt && allTransferAccs.some(a => String(a.id) === pt)) et.value = pt;
+    if (ef.value === et.value && allTransferAccs.length > 1) {
+        const alt = allTransferAccs.find(a => String(a.id) !== ef.value);
+        if (alt) et.value = String(alt.id);
+    }
+    updateEodHint();
 }
 
 function fillEod(aid, val) {
-    document.getElementById('eodFrom').value = aid;
-    document.getElementById('eodTo').value = accBySlug('cash')?.id || '';
+    eodSelectedKind = 'eod_settle';
+    document.getElementById('eodFrom').value = String(aid);
+    document.getElementById('eodTo').value = String(accBySlug('cash')?.id || '');
     document.getElementById('eodAmount').value = r2(val);
     document.getElementById('eodNote').value = `تسوية عمولات ${accById(aid)?.short_name || ''} للدرج`;
+    updateEodHint();
+}
+
+function swapTransferAccounts() {
+    const ef = document.getElementById('eodFrom'), et = document.getElementById('eodTo');
+    const tmp = ef.value;
+    ef.value = et.value;
+    et.value = tmp;
+    eodSelectedKind = 'direct_transfer';
+    updateEodHint();
+}
+
+function fillAllFromBal() {
+    const f = accById(document.getElementById('eodFrom').value);
+    if (!f) return;
+    document.getElementById('eodAmount').value = r2(Math.max(0, Number(f.balance || 0)));
     updateEodHint();
 }
 
@@ -4021,58 +4869,37 @@ function updateEodHint() {
     const f = accById(document.getElementById('eodFrom').value), t = accById(document.getElementById('eodTo').value);
     const amt = r2(parseFloat(document.getElementById('eodAmount').value) || 0);
     const h = document.getElementById('eodHint'), b = document.getElementById('btnEodSubmit');
-    if (!f || !t || f.id === t.id) { h.innerHTML = '<span class="neg">اختار حسابين مختلفين</span>'; b.disabled = true; return; }
-    if (amt > 0 && r2(f.balance - amt) < 0) { h.innerHTML = `<span class="neg">ممنوع السالب: المتاح في ${esc(f.short_name)} هو ${fmt(f.balance)} ج</span>`; b.disabled = true; return; }
+    h.className = 'impact-strip';
+    if (!f || !t || f.id === t.id) { h.className = 'impact-strip is-blocked'; h.innerHTML = 'اختار حسابين مختلفين للتحويل'; b.disabled = true; return; }
+    if (amt > 0 && r2(f.balance - amt) < 0) {
+        h.className = 'impact-strip is-blocked';
+        h.innerHTML = `ممنوع السالب: المتاح في ${esc(f.short_name)} هو ${fmt(f.balance)} ج`;
+        b.disabled = true; return;
+    }
     b.disabled = false;
-    h.innerHTML = amt > 0 ? `تسوية: سحب <b>${fmt(amt)} ج</b> من <b>${esc(f.short_name)}</b> ← إيداع في <b>${esc(t.short_name)}</b> (لا يغير رأس المال)` : 'تسوية لنقل عمولات الرصيد إلى الدرج بدون تغيير الربح أو رأس المال.';
+    h.innerHTML = amt > 0
+        ? `<span class="badge b-red">${esc(f.short_name)}: ${fmt(f.balance)} ← ${fmt(r2(f.balance - amt))} ج</span> <span class="badge b-green">${esc(t.short_name)}: ${fmt(t.balance)} ← ${fmt(r2(t.balance + amt))} ج</span> <span class="badge b-gray">الربح ورأس المال: بدون تغيير</span>`
+        : `تحويل مباشر من <b>${esc(f.short_name)}</b> ← إلى <b>${esc(t.short_name)}</b> بدون تغيير الربح أو رأس المال.`;
 }
 
 async function submitEod(e) {
     e.preventDefault();
     await runLocked(e.target, async request_key => {
         try {
+            const toAcc = accById(document.getElementById('eodTo').value);
+            const note  = document.getElementById('eodNote').value.trim();
+            const kind  = (eodSelectedKind === 'eod_settle' && toAcc?.slug === 'cash') ? 'eod_settle' : 'direct_transfer';
             const r = await api('record_transfer', { method: 'POST', body: {
-                request_key, kind: 'eod_settle',
+                request_key, kind,
                 from_account_id: Number(document.getElementById('eodFrom').value),
                 to_account_id: Number(document.getElementById('eodTo').value),
                 amount: parseFloat(document.getElementById('eodAmount').value),
-                notes: document.getElementById('eodNote').value.trim()
+                notes: note
             }});
+            eodSelectedKind = 'direct_transfer';
             document.getElementById('eodAmount').value = ''; document.getElementById('eodNote').value = '';
             await refreshBootstrap(); renderTransfer();
-            notifyDone(`✓ تمت التسوية — قيد ${r.result.entry_no}`);
-        } catch (ex) { toast(ex.message, !ex.isCancel); }
-    });
-}
-
-function updateTrPreview() {
-    const f = accById(trFromId), t = accById(trToId), amt = r2(parseFloat(document.getElementById('trAmount').value) || 0);
-    const box = document.getElementById('trPreview'), b = document.getElementById('btnTrSubmit');
-    box.className = 'impact-strip';
-    if (!f || !t || f.id === t.id) { box.innerHTML = '<span style="color:var(--subtle);">اختار حسابين مختلفين</span>'; b.disabled = true; return; }
-    if (amt > 0 && r2(f.balance - amt) < 0) {
-        box.className = 'impact-strip is-blocked';
-        box.innerHTML = `ممنوع السالب: المتاح في ${esc(f.short_name)} هو ${fmt(f.balance)} ج`;
-        b.disabled = true; return;
-    }
-    b.disabled = false;
-    box.innerHTML = amt > 0
-        ? `<span class="badge b-red">${esc(f.short_name)} ↓ ${fmt(amt)}</span> <span class="badge b-green">${esc(t.short_name)} ↑ ${fmt(amt)}</span> <span class="badge b-gray">خزنة السيستم: بدون تغيير</span>`
-        : `تحويل من <b>${esc(f.short_name)}</b> ← إلى <b>${esc(t.short_name)}</b> (بدون خزنة السيستم)`;
-}
-
-async function submitDirectTransfer(e) {
-    e.preventDefault();
-    await runLocked(e.target, async request_key => {
-        try {
-            const r = await api('record_transfer', { method: 'POST', body: {
-                request_key, kind: 'direct_transfer', from_account_id: trFromId, to_account_id: trToId,
-                amount: parseFloat(document.getElementById('trAmount').value),
-                notes: document.getElementById('trNote').value.trim()
-            }});
-            document.getElementById('trAmount').value = ''; document.getElementById('trNote').value = '';
-            await refreshBootstrap(); renderTransfer();
-            notifyDone(`✓ تم التحويل — قيد ${r.result.entry_no}`);
+            notifyDone(`✓ تم ${kind === 'eod_settle' ? 'ترحيل التسوية' : 'التحويل'} — قيد ${r.result.entry_no}`);
         } catch (ex) { toast(ex.message, !ex.isCancel); }
     });
 }
@@ -4437,10 +5264,512 @@ function resetReportFilters() {
 }
 
 let anFocus = 'all';
+let anSource = 'stats'; // 'stats' (instant formula) | 'ai' (eldaba AI live reading)
+let lastAiAnalysis = null;
+let aiChatHistory = [];
+let anDrawerCounted = false;
+let anDrawerFxTimer = 0;
+
+function toggleAnalyticsDrawer(force, opts = {}) {
+    const shell = document.getElementById('anDrawerShell');
+    const panel = document.getElementById('anDrawerPanel');
+    const tab = document.getElementById('anEdgeTab');
+    if (!shell) return;
+    const wasOpen = shell.classList.contains('is-open');
+    const open = typeof force === 'boolean' ? force : !wasOpen;
+    if (open && document.body.dataset.view !== 'reports') return;
+    if (open === wasOpen) return;
+
+    if (open) {
+        const sc = document.getElementById('anDrawerScroll');
+        if (sc) sc.scrollTop = 0;
+        if (!lastReport) loadReports().catch(() => {});
+    }
+    if (panel) {
+        panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+        panel.inert = !open;
+    }
+    if (tab) {
+        const lbl = open ? 'إغلاق التحليلات والعودة للتقارير' : 'فتح التحليلات الأربعة';
+        tab.setAttribute('aria-expanded', open ? 'true' : 'false');
+        tab.setAttribute('aria-label', lbl);
+        tab.setAttribute('title', lbl);
+    }
+    shell.classList.toggle('is-open', open);
+    if (!opts.silent) playSound('modal');
+
+    // Run count-up gently once after the curtain glide finishes (avoids mid-flight reflow stutter)
+    clearTimeout(anDrawerFxTimer);
+    if (open && !anDrawerCounted && lastReport) {
+        anDrawerFxTimer = setTimeout(() => {
+            if (!shell.classList.contains('is-open')) return;
+            const hub = document.getElementById('rAnalyticsHub');
+            if (!hub) return;
+            anDrawerCounted = true;
+            animateNumbersIn(hub, 480);
+        }, 560);
+    }
+}
+
+// Keep background page locked while curtain is open without toggling body scrollbar (zero frame-0 jump)
+document.getElementById('anDrawerShell')?.addEventListener('wheel', (ev) => {
+    const shell = document.getElementById('anDrawerShell');
+    if (shell?.classList.contains('is-open') && !ev.target.closest('#anDrawerScroll')) ev.preventDefault();
+}, { passive: false });
+
+function formatAiPlainText(raw) {
+    const lines = String(raw || '').split(/\r?\n/);
+    let html = '', listTag = '', tblRows = [];
+    const inline = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<b>$1</b>');
+    const closeList = () => { if (listTag) { html += `</${listTag}>`; listTag = ''; } };
+    const flushTbl = () => {
+        if (!tblRows.length) return;
+        const rows = tblRows.filter(r => !/^\|?[\s:-]+\|[\s|:-]*$/.test(r));
+        if (rows.length) {
+            const cells = (r) => r.replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+            const head = cells(rows[0]);
+            const body = rows.slice(1).map(cells);
+            html += `<div class="ai-msg-tbl-wrap"><table class="ai-msg-tbl"><thead><tr>${head.map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead>`
+                + (body.length ? `<tbody>${body.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody>` : '')
+                + `</table></div>`;
+        }
+        tblRows = [];
+    };
+    for (const ln of lines) {
+        const t = ln.trim();
+        if (!t) {
+            closeList();
+            flushTbl();
+            continue;
+        }
+        if (/^\|.+\|$/.test(t)) {
+            closeList();
+            tblRows.push(t);
+            continue;
+        }
+        flushTbl();
+        if (/^[-*_]{3,}$/.test(t)) {
+            closeList();
+            html += '<hr class="ai-hr">';
+            continue;
+        }
+        const hm = t.match(/^#{1,4}\s+(.*)$/);
+        if (hm) {
+            closeList();
+            html += `<div class="ai-h">${inline(hm[1])}</div>`;
+            continue;
+        }
+        const ulm = t.match(/^[-*•]\s+(.*)$/);
+        if (ulm) {
+            if (listTag !== 'ul') { closeList(); html += '<ul>'; listTag = 'ul'; }
+            html += `<li>${inline(ulm[1])}</li>`;
+            continue;
+        }
+        const olm = t.match(/^\d+[.)]\s+(.*)$/);
+        if (olm) {
+            if (listTag !== 'ol') { closeList(); html += '<ol>'; listTag = 'ol'; }
+            html += `<li>${inline(olm[1])}</li>`;
+            continue;
+        }
+        closeList();
+        html += `<div class="ai-p">${inline(t)}</div>`;
+    }
+    closeList();
+    flushTbl();
+    return html || esc(raw);
+}
+
+function currentReportQueryBody() {
+    return {
+        period: typeof repPeriod !== 'undefined' ? repPeriod : '7',
+        from: document.getElementById('repFrom')?.value || '',
+        to: document.getElementById('repTo')?.value || '',
+        tool: document.getElementById('repFilterTool')?.value || 'all',
+        group_id: Number(document.getElementById('repFilterGroup')?.value || 0),
+    };
+}
+
+function toggleAiChat(force) {
+    const w = document.getElementById('aiChatWidget');
+    const fab = document.getElementById('aiBotFab');
+    if (!w || !fab) return;
+    const open = typeof force === 'boolean' ? force : !w.classList.contains('is-open');
+    w.classList.toggle('is-open', open);
+    fab.classList.toggle('is-open', open);
+    if (open) {
+        if (!document.getElementById('aiChatLog')?.innerHTML.trim()) renderAiChatLog();
+        playSound('modal');
+        setTimeout(() => document.getElementById('aiQuestionInput')?.focus(), 180);
+    }
+}
+
+function toggleAiChatWide() {
+    document.getElementById('aiChatWidget')?.classList.toggle('is-wide');
+}
+
+document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape') return;
+    if (document.getElementById('aiChatWidget')?.classList.contains('is-open')) {
+        toggleAiChat(false);
+    } else if (!document.querySelector('.modal-bg.open') && document.getElementById('anDrawerShell')?.classList.contains('is-open')) {
+        toggleAnalyticsDrawer(false);
+    }
+});
+
+function toggleAnalyticsSource() {
+    if (!lastAiAnalysis) { anSource = 'stats'; return; }
+    anSource = anSource === 'ai' ? 'stats' : 'ai';
+    if (anSource === 'ai') renderAiCards(lastAiAnalysis);
+    else if (lastReport) {
+        document.getElementById('rAiTopBanner').innerHTML = '';
+        renderAnalyticsHub(lastReport);
+    }
+    syncAiSourceBtn();
+    const hub = document.getElementById('rAnalyticsHub');
+    staggerReveal(hub?.parentElement, { cards: true, rows: false });
+}
+
+function syncAiSourceBtn() {
+    const btn = document.getElementById('btnAiSrcToggle');
+    if (!btn) return;
+    if (!lastAiAnalysis) { btn.style.display = 'none'; return; }
+    btn.style.display = 'inline-flex';
+    btn.textContent = anSource === 'ai' ? 'عرض الإحصائي الفوري' : 'عرض تحليل eldaba AI';
+}
+
+function renderAiCards(res) {
+    const hub = document.getElementById('rAnalyticsHub');
+    const banner = document.getElementById('rAiTopBanner');
+    if (!hub || !res?.analysis) return;
+    const a = res.analysis;
+    banner.innerHTML = `<div class="ai-banner">
+        <div>
+            <strong>${esc(a.headline || 'تحليل eldaba AI المباشر لفترة ' + (res.period || ''))}</strong>
+            <small>قراءة ذكية مولّدة لحظياً من أرقامك الفعلية · فترة: ${esc(res.period || '')} · الساعة <span dir="ltr">${esc(res.at || '')}</span></small>
+        </div>
+        <span class="badge" style="background:rgba(255,255,255,.16);color:#fff;" dir="ltr">eldaba AI</span>
+    </div>`;
+
+    const mkPts = (arr) => `<ul class="ai-pts">${(Array.isArray(arr) ? arr : []).map(x => `<li>${formatAiPlainText(x)}</li>`).join('')}</ul>`;
+    const tagLabels = { high: 'أولوية عالية', medium: 'خطوة مهمة', opportunity: 'فرصة ربح', good: 'وضع ممتاز' };
+
+    const descCard = `<article class="an-card t-desc">
+        <div class="an-card-head">
+            <div class="an-step"><span class="an-num">1</span><div><div class="an-q">إيه اللي حصل؟ (التحليل الوصفي)</div><span class="an-en" dir="ltr">Descriptive · eldaba AI</span></div></div>
+            <span class="badge b-teal">eldaba AI</span>
+        </div>
+        <div class="an-card-body">
+            <div class="an-lead">${formatAiPlainText(a.descriptive?.summary || '')}</div>
+            ${mkPts(a.descriptive?.points)}
+        </div>
+    </article>`;
+
+    const diagCard = `<article class="an-card t-diag">
+        <div class="an-card-head">
+            <div class="an-step"><span class="an-num">2</span><div><div class="an-q">ليه حصل كده؟ (التحليل التشخيصي)</div><span class="an-en" dir="ltr">Diagnostic · eldaba AI</span></div></div>
+            <span class="badge b-teal">eldaba AI</span>
+        </div>
+        <div class="an-card-body">
+            <div class="an-lead">${formatAiPlainText(a.diagnostic?.summary || '')}</div>
+            ${mkPts(a.diagnostic?.points)}
+        </div>
+    </article>`;
+
+    const predCard = `<article class="an-card t-pred">
+        <div class="an-card-head">
+            <div class="an-step"><span class="an-num">3</span><div><div class="an-q">إيه اللي متوقع يحصل؟ (التحليل التنبؤي)</div><span class="an-en" dir="ltr">Predictive · eldaba AI</span></div></div>
+            <span class="badge" style="background:#e9e3f9;color:#4a3586;">eldaba AI</span>
+        </div>
+        <div class="an-card-body">
+            <div class="an-lead">${formatAiPlainText(a.predictive?.summary || '')}</div>
+            ${mkPts(a.predictive?.points)}
+        </div>
+    </article>`;
+
+    const presArr = Array.isArray(a.prescriptive) ? a.prescriptive : [];
+    const presCard = `<article class="an-card t-pres">
+        <div class="an-card-head">
+            <div class="an-step"><span class="an-num">4</span><div><div class="an-q">أعمل إيه دلوقتي؟ (التحليل التوجيهي)</div><span class="an-en" dir="ltr">Prescriptive · eldaba AI</span></div></div>
+            <span class="badge" style="background:#f9eacc;color:#8a5508;">${presArr.length} توصيات</span>
+        </div>
+        <div class="an-card-body">
+            ${presArr.map(item => {
+                const pr = ['high','medium','opportunity','good'].includes(item.priority) ? item.priority : 'medium';
+                return `<div class="an-act p-${pr}">
+                    <div style="flex:1;">
+                        <span class="an-act-tag">${esc(tagLabels[pr] || 'توصية')}</span>
+                        <b>${esc(item.title || '')}</b>
+                        <p>${esc(item.detail || '')}${item.impact ? `<br><strong style="color:var(--accent-dark);">الأثر المتوقع: ${esc(item.impact)}</strong>` : ''}</p>
+                    </div>
+                </div>`;
+            }).join('')}
+        </div>
+    </article>`;
+
+    const map = { desc: descCard, diag: diagCard, pred: predCard, pres: presCard };
+    hub.classList.toggle('is-single', anFocus !== 'all');
+    hub.innerHTML = anFocus === 'all' ? (descCard + diagCard + predCard + presCard) : (map[anFocus] || descCard);
+}
+
+async function runAiAnalysis() {
+    const btn = document.getElementById('btnRunAiAnalyze');
+    const banner = document.getElementById('rAiTopBanner');
+    if (!btn || btn.disabled) return;
+    if (APP.ai_status && !APP.ai_status.configured) {
+        toast('أضف مفتاح تشغيل eldaba AI أولاً من الإعدادات ← المحل والنظام', true);
+        return;
+    }
+    const origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span>جاري التحليل...</span>';
+    banner.innerHTML = '<div class="ai-loading">جاري قراءة أرقام المحل وإعداد التحليلات الأربعة عبر eldaba AI...</div>';
+    try {
+        const res = await api('ai_analytics', {
+            method: 'POST',
+            body: { mode: 'analyze', ...currentReportQueryBody() },
+        });
+        lastAiAnalysis = res;
+        anSource = 'ai';
+        renderAiCards(res);
+        syncAiSourceBtn();
+        staggerReveal(document.getElementById('rAnalyticsHub')?.parentElement, { cards: true, rows: false });
+        playSound('success');
+        toast('تم تحديث التحليلات بواسطة eldaba AI', false, true);
+    } catch (ex) {
+        const msg = ex.message || 'تعذّر التحليل حالياً';
+        banner.innerHTML = `<div class="ai-err-banner">${esc(msg)}</div>`;
+        toast(msg, true);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+    }
+}
+
+function nowTimeHHMM() {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function autoResizeAiInput(el) {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = Math.min(120, Math.max(36, el.scrollHeight)) + 'px';
+}
+
+function handleAiInputKey(ev) {
+    if (ev.key === 'Enter' && !ev.shiftKey) {
+        ev.preventDefault();
+        askEldabaAi();
+    }
+}
+
+const AI_PROMPT_GROUPS = [
+    {
+        title: 'المبيعات والأرباح',
+        items: [
+            ['تقرير مبيعات وأرباح الشهر ده', 'اعرضلي تقرير شامل لمبيعات وأرباح ومصاريف الشهر الحالي'],
+            ['مقارنة الشهور ونمو رأس المال', 'قارن أداء الشهور السابقة واعرضلي نمو رأس المال من البداية'],
+            ['أكتر وأقل خدمات مربحة', 'إيه أكتر 5 خدمات بتحققلي ربح وإيه الخدمات اللي ملهاش شغل؟'],
+        ],
+    },
+    {
+        title: 'السيولة والديون',
+        items: [
+            ['أسدّد لمين الأول من الديون؟', 'أسدّد لمين الأول من الديون اللي عليا وهل الكاش في الدرج يكفي؟'],
+            ['أشحن أي مكنة وبكام؟', 'أشحن أي مكنة أو محفظة دلوقتي وبمبلغ كام تقريباً؟'],
+            ['الديون المفتوحة والمسدّدة', 'اعرضلي ملخص كل الديون والمستحقات المفتوحة والمسدّدة للمندوبين والعملاء'],
+        ],
+    },
+    {
+        title: 'العمليات والمتابعة',
+        items: [
+            ['آخر 5 عمليات بالتفصيل', 'اعرضلي آخر 5 عمليات اتسجلت في المحل بالوقت والموظف والمبلغ'],
+            ['العمليات الملغية والمعدّلة', 'هل في عمليات اتلغت أو اتعدّلت؟ اعرضلي تفاصيلها ومين عملها'],
+            ['تفصيل المصروفات والتحويلات', 'اعرضلي تفصيل مصروفات المحل كلها وأحدث التحويلات والمسحوبات'],
+        ],
+    },
+    {
+        title: 'الموظفين وأوقات الشغل',
+        items: [
+            ['أداء وأرباح كل موظف', 'اعرضلي تفصيل شغل وأرباح وإلغاءات كل موظف في المحل'],
+            ['أكتر ساعة ويوم فيها شغل', 'إيه أكتر ساعة ويوم في الأسبوع فيهم شغل ومكسب؟'],
+            ['حركة الدرج آخر 7 أيام', 'اعرضلي حركة درج الكاش داخل وخارج خلال آخر 7 أيام'],
+        ],
+    },
+];
+
+function buildAiSuggestBlocksHtml() {
+    return AI_PROMPT_GROUPS.map((g, gi) => `<div class="ai-sg-block">
+        <div class="ai-sg-title">${esc(g.title)}</div>
+        <div class="ai-sg-list">${g.items.map((it, qi) => `<button type="button" class="ai-sg-btn" onclick="askAiPrompt(${gi},${qi})">${esc(it[0])}</button>`).join('')}</div>
+    </div>`).join('');
+}
+
+function toggleAiSuggestDrawer(force) {
+    const dr = document.getElementById('aiSuggestDrawer');
+    const btn = document.getElementById('btnAiSuggestToggle');
+    if (!dr) return;
+    if (!dr.innerHTML.trim()) dr.innerHTML = buildAiSuggestBlocksHtml();
+    const open = typeof force === 'boolean' ? force : !dr.classList.contains('is-open');
+    dr.classList.toggle('is-open', open);
+    if (btn) btn.classList.toggle('active', open);
+}
+
+function askAiPrompt(gi, qi) {
+    const item = AI_PROMPT_GROUPS[gi]?.items?.[qi];
+    if (!item) return;
+    toggleAiSuggestDrawer(false);
+    askEldabaAi(item[1]);
+}
+
+function renderAiChatLog() {
+    const log = document.getElementById('aiChatLog');
+    const clr = document.getElementById('btnClearAiChat');
+    const chips = document.getElementById('aiQuickChips');
+    if (!log) return;
+    const hasMsgs = aiChatHistory.length > 0;
+    if (clr) clr.style.display = hasMsgs ? 'inline-flex' : 'none';
+    if (chips) chips.style.display = hasMsgs ? 'flex' : 'none';
+    if (!hasMsgs) toggleAiSuggestDrawer(false);
+
+    const welcome = `<div class="ai-turn is-ai">
+        <span class="ai-turn-av" dir="ltr">AI</span>
+        <div class="ai-msg is-ai">
+            <div class="ai-p">أهلاً بيك في <b>eldaba AI</b>. جرّب أي سؤال من الاقتراحات تحت عشان تستكشف إمكانيات المساعد، أو اكتب سؤالك بأسلوبك العادي (زي اسم عميل، تاريخ محدد، أو ملاحظة عملية).</div>
+        </div>
+    </div>` + (hasMsgs ? '' : `<div class="ai-suggest-wrap">${buildAiSuggestBlocksHtml()}</div>`);
+
+    const msgs = aiChatHistory.map(m => m.role === 'user'
+        ? `<div class="ai-turn is-user">
+            <span class="ai-turn-av">أنت</span>
+            <div class="ai-msg is-user">
+                <div>${esc(m.text).replace(/\n/g, '<br>')}</div>
+                ${m.time ? `<div class="ai-msg-meta"><span dir="ltr">${esc(m.time)}</span></div>` : ''}
+            </div>
+        </div>`
+        : `<div class="ai-turn is-ai">
+            <span class="ai-turn-av" dir="ltr">AI</span>
+            <div class="ai-msg is-ai">
+                ${formatAiPlainText(m.text)}
+                ${m.meta ? `<div class="ai-msg-meta">${esc(m.meta)}</div>` : ''}
+            </div>
+        </div>`
+    ).join('');
+    log.innerHTML = welcome + msgs;
+    log.scrollTop = hasMsgs ? log.scrollHeight : 0;
+}
+
+function clearAiChat() {
+    aiChatHistory = [];
+    renderAiChatLog();
+}
+
+async function askEldabaAi(preset = null) {
+    const inp = document.getElementById('aiQuestionInput');
+    const btn = document.getElementById('btnAskAi');
+    const q = (preset !== null ? preset : (inp?.value || '')).trim();
+    if (!q || btn?.disabled) return;
+    if (APP.ai_status && !APP.ai_status.configured) {
+        toast('أضف مفتاح تشغيل eldaba AI أولاً من الإعدادات ← المحل والنظام', true);
+        return;
+    }
+    if (inp) { inp.value = ''; autoResizeAiInput(inp); }
+    const histToSend = aiChatHistory.slice(-8).map(m => ({ role: m.role, text: m.text }));
+    aiChatHistory.push({ role: 'user', text: q, time: nowTimeHHMM() });
+    renderAiChatLog();
+    btn.disabled = true;
+    const origHtml = btn.innerHTML;
+    btn.innerHTML = '<span>لحظة...</span>';
+    const log = document.getElementById('aiChatLog');
+    const waitEl = document.createElement('div');
+    waitEl.className = 'ai-turn is-ai';
+    waitEl.innerHTML = `<span class="ai-turn-av" dir="ltr">AI</span>
+        <div class="ai-msg is-ai">
+            <div class="ai-typing">
+                <span class="ai-typing-dots"><span></span><span></span><span></span></span>
+                <span>جاري البحث في بيانات المحل وكتابة الرد...</span>
+            </div>
+        </div>`;
+    log.appendChild(waitEl);
+    log.scrollTop = log.scrollHeight;
+    try {
+        const res = await api('ai_analytics', {
+            method: 'POST',
+            body: { mode: 'ask', question: q, history: histToSend, ...currentReportQueryBody() },
+        });
+        aiChatHistory.push({ role: 'ai', text: res.answer, meta: `eldaba AI · ${res.at}` });
+        renderAiChatLog();
+        playSound('modal');
+    } catch (ex) {
+        const msg = ex.message || 'تعذّر الحصول على رد حالياً';
+        waitEl.innerHTML = `<span class="ai-turn-av" dir="ltr">AI</span>
+            <div class="ai-msg is-ai is-err">
+                <div>${esc(msg)}</div>
+                <div class="ai-msg-meta">eldaba AI · <span dir="ltr">${esc(nowTimeHHMM())}</span></div>
+            </div>`;
+        log.scrollTop = log.scrollHeight;
+        toast(msg, true);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+        if (inp) inp.focus();
+    }
+}
+
+function syncAiSettingsUi() {
+    const st = APP?.ai_status;
+    const badge = document.getElementById('aiKeyStatusBadge');
+    const clr = document.getElementById('btnClearAiKey');
+    const av = document.getElementById('aiBrandAvatar');
+    const fab = document.getElementById('aiBotFab');
+    const isOff = !!(st && !st.configured);
+    if (av) av.classList.toggle('is-off', isOff);
+    if (fab) fab.classList.toggle('is-off', isOff);
+    renderAiChatLog();
+    if (!badge) return;
+    if (st?.configured) {
+        const srcTxt = st.source === 'settings' ? 'محفوظ بالإعدادات' : (st.source === 'local_file' ? 'ملف محلي آمن' : 'متغير سيرفر');
+        badge.className = 'badge b-green';
+        badge.textContent = `مفعّل (${srcTxt}: ${st.masked})`;
+        if (clr) clr.style.display = st.source === 'settings' ? 'inline-flex' : 'none';
+    } else {
+        badge.className = 'badge b-gray';
+        badge.textContent = 'غير مضاف';
+        if (clr) clr.style.display = 'none';
+    }
+}
+
+async function saveAiKey(ev) {
+    ev.preventDefault();
+    const inp = document.getElementById('siAiKey');
+    const key = (inp?.value || '').trim();
+    if (!key) return;
+    try {
+        const r = await api('ai_settings_save', { method: 'POST', body: { api_key: key } });
+        APP.ai_status = r.ai_status;
+        if (inp) inp.value = '';
+        syncAiSettingsUi();
+        notifyDone('✓ تم حفظ مفتاح تشغيل eldaba AI بأمان');
+    } catch (ex) { toast(ex.message, true); }
+}
+
+async function clearAiKey() {
+    if (!confirm('إزالة مفتاح التشغيل المحفوظ في الإعدادات؟')) return;
+    try {
+        const r = await api('ai_settings_save', { method: 'POST', body: { clear: 1 } });
+        APP.ai_status = r.ai_status;
+        syncAiSettingsUi();
+        toast('تمت إزالة المفتاح المحفوظ');
+    } catch (ex) { toast(ex.message, true); }
+}
+
 function setAnalyticsFocus(mode) {
     anFocus = mode;
     document.querySelectorAll('#anFocusPills .f-pill').forEach(b => b.classList.toggle('active', b.dataset.af === mode));
-    if (lastReport) {
+    if (anSource === 'ai' && lastAiAnalysis) {
+        renderAiCards(lastAiAnalysis);
+        staggerReveal(document.getElementById('rAnalyticsHub')?.parentElement, { cards: true, rows: false });
+    } else if (lastReport) {
         renderAnalyticsHub(lastReport);
         const hub = document.getElementById('rAnalyticsHub');
         staggerReveal(hub?.parentElement, { cards: true, rows: false });
@@ -4653,6 +5982,15 @@ async function loadReports() {
     if (rst) rst.style.display = (tool !== 'all' || group_id !== '0') ? 'inline-block' : 'none';
     const d = await api('reports', { params: { period: repPeriod, from: document.getElementById('repFrom').value, to: document.getElementById('repTo').value, tool, group_id } });
     lastReport = d;
+    anSource = 'stats';
+    lastAiAnalysis = null;
+    anDrawerCounted = false;
+    const periodChip = document.getElementById('anDrawerPeriod');
+    if (periodChip) periodChip.textContent = d.range?.title || '';
+    const aiB = document.getElementById('rAiTopBanner');
+    if (aiB) aiB.innerHTML = '';
+    syncAiSourceBtn();
+    syncAiSettingsUi();
     renderAnalyticsHub(d);
     const c = d.cur, p = d.prev, ig = d.integrity, mc = d.monthly_capital || [];
     const margin = c.rev > 0 ? Math.round((c.net / c.rev) * 100) : 0;
@@ -4940,72 +6278,9 @@ function printReportsDocument() {
         </div>`);
 }
 
-async function printBudgetDocument() {
-    let d = lastBudgetOverview;
-    if (!d) {
-        d = await api('journal_ledger', { params: { sub: 'overview', period: ledPeriod, from: document.getElementById('ledFrom')?.value || '', to: document.getElementById('ledTo')?.value || '' } });
-    }
-    const ig = d.integrity;
-    const totalAssets = r2(ig.cash_liquidity + ig.digital_balances + ig.receivables);
-    const totalClaims = r2(ig.payables + ig.capital_by_equity);
-    const nowStr = new Date().toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
-    const toolsRows = (d.tools_breakdown || []).map(t => `<tr><td style="padding-right:20px;color:#546662;">— ${esc(t.name)}</td><td>${fmt(t.balance)} ج</td></tr>`).join('');
+// ═══════════ 7. ACCOUNTING STATEMENTS & CFO SUITE (القوائم المحاسبية — OWNER) ═══════════
+let lastStmtAccId = null, ledPeriod = 'month', cfMode = 'direct', lastAccPayload = null, accTreeFilter = '';
 
-    printA4Html(`
-        <div class="stmt-head">
-            <div>
-                <div class="stmt-shop">${esc(APP.shop_name || 'دفتر المحل')}</div>
-                <div class="stmt-sub">${esc(APP.shop_subtitle || 'خدمات الدفع الإلكتروني')}</div>
-                <div class="stmt-sub">تاريخ الطباعة: ${esc(nowStr)} · طبع بواسطة: ${esc(APP.user?.display_name || 'المدير')}</div>
-            </div>
-            <div class="stmt-badge">
-                <strong>تقرير الميزانية والموقف المالي</strong>
-                <small>${esc(d.period_title || 'منذ البداية حتى اليوم')}</small>
-            </div>
-        </div>
-        <div class="stmt-kpis">
-            <div class="stmt-kpi is-bal"><span>صافي رأس المال (حق المالك)</span><strong>${fmt(ig.capital_by_formula)} ج</strong></div>
-            <div class="stmt-kpi"><span>إجمالي الموجود (كاش + أرصدة + لينا)</span><strong>${fmt(totalAssets)} ج</strong></div>
-            <div class="stmt-kpi"><span>الديون (علينا برّه)</span><strong>${fmt(ig.payables)} ج</strong></div>
-            <div class="stmt-kpi"><span>صافي الربح المُحقق</span><strong>${fmt(ig.net_profit)} ج</strong></div>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-            <div>
-                <div class="stmt-sec-title">كفة 1: اللي معانا واللي لينا</div>
-                <table class="stmt-tbl">
-                    <thead><tr><th>البند</th><th>القيمة</th></tr></thead>
-                    <tbody>
-                        <tr><td><b>كاش في الدرج الآن</b></td><td><b>${fmt(ig.cash_liquidity)} ج</b></td></tr>
-                        <tr><td><b>إجمالي أرصدة المكن والمحافظ</b></td><td><b>${fmt(ig.digital_balances)} ج</b></td></tr>
-                        ${toolsRows}
-                        <tr><td><b>فلوس لينا برّه (آجل عملاء + مقدم مندوبين)</b></td><td><b>${fmt(ig.receivables)} ج</b></td></tr>
-                    </tbody>
-                    <tfoot><tr><td>إجمالي اللي معانا ولينا</td><td>${fmt(totalAssets)} ج</td></tr></tfoot>
-                </table>
-            </div>
-            <div>
-                <div class="stmt-sec-title">كفة 2: اللي علينا + حق المالك</div>
-                <table class="stmt-tbl">
-                    <thead><tr><th>البند</th><th>القيمة</th></tr></thead>
-                    <tbody>
-                        <tr><td><b>فلوس علينا برّه (مندوبين وديون)</b></td><td><b>${fmt(ig.payables)} ج</b></td></tr>
-                        <tr><td><b>رأس المال الأساسي</b></td><td><b>${fmt(d.capital_base)} ج</b></td></tr>
-                        ${d.drawings > 0 ? `<tr><td>− مسحوبات شخصية</td><td>− ${fmt(d.drawings)} ج</td></tr>` : ''}
-                        <tr><td><b>صافي الربح (إيراد ${fmt(ig.total_revenue)} − مصروف ${fmt(ig.total_expense)})</b></td><td><b>${ig.net_profit >= 0 ? '+' : ''}${fmt(ig.net_profit)} ج</b></td></tr>
-                        <tr style="background:#f2f8f7;"><td><b>صافي حق المالك الآن</b></td><td><b>${fmt(ig.capital_by_equity)} ج</b></td></tr>
-                    </tbody>
-                    <tfoot><tr><td>إجمالي الكفة التانية (${ig.equation_balanced ? 'مطابق 100% ✓' : 'فرق'})</td><td>${fmt(totalClaims)} ج</td></tr></tfoot>
-                </table>
-            </div>
-        </div>
-        <div class="stmt-sign">
-            <div><b>إعداد ومراجعة</b><span>........................................</span></div>
-            <div><b>اعتماد الإدارة / المالك</b><span>........................................</span></div>
-        </div>`);
-}
-
-// ═══════════ 7. BALANCE SHEET & FINANCIAL OVERVIEW (OWNER) ═══════════
-let lastStmtAccId = null, ledPeriod = 'all', lastBudgetOverview = null;
 function setLedgerSub(s) {
     ledgerSub = s;
     lastStmtAccId = null;
@@ -5021,6 +6296,29 @@ function setLedgerPeriod(p) {
         if (lt) lt.value = '';
     }
     loadLedger();
+}
+function setAsOfPreset(preset) {
+    const inp = document.getElementById('ledAsOf');
+    if (!inp) return;
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    if (preset === 'today') {
+        inp.value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+    } else if (preset === 'last_month') {
+        const d = new Date(now.getFullYear(), now.getMonth(), 0);
+        inp.value = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    } else if (preset === 'last_year') {
+        inp.value = `${now.getFullYear()-1}-12-31`;
+    }
+    loadLedger();
+}
+function setCashFlowMode(mode) {
+    cfMode = mode;
+    if (lastAccPayload && lastAccPayload.view === 'cashflow') {
+        renderCashFlowStatement(lastAccPayload);
+    } else {
+        loadLedger();
+    }
 }
 
 function linePlainHtml(l) {
@@ -5041,15 +6339,847 @@ function linePlainHtml(l) {
     </tr>`;
 }
 
+function accDeltaBadge(cur, prev, hasPrev, invertGood = false) {
+    if (!hasPrev) return '—';
+    const diff = r2(cur - prev);
+    if (Math.abs(diff) < 0.01) return '<span class="badge b-gray">0.00</span>';
+    const pct = prev > 0 ? ` (${diff >= 0 ? '+' : ''}${((diff / prev) * 100).toFixed(1)}%)` : '';
+    const isGood = invertGood ? (diff < 0) : (diff > 0);
+    return `<span class="badge ${isGood ? 'b-green' : 'b-red'}">${diff >= 0 ? '+' : ''}${fmt(diff)}${pct}</span>`;
+}
+
+async function openAccDrilldown(accountId, label, asOfMode = false) {
+    if (!accountId) return;
+    const body = document.getElementById('adrBody');
+    const title = document.getElementById('adrTitle');
+    title.textContent = `تفاصيل حركات: ${label}`;
+    body.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted);font-weight:700;">جاري تحميل الحركات...</div>';
+    document.getElementById('accDrillModal').classList.add('open');
+    try {
+        const d = await api('accounting_statements', {
+            params: {
+                view: 'drilldown',
+                account_id: accountId,
+                period: ledPeriod,
+                from: document.getElementById('ledFrom')?.value || '',
+                to: document.getElementById('ledTo')?.value || '',
+                tool: document.getElementById('ledFilterTool')?.value || 'all',
+                as_of: asOfMode ? (document.getElementById('ledAsOf')?.value || '') : '',
+            }
+        });
+        const rows = d.lines || [];
+        const isDr = d.account?.normal_side === 'debit';
+        body.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding:9px 12px;background:var(--soft);border-radius:10px;font-size:0.8rem;">
+                <span><b>${esc(d.account?.name || label)}</b> (${esc(d.account?.code || '')}) · ${rows.length} حركة</span>
+                <strong style="color:var(--accent-dark);">الصافي: ${fmt(d.total)} ج</strong>
+            </div>
+            <div class="table-wrap" style="max-height:56vh;overflow-y:auto;">
+                <table>
+                    <thead><tr><th>رقم القيد</th><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الأثر</th></tr></thead>
+                    <tbody>${rows.map(l => {
+                        const dr = Number(l.debit), cr = Number(l.credit);
+                        const net = isDr ? r2(dr - cr) : r2(cr - dr);
+                        return `<tr>
+                            <td><button class="act-btn" onclick="closeModal('accDrillModal');openEntryModal(${l.entry_id})">${esc(l.entry_no)}</button></td>
+                            <td style="font-size:0.74rem;color:var(--muted);">${esc(l.entry_date)} ${esc(l.entry_time)}</td>
+                            <td><b>${esc(l.description)}</b>${l.line_note?`<br><small style="color:var(--muted);">${esc(l.line_note)}</small>`:''}${l.party_name?` <span class="badge b-gray">${esc(l.party_name)}</span>`:''}</td>
+                            <td class="pos">${dr>0?fmt(dr):'—'}</td>
+                            <td style="color:var(--blue);">${cr>0?fmt(cr):'—'}</td>
+                            <td><b class="${net>=0?'pos':'neg'}">${net>=0?'+':''}${fmt(net)}</b></td>
+                        </tr>`;
+                    }).join('') || '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--muted);">لا توجد حركات مطابقة في هذه الفترة</td></tr>'}</tbody>
+                </table>
+            </div>`;
+    } catch (ex) {
+        body.innerHTML = `<div style="color:var(--red);padding:16px;">${esc(ex.message)}</div>`;
+    }
+}
+
+function renderPnlStatement(d) {
+    const box = document.getElementById('ledgerContent');
+    const hp = Boolean(d.has_prev);
+    const cb = d.cash_bridge || {};
+    const revRows = (d.revenues || []).map(r => `
+        <tr class="is-drill" onclick="openAccDrilldown(${r.account_id}, '${esc(r.name)}', false)" title="اضغط لعرض القيود المكونة للرقم">
+            <td><span class="badge b-gray">${esc(r.code)}</span> <b>${esc(r.name)}</b> <small style="color:var(--muted);">(${r.cnt} عملية · ${r.share_pct}%)</small></td>
+            <td><b class="acc-click-num pos">${fmt(r.amount)} ج</b></td>
+            ${hp ? `<td>${fmt(r.prev)} ج</td><td>${accDeltaBadge(r.amount, r.prev, true)}</td>` : ''}
+        </tr>`).join('') || `<tr><td colspan="${hp?4:2}" style="text-align:center;color:var(--muted);padding:12px;">لا توجد إيرادات مسجلة في هذه الفترة</td></tr>`;
+
+    const renderExpGroups = (groups) => (groups || []).map(g => `
+        <tr class="is-sec">
+            <td>${esc(g.code)} · ${esc(g.name)}</td>
+            <td class="neg">${fmt(g.total)} ج</td>
+            ${hp ? `<td>${fmt(g.prev_total)} ج</td><td>${accDeltaBadge(g.total, g.prev_total, true, true)}</td>` : ''}
+        </tr>
+        ${(g.items || []).map(it => `
+        <tr class="is-sub is-drill" onclick="openAccDrilldown(${it.account_id}, '${esc(it.name)}', false)" title="اضغط لعرض فواتير وقيود المصروف">
+            <td>— ${esc(it.name)} <small>(${it.cnt})</small></td>
+            <td><span class="acc-click-num neg">${fmt(it.amount)} ج</span></td>
+            ${hp ? `<td>${fmt(it.prev)} ج</td><td>${accDeltaBadge(it.amount, it.prev, true, true)}</td>` : ''}
+        </tr>`).join('')}`).join('');
+
+    const opExpHtml = renderExpGroups(d.op_expenses);
+    const nonOpHtml = renderExpGroups(d.non_op_items);
+    const bookDiff = r2(cb.book_net - cb.realized_net);
+
+    box.innerHTML = `
+        <div class="acc-kpis">
+            <div class="acc-kpi is-blue"><small>إجمالي الإيرادات والعمولات</small><strong>${fmt(d.total_rev)} ج</strong><span class="sub">حجم التعاملات المدوّرة: ${fmt(d.turnover)} ج (${d.ops_count} عملية)</span></div>
+            <div class="acc-kpi"><small>ربح التشغيل (بعد مصاريف التشغيل)</small><strong>${fmt(d.op_profit)} ج</strong><span class="sub">هامش التشغيل: ${d.op_margin}%</span></div>
+            <div class="acc-kpi is-red"><small>إجمالي المصروفات (${esc(d.period_title)})</small><strong>${fmt(d.total_exp)} ج</strong><span class="sub">تشغيلية ${fmt(d.total_op_exp)} · غير تشغيلية ${fmt(d.total_non_op)}</span></div>
+            <div class="acc-kpi ${d.net_profit>=0?'is-green':'is-red'}"><small>صافي الربح الدفتري</small><strong>${d.net_profit>=0?'+':''}${fmt(d.net_profit)} ج</strong><span class="sub">هامش صافي الربح: ${d.net_margin}%</span></div>
+        </div>
+
+        <div class="table-card panel">
+            <h3>
+                <span>قائمة الأرباح والخسائر (P&amp;L) — ${esc(d.period_title)}</span>
+                <small>اضغط على أي سطر لعرض القيود المكونة له · ${esc(d.from)} ← ${esc(d.to)}</small>
+            </h3>
+            <div class="table-wrap">
+                <table class="acc-stmt-tbl">
+                    <thead><tr><th>البند المحاسبي</th><th style="width:155px;">الفترة الحالية</th>${hp?'<th style="width:140px;">الفترة السابقة</th><th style="width:160px;">التغير</th>':''}</tr></thead>
+                    <tbody>
+                        <tr class="is-sec"><td colspan="${hp?4:2}">أولاً: الإيرادات والعمولات (مفصلة حسب النشاط)</td></tr>
+                        ${revRows}
+                        <tr class="is-total">
+                            <td>= مجمل الربح / إجمالي الإيرادات (هامش ${d.gross_margin}%)</td>
+                            <td>${fmt(d.gross_profit)} ج</td>
+                            ${hp ? `<td>${fmt(d.prev_gross)} ج</td><td>${accDeltaBadge(d.gross_profit, d.prev_gross, true)}</td>` : ''}
+                        </tr>
+                        <tr class="is-sec"><td colspan="${hp?4:2}">ثانياً: (−) المصروفات التشغيلية (مجمّعة بالفئات الرئيسية)</td></tr>
+                        ${opExpHtml || `<tr><td colspan="${hp?4:2}" style="text-align:center;color:var(--muted);padding:10px;">لا توجد مصروفات تشغيلية في هذه الفترة</td></tr>`}
+                        <tr class="is-total">
+                            <td>= ربح التشغيل (EBIT) · هامش التشغيل ${d.op_margin}%</td>
+                            <td>${fmt(d.op_profit)} ج</td>
+                            ${hp ? `<td>${fmt(d.prev_op_prof)} ج</td><td>${accDeltaBadge(d.op_profit, d.prev_op_prof, true)}</td>` : ''}
+                        </tr>
+                        ${nonOpHtml ? `<tr class="is-sec"><td colspan="${hp?4:2}">ثالثاً: (±) بنود غير تشغيلية وضرائب وطوارئ</td></tr>${nonOpHtml}` : ''}
+                        <tr class="is-grand">
+                            <td>= صافي الربح الدفتري (${esc(d.period_title)})</td>
+                            <td>${d.net_profit >= 0 ? '+' : ''}${fmt(d.net_profit)} ج</td>
+                            ${hp ? `<td>${fmt(d.prev_net)} ج</td><td>${accDeltaBadge(d.net_profit, d.prev_net, true)}</td>` : ''}
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="brief-card" style="margin-bottom:0;">
+            <div class="brief-title"><span>الفرق بين صافي الربح الدفتري واللي اتحصل فعلاً</span><span class="badge b-teal">شفافية التحصيل</span></div>
+            <div class="brief-list">
+                <div class="brief-item"><b>الربح الدفتري vs المحصّل فعلاً من خدمات الفترة:</b><br>الربح الدفتري <b>${fmt(cb.book_net)} ج</b> — اتحصّل منه فوراً (كاش أو رصيد) <b>${fmt(cb.collected_rev)} ج</b>، وصافي المحقّق فعلاً بعد المصروفات <b>${fmt(cb.realized_net)} ج</b>.</div>
+                <div class="brief-item ${cb.credit_rev>0?'is-warn':''}"><b>الآجل وتحصيلات المديونيات:</b><br>عمولات خدمات آجلة قيد التحصيل: <b>${fmt(cb.credit_rev)} ج</b>${bookDiff>0?` (تمثل فرق ${fmt(bookDiff)} ج عن الدفتري)`:''} · ومتحصّلات آجل سابقة استلمتها خلال الفترة: <b>${fmt(cb.debt_collected)} ج</b>.</div>
+            </div>
+        </div>`;
+}
+
+function renderCashFlowStatement(d) {
+    const box = document.getElementById('ledgerContent');
+    const isDirect = cfMode === 'direct';
+    const secRows = (title, grp, toneCls) => `
+        <tr class="is-sec"><td colspan="3">${title}</td></tr>
+        ${(grp.rows || []).map(r => `
+            <tr class="is-sub">
+                <td>${esc(r.label)} <small>(${r.cnt} حركة)</small></td>
+                <td>${r.in > 0 ? `<span class="pos">+${fmt(r.in)}</span>` : '—'} ${r.out > 0 ? `<span class="neg"> / −${fmt(r.out)}</span>` : ''}</td>
+                <td><b class="${r.net>=0?'pos':'neg'}">${r.net>=0?'+':''}${fmt(r.net)} ج</b></td>
+            </tr>`).join('')}
+        <tr class="is-total">
+            <td colspan="2">= صافي التدفق النقدي من ${title.replace(/^\d+\)\s*/, '')}</td>
+            <td class="${toneCls}">${grp.net>=0?'+':''}${fmt(grp.net)} ج</td>
+        </tr>`;
+
+    const indRows = (d.indirect_lines || []).map(l => `
+        <tr class="${l.kind==='base'?'is-sec':'is-sub'}">
+            <td>${esc(l.label)}</td>
+            <td>${l.kind==='base'?'نقطة البداية':(l.kind==='adj'?'تسوية غير نقدية':'تغير رأس المال العامل')}</td>
+            <td><b class="${l.amount>=0?'pos':'neg'}">${l.amount>=0?'+':''}${fmt(l.amount)} ج</b></td>
+        </tr>`).join('') + `
+        <tr class="is-total">
+            <td colspan="2">= صافي التدفق النقدي من أنشطة التشغيل (الطريقة غير المباشرة)</td>
+            <td class="${d.operating.net>=0?'pos':'neg'}">${d.operating.net>=0?'+':''}${fmt(d.operating.net)} ج</td>
+        </tr>`;
+
+    const diffNetVsCash = r2(d.net_change - d.book_net_profit);
+
+    box.innerHTML = `
+        <div class="acc-kpis">
+            <div class="acc-kpi"><small>الرصيد النقدي أول الفترة</small><strong>${fmt(d.opening_cash)} ج</strong><span class="sub">درج + مكن + محافظ قبل ${esc(d.from)}</span></div>
+            <div class="acc-kpi ${d.operating.net>=0?'is-green':'is-red'}"><small>صافي تدفق التشغيل</small><strong>${d.operating.net>=0?'+':''}${fmt(d.operating.net)} ج</strong><span class="sub">الفرق عن الربح الدفتري (${fmt(d.book_net_profit)}): ${diffNetVsCash>=0?'+':''}${fmt(diffNetVsCash)} ج</span></div>
+            <div class="acc-kpi is-blue"><small>صافي التغير النقدي</small><strong>${d.net_change>=0?'+':''}${fmt(d.net_change)} ج</strong><span class="sub">تشغيل ${fmt(d.operating.net)} · استثمار ${fmt(d.investing.net)} · تمويل ${fmt(d.financing.net)}</span></div>
+            <div class="acc-kpi is-green"><small>الرصيد النقدي آخر الفترة</small><strong>${fmt(d.ending_cash)} ج</strong><span class="sub">${d.reconciled ? '✓ مطابق 100% لأرصدة الخزن والمحافظ' : '⚠ مراجعة المطابقة'}</span></div>
+        </div>
+
+        <div class="table-card panel">
+            <h3>
+                <span>قائمة التدفقات النقدية (Cash Flow) — ${esc(d.period_title)}</span>
+                <div class="filter-pills no-print">
+                    <button type="button" class="f-pill ${isDirect?'active':''}" onclick="setCashFlowMode('direct')">الطريقة المباشرة (من الخزن بند ببند)</button>
+                    <button type="button" class="f-pill ${!isDirect?'active':''}" onclick="setCashFlowMode('indirect')">الطريقة غير المباشرة (من صافي الربح)</button>
+                </div>
+            </h3>
+            <div style="font-size:0.77rem;color:var(--muted);margin-bottom:10px;padding:8px 12px;background:var(--soft);border-radius:9px;">
+                ${d.internal_transfers_count > 0
+                    ? `✓ تم استبعاد <b>${d.internal_transfers_count}</b> تحويل/تسوية داخلية بين الخزن والمحافظ (بقيمة ${fmt(d.internal_transfers_volume)} ج) تلقائياً حتى لا يُحسب الكاش مرتين.`
+                    : '✓ أي تحويلات داخلية بين الدرج والمكن والمحافظ تُستبعد تلقائياً ولا تُضخّم التدفق النقدي.'}
+            </div>
+            <div class="table-wrap">
+                <table class="acc-stmt-tbl">
+                    <thead><tr><th>البند / النشاط</th><th style="width:210px;">${isDirect ? 'الداخل / الخارج' : 'التصنيف'}</th><th style="width:155px;">صافي الأثر النقدي</th></tr></thead>
+                    <tbody>
+                        ${isDirect
+                            ? secRows('1) أنشطة التشغيل', d.operating, d.operating.net >= 0 ? 'pos' : 'neg')
+                            : indRows
+                        }
+                        ${secRows('2) أنشطة الاستثمار (أجهزة ومعدات وأصول ثابتة)', d.investing, d.investing.net >= 0 ? 'pos' : 'neg')}
+                        ${secRows('3) أنشطة التمويل (رأس مال الشركاء، مسحوبات، تمويل)', d.financing, d.financing.net >= 0 ? 'pos' : 'neg')}
+                        <tr class="is-sec"><td colspan="3">مطابقة الرصيد النقدي الحتمية</td></tr>
+                        <tr class="is-sub"><td colspan="2">رصيد النقدية والمكن والمحافظ أول الفترة</td><td><b>${fmt(d.opening_cash)} ج</b></td></tr>
+                        <tr class="is-sub"><td colspan="2">+ صافي التغير النقدي خلال الفترة (تشغيل + استثمار + تمويل)</td><td><b class="${d.net_change>=0?'pos':'neg'}">${d.net_change>=0?'+':''}${fmt(d.net_change)} ج</b></td></tr>
+                        <tr class="is-grand">
+                            <td colspan="2">= رصيد النقدية آخر الفترة (${d.reconciled ? 'مطابق لأرصدة الحسابات ✓' : 'مراجعة'})</td>
+                            <td>${fmt(d.ending_cash)} ج</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>`;
+}
+
+function renderBalanceSheetAndCfo(d) {
+    const box = document.getElementById('ledgerContent');
+    const eq = d.equity || {};
+    const rt = d.ratios || {};
+    const lk = d.three_link || {};
+    const pnlMatch = Math.abs(lk.pnl_ytd_net - lk.bs_ytd_net) < 0.01;
+    const cfMatch  = Math.abs(lk.cf_ending_cash - lk.bs_cash_digital) < 0.01;
+
+    const m12Max = Math.max(1, ...(d.monthly_12 || []).flatMap(m => [m.rev, m.exp]));
+    const m12Bars = (d.monthly_12 || []).map(m => {
+        const hR = Math.round((m.rev / m12Max) * 115);
+        const hE = Math.round((m.exp / m12Max) * 115);
+        return `<div class="col" title="${esc(m.label)}: إيراد ${fmt(m.rev)} · مصروف ${fmt(m.exp)} · صافي ${fmt(m.net)}">
+            <div class="pair"><i class="now" style="height:${hR}px"></i><i class="old" style="height:${hE}px;background:var(--red);"></i></div>
+            <span>${esc(m.label.slice(0,5))}</span>
+        </div>`;
+    }).join('');
+
+    box.innerHTML = `
+        ${!d.is_balanced ? `<div class="table-card panel" style="border:2px solid var(--red);background:var(--red-bg);color:var(--red);font-weight:800;">⚠ تنبيه فجوة مطابقة في الميزانية العمومية بقيمة ${fmt(d.balance_gap)} ج — الأصول (${fmt(d.tot_assets)}) لا تساوي الالتزامات + حقوق الملكية (${fmt(d.tot_claims)}).</div>` : ''}
+
+        <div class="acc-proof-grid">
+            <div class="acc-proof-card">
+                <div>
+                    <small style="font-size:0.72rem;color:var(--muted);font-weight:700;">ترابط القوائم (الأرباح ↔ الميزانية)</small>
+                    <b style="display:block;font-size:0.94rem;color:var(--accent-dark);">صافي ربح السنة: ${fmt(lk.pnl_ytd_net)} ج = حقوق الملكية (${fmt(lk.bs_ytd_net)} ج)</b>
+                </div>
+                <span class="badge ${pnlMatch?'b-green':'b-red'}">${pnlMatch?'متطابق 100% ✓':'فجوة'}</span>
+            </div>
+            <div class="acc-proof-card">
+                <div>
+                    <small style="font-size:0.72rem;color:var(--muted);font-weight:700;">ترابط القوائم (التدفقات ↔ الميزانية)</small>
+                    <b style="display:block;font-size:0.94rem;color:var(--accent-dark);">النقدية آخر المدة: ${fmt(lk.cf_ending_cash)} ج = النقدية والمكن (${fmt(lk.bs_cash_digital)} ج)</b>
+                </div>
+                <span class="badge ${cfMatch?'b-green':'b-red'}">${cfMatch?'متطابق 100% ✓':'فجوة'}</span>
+            </div>
+        </div>
+
+        <div class="acc-cfo-grid">
+            <div class="acc-cfo-box"><small>نسبة السيولة (Current Ratio)</small><b>${rt.current_ratio !== null ? rt.current_ratio + '×' : '∞ (لا ديون)'}</b><span>أصول متداولة ÷ التزامات</span></div>
+            <div class="acc-cfo-box"><small>العائد على رأس المال (ROE)</small><b>${rt.roe_pct}%</b><span>صافي ربح السنة ÷ حقوق الملكية</span></div>
+            <div class="acc-cfo-box"><small>هامش صافي الربح</small><b>${rt.net_margin_pct}%</b><span>صافي الربح ÷ الإيرادات</span></div>
+            <div class="acc-cfo-box"><small>معدل تحصيل الآجل</small><b>${rt.collection_rate_pct}%</b><span>المحصّل من إجمالي الآجل</span></div>
+            <div class="acc-cfo-box"><small>كفاية الكاش (Cash Runway)</small><b>${rt.cash_runway_days !== null ? rt.cash_runway_days + ' يوم' : 'مرتفع جداً'}</b><span>متوسط صرف يومي: ${fmt(rt.avg_daily_burn)} ج</span></div>
+        </div>
+
+        <div class="acc-grid-2">
+            <div class="table-card panel">
+                <h3><span>الأصول (حتى تاريخ ${esc(d.as_of)})</span><span class="badge b-green">${fmt(d.tot_assets)} ج</span></h3>
+                <div class="table-wrap">
+                    <table class="acc-stmt-tbl">
+                        <tbody>
+                            <tr class="is-sec"><td colspan="2">الأصول المتداولة</td></tr>
+                            ${(d.current_assets || []).map(a => `<tr class="is-drill" onclick="openAccDrilldown(${a.account_id}, '${esc(a.name)}', true)"><td><b>${esc(a.name)}</b> <small style="color:var(--muted);">(${esc(a.cat)})</small></td><td style="text-align:left;"><b class="acc-click-num">${fmt(a.amount)} ج</b></td></tr>`).join('')}
+                            <tr class="is-total"><td>إجمالي الأصول المتداولة</td><td style="text-align:left;">${fmt(d.tot_cur_assets)} ج</td></tr>
+                            <tr class="is-sec"><td colspan="2">الأصول غير المتداولة (الثابتة بالصافي)</td></tr>
+                            ${(d.fixed_assets || []).map(a => `<tr class="is-drill" onclick="openAccDrilldown(${a.account_id}, '${esc(a.name)}', true)"><td>${esc(a.name)}</td><td style="text-align:left;"><b class="acc-click-num">${fmt(a.amount)} ج</b></td></tr>`).join('')}
+                            <tr class="is-total"><td>صافي الأصول الثابتة</td><td style="text-align:left;">${fmt(d.tot_fixed_net)} ج</td></tr>
+                            <tr class="is-grand"><td>إجمالي الأصول</td><td style="text-align:left;">${fmt(d.tot_assets)} ج</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="table-card panel">
+                <h3><span>الالتزامات وحقوق الملكية (حتى ${esc(d.as_of)})</span><span class="badge b-blue">${fmt(d.tot_claims)} ج</span></h3>
+                <div class="table-wrap">
+                    <table class="acc-stmt-tbl">
+                        <tbody>
+                            <tr class="is-sec"><td colspan="2">الالتزامات المتداولة</td></tr>
+                            ${(d.current_liab || []).map(a => `<tr class="is-drill" onclick="openAccDrilldown(${a.account_id}, '${esc(a.name)}', true)"><td><b>${esc(a.name)}</b></td><td style="text-align:left;"><b class="acc-click-num ${a.amount>0?'neg':''}">${fmt(a.amount)} ج</b></td></tr>`).join('')}
+                            <tr class="is-total"><td>إجمالي الالتزامات</td><td style="text-align:left;">${fmt(d.tot_cur_liab)} ج</td></tr>
+                            <tr class="is-sec"><td colspan="2">حقوق الملكية</td></tr>
+                            <tr><td>رأس المال الأساسي والتمويل</td><td style="text-align:left;"><b>${fmt(eq.capital_base)} ج</b></td></tr>
+                            <tr><td>أرباح محتجزة (سنوات سابقة)</td><td style="text-align:left;"><b>${fmt(eq.retained)} ج</b></td></tr>
+                            <tr><td>صافي ربح السنة حتى التاريخ</td><td style="text-align:left;"><b class="${eq.current_net>=0?'pos':'neg'}">${eq.current_net>=0?'+':''}${fmt(eq.current_net)} ج</b></td></tr>
+                            ${eq.drawings > 0 ? `<tr><td>(−) مسحوبات شخصية للمالك</td><td style="text-align:left;" class="neg">− ${fmt(eq.drawings)} ج</td></tr>` : ''}
+                            ${Math.abs(eq.pos_clearing) >= 0.01 ? `<tr><td>تسويات مبيعات الكارت (POS)</td><td style="text-align:left;">${fmt(eq.pos_clearing)} ج</td></tr>` : ''}
+                            <tr class="is-total"><td>إجمالي حقوق الملكية</td><td style="text-align:left;">${fmt(eq.total_equity)} ج</td></tr>
+                            <tr class="is-grand"><td>إجمالي الالتزامات وحقوق الملكية (${d.is_balanced?'متزن 100% ✓':'فجوة!'})</td><td style="text-align:left;">${fmt(d.tot_claims)} ج</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-card panel">
+            <h3><span>تحليل الإيرادات والمصروفات الشهري (${d.year}) — 12 شهر</span><small>نسبة المصروفات للإيرادات: <b>${d.yr_exp_to_rev}%</b></small></h3>
+            <div class="legend"><span><i style="background:var(--accent)"></i> الإيرادات</span><span><i style="background:var(--red)"></i> المصروفات</span></div>
+            <div class="chart" style="margin-bottom:12px;">${m12Bars}</div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>الشهر</th>${(d.monthly_12||[]).map(m=>`<th>${esc(m.label)}</th>`).join('')}<th>الإجمالي</th></tr></thead>
+                    <tbody>
+                        <tr><td><b>الإيرادات</b></td>${(d.monthly_12||[]).map(m=>`<td class="pos">${fmt(m.rev)}</td>`).join('')}<td><b class="pos">${fmt(d.yr_total_rev)}</b></td></tr>
+                        <tr><td><b>المصروفات</b></td>${(d.monthly_12||[]).map(m=>`<td class="neg">${fmt(m.exp)}</td>`).join('')}<td><b class="neg">${fmt(d.yr_total_exp)}</b></td></tr>
+                        <tr><td><b>الصافي</b></td>${(d.monthly_12||[]).map(m=>`<td><b class="${m.net>=0?'pos':'neg'}">${fmt(m.net)}</b></td>`).join('')}<td><b>${fmt(r2(d.yr_total_rev-d.yr_total_exp))}</b></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="acc-grid-2">
+            <div class="table-card panel">
+                <h3><span>ربحية كل قطاع / أداة (${d.year})</span><small>بدون التحويلات الداخلية</small></h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>القطاع / الأداة</th><th>عمليات</th><th>حجم التعامل</th><th>الربح</th><th>الهامش %</th></tr></thead>
+                        <tbody>${(d.sectors || []).map(s => `<tr>
+                            <td><b>${esc(s.name)}</b></td><td>${s.cnt}</td><td>${fmt(s.volume)} ج</td>
+                            <td class="pos"><b>${fmt(s.profit)} ج</b></td><td><span class="badge b-teal">${s.margin}%</span></td>
+                        </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:14px;">لا توجد عمليات مسجلة لهذه السنة</td></tr>'}</tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="table-card panel">
+                <h3><span>أعلى 10 بنود مصروفات (${d.year})</span><small>${d.yr_exp_to_rev}% من الإيرادات</small></h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>#</th><th>البند</th><th>الفئة</th><th>الإجمالي</th></tr></thead>
+                        <tbody>${(d.top_10_expenses || []).map((e, idx) => `<tr class="is-drill" onclick="openAccDrilldown(${e.id}, '${esc(e.name)}', false)">
+                            <td>${idx+1}</td><td><b class="acc-click-num">${esc(e.name)}</b></td><td><small style="color:var(--muted);">${esc(e.group_name)}</small></td><td class="neg"><b>${fmt(e.total)} ج</b></td>
+                        </tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:14px;">لا توجد مصروفات مسجلة لهذه السنة</td></tr>'}</tbody>
+                    </table>
+                </div>
+            </div>
+        </div>`;
+}
+
+function renderBudgetAndForecast(d) {
+    const box = document.getElementById('ledgerContent');
+    const mNames = ['ينا','فبر','مار','أبر','ماي','يون','يول','أغس','سبت','أكت','نوف','ديس'];
+    const alertsHtml = (d.alerts || []).length
+        ? `<div class="audit-box" style="background:var(--red-bg);border-color:#e5b8b2;color:var(--red);"><b>⚠ تنبيه تجاوز سقف الموازنة (${d.alerts.length} بند):</b><ul>${d.alerts.map(a => `<li><b>${esc(a.name)}</b>: المستهدف ${fmt(a.planned)} ج · الفعلي ${fmt(a.actual)} ج (تجاوز بـ <b>+${fmt(a.over)} ج</b>)</li>`).join('')}</ul></div>`
+        : '';
+
+    const deficitCount = (d.forecast || []).filter(f => f.status === 'deficit').length;
+    const tightCount   = (d.forecast || []).filter(f => f.status === 'tight').length;
+    const fcWarn = deficitCount > 0
+        ? `<div class="audit-box" style="background:var(--red-bg);border-color:#e5b8b2;color:var(--red);"><b>⚠ تحذير عجز سيولة متوقع:</b> يوجد ${deficitCount} شهر في الـ 12 شهراً القادمة قد ينخفض فيه الكاش عن الصفر بناءً على التوقعات الحالية.</div>`
+        : (tightCount > 0 ? `<div class="audit-box"><b>تنبيه سيولة:</b> يوجد ${tightCount} شهر متوقع فيها انخفاض حاد في هامش السيولة.</div>` : '');
+
+    const revItems = (d.items || []).filter(i => i.type === 'revenue');
+    const expItems = (d.items || []).filter(i => i.type === 'expense');
+
+    const renderGroupRows = (list, label, isExp) => `
+        <tr class="is-sec"><td colspan="17">${label}</td></tr>
+        ${list.map(it => {
+            const pctCls = it.var_pct === null ? 'b-gray' : (isExp ? (it.over_budget ? 'b-red' : 'b-green') : (it.variance >= 0 ? 'b-green' : 'b-rep'));
+            return `<tr>
+                <td style="white-space:nowrap;"><b>${esc(it.name)}</b>${it.over_budget?' <span class="badge b-red">تجاوز!</span>':''}</td>
+                ${mNames.map((_, idx) => {
+                    const m = idx + 1;
+                    const cell = it.months[m] || { planned: 0, actual: 0 };
+                    return `<td style="padding:5px 4px;">
+                        <input type="number" step="1" min="0" class="acc-bgt-inp" data-acc="${it.account_id}" data-m="${m}" value="${cell.planned || 0}">
+                        <div style="font-size:0.65rem;color:${cell.actual>0?(isExp&&cell.planned>0&&cell.actual>cell.planned?'var(--red)':'var(--muted)'):'var(--subtle)'};">ف: ${fmt(cell.actual)}</div>
+                    </td>`;
+                }).join('')}
+                <td><b>${fmt(it.tot_planned)}</b></td>
+                <td><b>${fmt(it.tot_actual)}</b></td>
+                <td><span class="badge ${pctCls}">${it.variance>=0?'+':''}${fmt(it.variance)}${it.var_pct!==null?` (${it.var_pct}%)`:''}</span></td>
+            </tr>`;
+        }).join('')}`;
+
+    box.innerHTML = `
+        <div class="acc-kpis">
+            <div class="acc-kpi is-blue"><small>إجمالي مستهدف الإيرادات (${d.year})</small><strong>${fmt(d.tot_plan_rev)} ج</strong><span class="sub">الفعلي المحقق: ${fmt(d.tot_act_rev)} ج</span></div>
+            <div class="acc-kpi is-red"><small>سقف المصروفات المخططة (${d.year})</small><strong>${fmt(d.tot_plan_exp)} ج</strong><span class="sub">الفعلي المصروف: ${fmt(d.tot_act_exp)} ج</span></div>
+            <div class="acc-kpi is-green"><small>صافي الربح المستهدف</small><strong>${fmt(r2(d.tot_plan_rev - d.tot_plan_exp))} ج</strong><span class="sub">صافي الربح الفعلي: ${fmt(r2(d.tot_act_rev - d.tot_act_exp))} ج</span></div>
+            <div class="acc-kpi"><small>السيولة النقدية الحالية (نقطة التوقع)</small><strong>${fmt(d.cur_cash)} ج</strong><span class="sub">متوقع بعد 12 شهر: ${fmt((d.forecast||[]).slice(-1)[0]?.end_cash ?? d.cur_cash)} ج</span></div>
+        </div>
+        ${alertsHtml}
+        <div class="table-card panel">
+            <h3>
+                <span>الموازنة التقديرية والمخطط مقابل الفعلي (${d.year}) — 12 شهر</span>
+                <div style="display:flex;gap:7px;flex-wrap:wrap;" class="no-print">
+                    <button type="button" class="act-btn is-rep" onclick="autoFillBudget(${d.year})">⚡ توليد تلقائي من الشهور السابقة</button>
+                    <button type="button" class="submit-btn is-sm" onclick="saveBudgetGrid(${d.year})">✓ حفظ الموازنة</button>
+                </div>
+            </h3>
+            <div class="table-wrap">
+                <table class="acc-stmt-tbl" style="font-size:0.75rem;">
+                    <thead><tr><th>البند</th>${mNames.map(mn=>`<th>${mn}</th>`).join('')}<th>المستهدف</th><th>الفعلي</th><th>الانحراف</th></tr></thead>
+                    <tbody>
+                        ${renderGroupRows(revItems, 'بنود الإيرادات المستهدفة', false)}
+                        ${renderGroupRows(expItems, 'بنود المصروفات (السقف المخطط)', true)}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        ${fcWarn}
+        <div class="table-card panel">
+            <h3><span>توقع السيولة للـ 12 شهر القادمة (Cash Forecast)</span><small>يسحب المستهدف/المتوسط الشهري + الأرصدة الآجلة المفتوحة</small></h3>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>الشهر</th><th>متحصلات متوقعة</th><th>التزامات ومصروفات متوقعة</th><th>صافي الشهر</th><th>الرصيد النقدي المتوقع</th><th>الحالة</th></tr></thead>
+                    <tbody>${(d.forecast || []).map(f => `<tr>
+                        <td><b>${esc(f.label)}</b></td>
+                        <td class="pos">+${fmt(f.inflow)} ج</td>
+                        <td class="neg">−${fmt(f.outflow)} ج</td>
+                        <td><b class="${f.net>=0?'pos':'neg'}">${f.net>=0?'+':''}${fmt(f.net)} ج</b></td>
+                        <td><b>${fmt(f.end_cash)} ج</b></td>
+                        <td><span class="badge ${f.status==='deficit'?'b-red':(f.status==='tight'?'b-rep':'b-green')}">${f.status==='deficit'?'عجز سيولة!':(f.status==='tight'?'حرج':'آمن ✓')}</span></td>
+                    </tr>`).join('')}</tbody>
+                </table>
+            </div>
+        </div>`;
+}
+
+async function autoFillBudget(year) {
+    if (!confirm(`سيتم حساب متوسط الشهور السابقة واقتراح موازنة تلقائية لعام ${year}. متابعة؟`)) return;
+    try {
+        const r = await api('budget_autofill', { method: 'POST', body: { year } });
+        notifyDone(`✓ تم توليد الموازنة التقديرية لـ ${r.accounts_filled} بند`);
+        loadLedger();
+    } catch (ex) { toast(ex.message, true); }
+}
+
+async function saveBudgetGrid(year) {
+    const entries = [...document.querySelectorAll('.acc-bgt-inp')].map(el => ({
+        account_id: Number(el.dataset.acc),
+        month: Number(el.dataset.m),
+        amount: parseFloat(el.value) || 0,
+    }));
+    try {
+        await api('budget_save', { method: 'POST', body: { year, entries } });
+        notifyDone('✓ تم حفظ الموازنة التقديرية وتحديث المقارنة');
+        loadLedger();
+    } catch (ex) { toast(ex.message, true); }
+}
+
+const normalizeAr = s => String(s || '').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[ً-ْـ]/g,'').trim().toLowerCase();
+
+function renderTreeAndPeriods(d) {
+    const box = document.getElementById('ledgerContent');
+    const tree = d.tree || [];
+    const l1 = tree.filter(a => a.parent_id === null);
+    const byParent = {};
+    tree.forEach(a => {
+        if (a.parent_id !== null) {
+            (byParent[a.parent_id] ||= []).push(a);
+        }
+    });
+    const expGroups = tree.filter(a => a.type === 'expense' && a.is_group === 1 && a.parent_id !== null);
+    const leafAccounts = tree.filter(a => a.is_group === 0);
+
+    const periodsHtml = (d.months || []).map(m => {
+        const isClosed = m.status === 'closed';
+        return `<div class="acc-period-card ${isClosed ? 'is-closed' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <b style="font-size:0.86rem;">${esc(m.label)}</b>
+                <span class="badge ${isClosed ? 'b-rep' : 'b-green'}">${isClosed ? '🔒 مقفول' : 'مفتوح'}</span>
+            </div>
+            <div style="font-size:0.73rem;color:var(--muted);">
+                ${m.ops} عملية · ربح <b>${fmt(m.net)} ج</b>
+                ${m.notes ? `<br><small>${esc(m.notes)}</small>` : ''}
+            </div>
+            <div>
+                ${isClosed
+                    ? `<button type="button" class="act-btn is-rep" style="width:100%;" onclick="openReopenPeriodModal('${esc(m.ym)}','${esc(m.label)}')">إعادة فتح (صلاحية المالك)</button>`
+                    : `<button type="button" class="act-btn" style="width:100%;" onclick="closePeriodMonth('${esc(m.ym)}','${esc(m.label)}')">قفل الشهر بعد المراجعة</button>`}
+            </div>
+        </div>`;
+    }).join('');
+
+    const qNorm = normalizeAr(accTreeFilter);
+    const hasFilterMatch = (nodeId) => {
+        if (!qNorm) return true;
+        const self = tree.find(x => x.id === nodeId);
+        if (self && normalizeAr(self.name + ' ' + self.code).includes(qNorm)) return true;
+        return (byParent[nodeId] || []).some(ch => hasFilterMatch(ch.id));
+    };
+    const calcSubtreeBalance = (nodeId) => {
+        const self = tree.find(x => x.id === nodeId);
+        const kids = byParent[nodeId] || [];
+        if (!self) return 0;
+        if (self.is_group !== 1 && kids.length === 0) return Number(self.balance || 0);
+        return r2(kids.reduce((s, ch) => {
+            const val = calcSubtreeBalance(ch.id);
+            const sign = (ch.normal_side && self.normal_side && ch.normal_side !== self.normal_side) ? -1 : 1;
+            return s + sign * val;
+        }, Number(self.is_group === 0 ? (self.balance || 0) : 0)));
+    };
+    const renderLeafRow = (a, depth = 1) => `
+        <div class="acc-tree-l3" style="padding-right:${Math.min(48, 12 + depth * 14)}px;">
+            <span>
+                <span class="badge b-gray">${esc(a.code)}</span>
+                <b>${esc(a.name)}</b>
+                ${a.phone_or_meta ? `<small style="color:var(--muted);">(${esc(a.phone_or_meta)})</small>` : ''}
+            </span>
+            <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                ${a.type === 'expense' ? `<select class="select-input" style="width:auto;padding:2px 6px;font-size:0.72rem;" onchange="reassignExpenseGroup(${a.id}, this.value)" title="تغيير الفئة الرئيسية">${expGroups.map(eg => `<option value="${eg.id}" ${eg.id===a.parent_id?'selected':''}>${esc(eg.short_name)}</option>`).join('')}</select>` : ''}
+                <b>${fmt(a.balance)} ج</b>
+                <button type="button" class="act-btn" onclick="loadLedger(${a.id})">كشف الحساب</button>
+            </span>
+        </div>`;
+    const renderChildren = (parentId, depth = 0) => {
+        const kids = byParent[parentId] || [];
+        return kids.map(k => {
+            if (!hasFilterMatch(k.id)) return '';
+            if (k.is_group === 1) {
+                const subKids = byParent[k.id] || [];
+                const groupSum = calcSubtreeBalance(k.id);
+                return `<div class="acc-tree-l2" style="padding-right:${Math.min(40, 12 + depth * 12)}px;">
+                    <span><span class="badge b-gray">${esc(k.code)}</span> ${esc(k.name)} <small style="color:var(--muted);">(${subKids.length})</small></span>
+                    <span>${fmt(groupSum)} ج</span>
+                </div>` + renderChildren(k.id, depth + 1);
+            }
+            return renderLeafRow(k, depth);
+        }).join('');
+    };
+
+    box.innerHTML = `
+        <div class="table-card panel">
+            <h3>
+                <span>شاشة قفل الفترات المحاسبية (${d.year})</span>
+                <button type="button" class="submit-btn is-sm no-print" onclick="openAdjustingEntryModal()">+ قيد تسوية (في الشهر المفتوح)</button>
+            </h3>
+            <div style="font-size:0.76rem;color:var(--muted);margin-bottom:10px;">أول ما الشهر يتقفل، السيستم بيمنع إضافة أو تعديل أو إلغاء أي قيد تاريخه جوه الشهر ده. أي تصحيح بعد القفل بيتسجل كقيد تسوية في الشهر المفتوح الحالي.</div>
+            <div class="acc-period-grid">${periodsHtml}</div>
+            ${(d.audit || []).length ? `
+                <details style="margin-top:6px;">
+                    <summary style="cursor:pointer;font-size:0.79rem;font-weight:800;color:var(--accent-dark);">سجل تدقيق الفترات (${d.audit.length} حركة قفل / إعادة فتح)</summary>
+                    <div class="table-wrap" style="margin-top:8px;">
+                        <table><thead><tr><th>الشهر</th><th>الإجراء</th><th>السبب</th><th>المستخدم</th><th>الوقت</th></tr></thead>
+                        <tbody>${d.audit.map(au => `<tr>
+                            <td><b>${esc(au.ym)}</b></td>
+                            <td><span class="badge ${au.action==='close'?'b-teal':'b-rep'}">${au.action==='close'?'قفل شهر':'إعادة فتح'}</span></td>
+                            <td>${esc(au.reason||'—')}</td>
+                            <td>${esc(au.user_name||'—')}</td>
+                            <td style="font-size:0.73rem;color:var(--muted);">${esc(fmtDt(au.created_at))}</td>
+                        </tr>`).join('')}</tbody></table>
+                    </div>
+                </details>` : ''}
+        </div>
+
+        <div class="table-card panel">
+            <h3>
+                <span>شجرة الحسابات (3 مستويات: الحساب الرئيسي ← الفئة الثابتة ← البند الفرعي)</span>
+                <input type="text" class="small-input no-print" style="width:220px;" placeholder="بحث بالكود أو اسم الحساب..." value="${esc(accTreeFilter)}" oninput="accTreeFilter=this.value;renderTreeAndPeriods(lastAccPayload)">
+            </h3>
+            ${l1.map(root => `
+                <div class="acc-tree-l1">
+                    <div class="acc-tree-l1-h"><span>${esc(root.code)} · ${esc(root.name)}</span><span class="badge b-gray">${esc(root.normal_side==='debit'?'مدين':'دائن')}</span></div>
+                    ${renderChildren(root.id)}
+                </div>`).join('')}
+        </div>`;
+    window._accLeafAccounts = leafAccounts;
+}
+
+async function closePeriodMonth(ym, label) {
+    if (!confirm(`تأكيد قفل شهر «${label}» (${ym})؟\nسيتم منع أي إضافة أو تعديل أو إلغاء تاريخه داخل هذا الشهر.`)) return;
+    try {
+        await api('period_toggle', { method: 'POST', body: { ym, action_type: 'close' } });
+        notifyDone(`✓ تم قفل شهر ${label}`);
+        loadLedger();
+    } catch (ex) { toast(ex.message, true); }
+}
+
+function openReopenPeriodModal(ym, label) {
+    document.getElementById('aamTitle').textContent = `إعادة فتح شهر ${label} (${ym})`;
+    document.getElementById('aamBody').innerHTML = `
+        <form onsubmit="submitReopenPeriod(event, '${esc(ym)}')">
+            <div style="background:var(--rep-bg);color:var(--rep);padding:9px 12px;border-radius:9px;font-size:0.78rem;font-weight:700;margin-bottom:10px;">
+                تنبيه: إعادة فتح شهر مقفول يتم تسجيله باسمك ووقتك والسبب في سجل التدقيق (Audit Log).
+            </div>
+            <div class="fg" style="margin-bottom:12px;">
+                <label>سبب إعادة الفتح (إجباري) *</label>
+                <input type="text" id="aamReason" class="small-input" placeholder="مثال: تصحيح قيد مصروف يوم 15" required minlength="3">
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:7px;">
+                <button type="button" class="nav-right-btn" onclick="closeModal('accActionModal')">إلغاء</button>
+                <button type="submit" class="submit-btn is-sm">تأكيد إعادة الفتح</button>
+            </div>
+        </form>`;
+    document.getElementById('accActionModal').classList.add('open');
+}
+
+async function submitReopenPeriod(e, ym) {
+    e.preventDefault();
+    const reason = document.getElementById('aamReason')?.value.trim() || '';
+    try {
+        await api('period_toggle', { method: 'POST', body: { ym, action_type: 'reopen', reason } });
+        closeModal('accActionModal');
+        notifyDone('✓ تم إعادة فتح الشهر وتسجيل السبب في سجل التدقيق');
+        loadLedger();
+    } catch (ex) { toast(ex.message, true); }
+}
+
+function openAdjustingEntryModal() {
+    const accs = window._accLeafAccounts || APP.accounts || [];
+    const opts = accs.map(a => `<option value="${a.id}">${esc(a.code)} — ${esc(a.name)}</option>`).join('');
+    document.getElementById('aamTitle').textContent = 'تسجيل قيد تسوية (Adjusting Entry)';
+    document.getElementById('aamBody').innerHTML = `
+        <form onsubmit="submitAdjustingEntry(event)">
+            <div style="background:var(--soft);padding:8px 11px;border-radius:9px;font-size:0.76rem;color:var(--muted);margin-bottom:10px;">
+                يُستخدم لتسجيل تصحيح أو إهلاك أو تسوية جردية داخل شهر مفتوح دون تعديل الشهور المقفولة.
+            </div>
+            <div class="form-grid cols-2" style="margin-bottom:9px;">
+                <div class="fg"><label>التاريخ (في شهر مفتوح) *</label><input type="date" id="adjDate" class="small-input" value="${esc(APP.summary?.today || new Date().toISOString().slice(0,10))}" required></div>
+                <div class="fg"><label>المبلغ (ج) *</label><input type="number" step="0.01" min="0.01" id="adjAmt" class="small-input" required></div>
+            </div>
+            <div class="fg" style="margin-bottom:9px;"><label>الحساب المدين (من حـ/) *</label><select id="adjDr" class="select-input" required>${opts}</select></div>
+            <div class="fg" style="margin-bottom:9px;"><label>الحساب الدائن (إلى حـ/) *</label><select id="adjCr" class="select-input" required>${opts}</select></div>
+            <div class="fg" style="margin-bottom:9px;"><label>بيان التسوية *</label><input type="text" id="adjDesc" class="small-input" placeholder="مثال: تسوية إهلاك أو تصحيح رصيد" required></div>
+            <div class="fg" style="margin-bottom:12px;"><label>ملاحظات إضافية</label><input type="text" id="adjNote" class="small-input" placeholder="اختياري"></div>
+            <div style="display:flex;justify-content:flex-end;gap:7px;">
+                <button type="button" class="nav-right-btn" onclick="closeModal('accActionModal')">إلغاء</button>
+                <button type="submit" class="submit-btn is-sm">✓ ترحيل قيد التسوية</button>
+            </div>
+        </form>`;
+    document.getElementById('accActionModal').classList.add('open');
+}
+
+async function submitAdjustingEntry(e) {
+    e.preventDefault();
+    await runLocked(e.target, async request_key => {
+        try {
+            const r = await api('adjusting_entry', { method: 'POST', body: {
+                request_key,
+                entry_date: document.getElementById('adjDate').value,
+                debit_account_id: Number(document.getElementById('adjDr').value),
+                credit_account_id: Number(document.getElementById('adjCr').value),
+                amount: parseFloat(document.getElementById('adjAmt').value) || 0,
+                description: document.getElementById('adjDesc').value.trim(),
+                notes: document.getElementById('adjNote').value.trim(),
+            }});
+            closeModal('accActionModal');
+            await refreshBootstrap();
+            notifyDone(`✓ تم ترحيل قيد التسوية (${r.result.entry_no})`);
+            loadLedger();
+        } catch (ex) { toast(ex.message, true); }
+    });
+}
+
+async function reassignExpenseGroup(accId, parentId) {
+    try {
+        await api('expense_reassign_group', { method: 'POST', body: { account_id: accId, parent_id: Number(parentId) } });
+        notifyDone('✓ تم تحديث الفئة الرئيسية للمصروف');
+        loadLedger();
+    } catch (ex) { toast(ex.message, true); }
+}
+
+function exportAccountingExcel() {
+    const d = lastAccPayload;
+    if (!d) { toast('افتح القائمة المطلوب تصديرها أولاً', true); return; }
+    const rows = [];
+    const safe = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+    if (d.view === 'pnl') {
+        rows.push(['قائمة الأرباح والخسائر', d.period_title, `${d.from} -> ${d.to}`]);
+        rows.push(['البند', 'الكود', 'العمليات', 'الفترة الحالية', 'الفترة السابقة']);
+        (d.revenues || []).forEach(r => rows.push([r.name, r.code, r.cnt, r.amount, r.prev]));
+        rows.push(['مجمل الربح', '', '', d.gross_profit, d.prev_gross]);
+        [...(d.op_expenses || []), ...(d.non_op_items || [])].forEach(g => {
+            rows.push([g.name, g.code, '', g.total, g.prev_total]);
+            (g.items || []).forEach(i => rows.push(['  ' + i.name, i.code, i.cnt, i.amount, i.prev]));
+        });
+        rows.push(['صافي الربح الدفتري', '', '', d.net_profit, d.prev_net]);
+    } else if (d.view === 'cashflow') {
+        rows.push(['قائمة التدفقات النقدية', d.period_title, `${d.from} -> ${d.to}`]);
+        rows.push(['النشاط / البند', 'الداخل', 'الخارج', 'صافي الأثر']);
+        [...(d.operating?.rows||[]), ...(d.investing?.rows||[]), ...(d.financing?.rows||[])].forEach(r => rows.push([r.label, r.in, r.out, r.net]));
+        rows.push(['رصيد أول الفترة', '', '', d.opening_cash]);
+        rows.push(['صافي التغير النقدي', '', '', d.net_change]);
+        rows.push(['رصيد آخر الفترة', '', '', d.ending_cash]);
+    } else if (d.view === 'balancesheet') {
+        rows.push(['المركز المالي والمؤشرات', `حتى ${d.as_of}`]);
+        rows.push(['البند', 'القيمة']);
+        (d.current_assets || []).forEach(a => rows.push([a.name, a.amount]));
+        rows.push(['إجمالي الأصول المتداولة', d.tot_cur_assets]);
+        (d.fixed_assets || []).forEach(a => rows.push([a.name, a.amount]));
+        rows.push(['إجمالي الأصول', d.tot_assets]);
+        (d.current_liab || []).forEach(a => rows.push([a.name, a.amount]));
+        rows.push(['رأس المال الأساسي', d.equity?.capital_base]);
+        rows.push(['أرباح محتجزة', d.equity?.retained]);
+        rows.push(['صافي ربح السنة', d.equity?.current_net]);
+        rows.push(['إجمالي الالتزامات وحقوق الملكية', d.tot_claims]);
+    } else if (d.view === 'budget') {
+        rows.push(['الموازنة التقديرية وتوقع السيولة', d.year]);
+        rows.push(['البند', 'النوع', 'المستهدف', 'الفعلي', 'الانحراف']);
+        (d.items || []).forEach(i => rows.push([i.name, i.type === 'revenue' ? 'إيراد' : 'مصروف', i.tot_planned, i.tot_actual, i.variance]));
+        rows.push([]);
+        rows.push(['توقع السيولة 12 شهر', 'متحصلات', 'مصروفات', 'الصافي', 'الرصيد المتوقع']);
+        (d.forecast || []).forEach(f => rows.push([f.label, f.inflow, f.outflow, f.net, f.end_cash]));
+    } else {
+        window.location.href = './api.php?action=export_csv';
+        return;
+    }
+
+    const csv = '\uFEFF' + rows.map(r => r.map(safe).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `accounting_${d.view}_${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+}
+
+function printAccountingStatement() {
+    const d = lastAccPayload;
+    if (!d || ['entries','statement','periods'].includes(ledgerSub)) {
+        window.print();
+        return;
+    }
+    const nowStr = new Date().toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+    const hdr = (title, sub) => `
+        <div class="stmt-head">
+            <div>
+                <div class="stmt-shop">${esc(APP.shop_name || 'دفتر المحل')}</div>
+                <div class="stmt-sub">${esc(APP.shop_subtitle || 'خدمات الدفع الإلكتروني')}</div>
+                <div class="stmt-sub">تاريخ الطباعة: ${esc(nowStr)} · طبع بواسطة: ${esc(APP.user?.display_name || 'المالك')}</div>
+            </div>
+            <div class="stmt-badge"><strong>${esc(title)}</strong><small>${esc(sub)}</small></div>
+        </div>`;
+    const sign = `<div class="stmt-sign"><div><b>إعداد ومراجعة</b><span>........................................</span></div><div><b>اعتماد الإدارة / المالك</b><span>........................................</span></div></div>`;
+
+    if (d.view === 'pnl') {
+        const expRows = [...(d.op_expenses||[]), ...(d.non_op_items||[])].map(g =>
+            `<tr style="background:#f2f8f7;"><td><b>${esc(g.code)} · ${esc(g.name)}</b></td><td><b>${fmt(g.total)} ج</b></td></tr>`
+            + (g.items||[]).map(i => `<tr><td style="padding-right:20px;">— ${esc(i.name)}</td><td>${fmt(i.amount)} ج</td></tr>`).join('')
+        ).join('');
+        printA4Html(hdr('قائمة الأرباح والخسائر (P&L)', `${d.period_title} (${d.from} ← ${d.to})`) + `
+            <table class="stmt-tbl">
+                <thead><tr><th>البند المحاسبي</th><th style="width:160px;">القيمة</th></tr></thead>
+                <tbody>
+                    ${(d.revenues||[]).map(r=>`<tr><td><b>${esc(r.name)}</b> (${r.cnt} عملية)</td><td>${fmt(r.amount)} ج</td></tr>`).join('')}
+                    <tr style="background:#eef3f1;"><td><b>= مجمل الربح / الإيرادات</b></td><td><b>${fmt(d.gross_profit)} ج</b></td></tr>
+                    ${expRows}
+                    <tr style="background:#eef3f1;"><td><b>= ربح التشغيل (${d.op_margin}%)</b></td><td><b>${fmt(d.op_profit)} ج</b></td></tr>
+                </tbody>
+                <tfoot><tr><td>صافي الربح الدفتري (${d.net_margin}%)</td><td>${fmt(d.net_profit)} ج</td></tr></tfoot>
+            </table>` + sign);
+    } else if (d.view === 'cashflow') {
+        const rList = [...(d.operating?.rows||[]), ...(d.investing?.rows||[]), ...(d.financing?.rows||[])]
+            .map(r => `<tr><td>${esc(r.label)}</td><td>${fmt(r.in)}</td><td>${fmt(r.out)}</td><td><b>${fmt(r.net)} ج</b></td></tr>`).join('');
+        printA4Html(hdr('قائمة التدفقات النقدية', `${d.period_title} (${d.from} ← ${d.to})`) + `
+            <table class="stmt-tbl">
+                <thead><tr><th>البند</th><th>داخل</th><th>خارج</th><th>الصافي</th></tr></thead>
+                <tbody>${rList}</tbody>
+                <tfoot>
+                    <tr><td colspan="3">أول الفترة (${fmt(d.opening_cash)} ج) + صافي التغير (${fmt(d.net_change)} ج) = رصيد آخر الفترة</td><td>${fmt(d.ending_cash)} ج</td></tr>
+                </tfoot>
+            </table>` + sign);
+    } else if (d.view === 'balancesheet') {
+        printA4Html(hdr('المركز المالي والمؤشرات (Balance Sheet)', `حتى تاريخ ${d.as_of}`) + `
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <table class="stmt-tbl"><thead><tr><th>الأصول</th><th>القيمة</th></tr></thead>
+                    <tbody>${(d.current_assets||[]).map(a=>`<tr><td>${esc(a.name)}</td><td>${fmt(a.amount)} ج</td></tr>`).join('')}
+                    ${(d.fixed_assets||[]).map(a=>`<tr><td>${esc(a.name)}</td><td>${fmt(a.amount)} ج</td></tr>`).join('')}</tbody>
+                    <tfoot><tr><td>إجمالي الأصول</td><td>${fmt(d.tot_assets)} ج</td></tr></tfoot>
+                </table>
+                <table class="stmt-tbl"><thead><tr><th>الالتزامات وحقوق الملكية</th><th>القيمة</th></tr></thead>
+                    <tbody>${(d.current_liab||[]).map(a=>`<tr><td>${esc(a.name)}</td><td>${fmt(a.amount)} ج</td></tr>`).join('')}
+                    <tr><td>رأس المال الأساسي</td><td>${fmt(d.equity?.capital_base)} ج</td></tr>
+                    <tr><td>أرباح محتجزة</td><td>${fmt(d.equity?.retained)} ج</td></tr>
+                    <tr><td>صافي ربح السنة</td><td>${fmt(d.equity?.current_net)} ج</td></tr>
+                    ${(d.equity?.drawings||0)>0?`<tr><td>− مسحوبات</td><td>− ${fmt(d.equity.drawings)} ج</td></tr>`:''}</tbody>
+                    <tfoot><tr><td>إجمالي الالتزامات وحقوق الملكية (${d.is_balanced?'متزن ✓':'فجوة'})</td><td>${fmt(d.tot_claims)} ج</td></tr></tfoot>
+                </table>
+            </div>` + sign);
+    } else if (d.view === 'budget') {
+        printA4Html(hdr(`الموازنة التقديرية وتوقع السيولة (${d.year})`, 'المخطط مقابل الفعلي') + `
+            <table class="stmt-tbl">
+                <thead><tr><th>البند</th><th>المستهدف</th><th>الفعلي</th><th>الانحراف</th></tr></thead>
+                <tbody>${(d.items||[]).map(i=>`<tr><td>${esc(i.name)}</td><td>${fmt(i.tot_planned)} ج</td><td>${fmt(i.tot_actual)} ج</td><td>${fmt(i.variance)} ج</td></tr>`).join('')}</tbody>
+            </table>` + sign);
+    }
+}
+
 async function loadLedger(stmtAccId = null) {
     if (stmtAccId) lastStmtAccId = stmtAccId;
     const sub = lastStmtAccId ? 'statement' : ledgerSub;
-    const accMode = Boolean(document.getElementById('chkAccMode')?.checked);
+
+    const isRange  = ['pnl', 'cashflow', 'entries', 'statement'].includes(sub);
+    const isAsOf   = sub === 'balancesheet';
+    const isYear   = ['budget', 'periods'].includes(sub);
+
+    const rc = document.getElementById('ledRangeControls');
+    const ac = document.getElementById('ledAsOfControls');
+    const yc = document.getElementById('ledYearControls');
+    if (rc) rc.style.display = isRange ? 'flex' : 'none';
+    if (ac) ac.style.display = isAsOf  ? 'flex' : 'none';
+    if (yc) yc.style.display = isYear  ? 'flex' : 'none';
+
     const accWrap = document.getElementById('accModeWrap');
     if (accWrap) accWrap.style.display = (sub === 'entries' || sub === 'statement') ? 'inline-flex' : 'none';
     const catSel = document.getElementById('ledFilterCat');
     if (catSel) catSel.style.display = (sub === 'entries') ? 'inline-block' : 'none';
+    const toolSel = document.getElementById('ledFilterTool');
+    if (toolSel) toolSel.style.display = (sub === 'pnl') ? 'inline-block' : 'none';
 
+    const bar = document.getElementById('ledgerIntegrityBar');
+    const box = document.getElementById('ledgerContent');
+
+    if (['pnl', 'cashflow', 'balancesheet', 'budget', 'periods'].includes(sub)) {
+        const d = await api('accounting_statements', {
+            params: {
+                view: sub,
+                period: ledPeriod,
+                from: document.getElementById('ledFrom')?.value || '',
+                to: document.getElementById('ledTo')?.value || '',
+                tool: toolSel?.value || 'all',
+                as_of: document.getElementById('ledAsOf')?.value || '',
+                year: document.getElementById('ledYear')?.value || new Date().getFullYear(),
+            }
+        });
+        lastAccPayload = d;
+        const sum = APP.summary || {};
+        bar.innerHTML = `
+            <strong style="color:var(--accent-dark);">القوائم المحاسبية الموثّقة:</strong>
+            <div class="eq-parts">
+                <span class="eq-chip is-eq">صافي حقوق الملكية: ${fmt(sum.capital ?? 0)} ج</span>
+                <span class="eq-chip is-plus">السيولة المتاحة: ${fmt(r2((sum.cash_liquidity||0) + (sum.digital_balances||0)))} ج</span>
+                <span class="eq-chip ${sum.equation_balanced !== false ? 'is-plus' : 'is-minus'}">${sum.equation_balanced !== false ? '✓ القوائم متزنة 100%' : 'يرجى المراجعة'}</span>
+            </div>`;
+
+        if (sub === 'pnl') renderPnlStatement(d);
+        else if (sub === 'cashflow') renderCashFlowStatement(d);
+        else if (sub === 'balancesheet') renderBalanceSheetAndCfo(d);
+        else if (sub === 'budget') renderBudgetAndForecast(d);
+        else if (sub === 'periods') renderTreeAndPeriods(d);
+        animateActiveView('ledger');
+        return;
+    }
+
+    const accMode = Boolean(document.getElementById('chkAccMode')?.checked);
     const params = {
         sub,
         period: ledPeriod,
@@ -5059,122 +7189,21 @@ async function loadLedger(stmtAccId = null) {
         ...(lastStmtAccId ? { account_id: lastStmtAccId } : {})
     };
     const d = await api('journal_ledger', { params });
-    const bar = document.getElementById('ledgerIntegrityBar');
     if (d.integrity) {
         const ig = d.integrity;
         const okAll = ig.equation_balanced && ig.trial_balanced && ig.negative_accounts.length === 0;
         bar.innerHTML = `
-            <strong style="color:var(--accent-dark);">حالة الميزانية الآن:</strong>
+            <strong style="color:var(--accent-dark);">توازن دفتر اليومية:</strong>
             <div class="eq-parts">
-                <span class="eq-chip is-eq">صافي فلوسك (رأس المال): ${fmt(ig.capital_by_formula)} ج</span>
+                <span class="eq-chip is-eq">رأس المال الفعلي: ${fmt(ig.capital_by_formula)} ج</span>
                 <span class="eq-chip is-plus">صافي المكسب الكلي: ${fmt(ig.net_profit)} ج</span>
-                <span class="eq-chip ${okAll?'is-plus':'is-minus'}">${okAll?'✓ الميزانية متزنة 100% ولا يوجد أي عجز أو سالب':'يرجى المراجعة'}</span>
+                <span class="eq-chip ${okAll?'is-plus':'is-minus'}">${okAll?'✓ ميزان المراجعة متزن 100%':'يرجى المراجعة'}</span>
             </div>`;
     } else {
         bar.innerHTML = '';
     }
 
-    const box = document.getElementById('ledgerContent');
-
-    if (sub === 'overview') {
-        lastBudgetOverview = d;
-        const ig = d.integrity;
-        const totalAssets = r2(ig.cash_liquidity + ig.digital_balances + ig.receivables);
-        const netEquity   = r2(ig.capital_by_equity);
-        const totalClaims = r2(ig.payables + netEquity);
-        const netBase     = r2(d.capital_base - d.drawings);
-        const growthPct   = netBase > 0 ? ((ig.net_profit / netBase) * 100).toFixed(1) : '0.0';
-        const isFiltered  = ledPeriod !== 'all';
-        const showNet     = isFiltered ? d.period_net : ig.net_profit;
-        const showRev     = isFiltered ? d.period_rev : ig.total_revenue;
-        const showExp     = isFiltered ? d.period_exp : ig.total_expense;
-        const showOps     = isFiltered ? d.period_ops : d.total_ops;
-
-        const b1 = `<b>1) فلوسك الصافية كام دلوقتي؟</b><br>صافي حقك (رأس المال الآن) هو <b>${fmt(ig.capital_by_formula)} ج</b> — معاك كاش في الدرج <b>${fmt(ig.cash_liquidity)} ج</b> + أرصدة ع المكن والمحافظ <b>${fmt(ig.digital_balances)} ج</b>${ig.receivables>0?` + لينا برّه <b>${fmt(ig.receivables)} ج</b>`:''}${ig.payables>0?` − علينا برّه <b>${fmt(ig.payables)} ج</b>`:''}.`;
-
-        const b2 = showNet > 0
-            ? `<b>2) القطاع ده رايح لفين؟ (${esc(d.period_title || 'اتجاه النمو')})</b><br>الشغل ماشي في اتجاه <span class="pos"><b>تصاعدي ممتاز ✓</b></span> — صافي ربح الفترة <b>${fmt(showNet)} ج</b>${!isFiltered?` (نمو <b>+${growthPct}%</b> على رأس المال الأساسي)`:` (مكسب ${fmt(showRev)} − مصروف ${fmt(showExp)})`}${d.top_revenue?`، وأكتر حاجة بتكسبك هي <b>«${esc(d.top_revenue.name)}»</b> (${fmt(d.top_revenue.total)} ج)`:''}.`
-            : showNet < 0
-            ? `<b>2) القطاع ده رايح لفين؟ (تنبيه ربحية)</b><br>المصروفات (${fmt(showExp)} ج) أعلى من المكسب (${fmt(showRev)} ج) بفرق <span class="neg"><b>${fmt(-showNet)} ج</b></span>${d.top_expense?` — أعلى بند صرف هو <b>«${esc(d.top_expense.name)}»</b>`:''}.`
-            : `<b>2) القطاع ده رايح لفين؟ (${esc(d.period_title || '')})</b><br>لا توجد أرباح أو مصروفات مسجلة في هذه الفترة — بمجرد تسجيل عمليات البيع هتظهرلك هنا نسبة النمو وأكتر خدمة بتكسبك تلقائياً.`;
-
-        let liqWarn = false;
-        let b3 = '';
-        if (ig.payables <= 0) {
-            b3 = `<b>3) موقف السيولة والديون:</b><br>مفيش عليك أي ديون برّه (<b>0.00 ج</b>) — والدرج فيه <b>${fmt(ig.cash_liquidity)} ج كاش</b> جاهز للشغل والشحن في أي لحظة ✓.`;
-        } else if (ig.cash_liquidity >= ig.payables) {
-            b3 = `<b>3) موقف السيولة والديون:</b><br>وضعك مريح جداً ✓ — الكاش اللي في الدرج (<b>${fmt(ig.cash_liquidity)} ج</b>) يغطي كل الديون اللي عليك برّه (<b>${fmt(ig.payables)} ج</b>) ويتبقى معاك <b>${fmt(ig.cash_liquidity - ig.payables)} ج</b>.`;
-        } else {
-            liqWarn = true;
-            b3 = `<b>3) تنبيه سيولة (خد بالك):</b><br>عليك برّه <b>${fmt(ig.payables)} ج</b>${d.rep_debt>0?` (منها ${fmt(d.rep_debt)} ج للمندوبين)`:''} بينما الكاش في الدرج <b>${fmt(ig.cash_liquidity)} ج</b> — الفرق <b>${fmt(ig.payables - ig.cash_liquidity)} ج</b> متغطي من رصيد المكن والمحافظ (${fmt(ig.digital_balances)} ج) لما يتسحب كاش.`;
-        }
-
-        const recvPct = totalAssets > 0 ? Math.round((ig.receivables / totalAssets) * 100) : 0;
-        const b4 = ig.receivables > 0
-            ? `<b>4) متابعة الآجل والفلوس اللي برّه:</b><br>ليك برّه <b>${fmt(ig.receivables)} ج</b> (${recvPct}% من إجمالي ممتلكاتك${d.cust_recv>0?` — منها ${fmt(d.cust_recv)} ج عند عملاء آجل`:''}${d.rep_advance>0?` و ${fmt(d.rep_advance)} ج مقدم عند المندوبين`:''}).${recvPct > 30 ? ' يُفضّل تحصيل الآجل أولاً بأول عشان السيولة تفضل شغالة.' : ' نسبة آمنة وممتازة.'}`
-            : `<b>4) متابعة الآجل والفلوس اللي برّه:</b><br>مفيش أي فلوس مركونة برّه عند عملاء (<b>0.00 ج</b>) — كل فلوسك تحت إيدك بين الدرج والمكن والمحافظ، والميزانية متزنة 100% ✓.`;
-
-        const pCash = totalAssets > 0 ? (ig.cash_liquidity / totalAssets) * 100 : 0;
-        const pDig  = totalAssets > 0 ? (ig.digital_balances / totalAssets) * 100 : 0;
-        const pRecv = totalAssets > 0 ? (ig.receivables / totalAssets) * 100 : 0;
-
-        const toolsHtml = (d.tools_breakdown || []).map(t =>
-            `<div class="bal-row is-sub"><span><span class="dot" style="background:var(--${esc(t.color)});"></span> ${esc(t.name)}</span><span>${fmt(t.balance)} ج</span></div>`
-        ).join('');
-
-        box.innerHTML = `
-            <div class="brief-card">
-                <div class="brief-title">
-                    <span>ملخص الموقف المالي — المحل والقطاع رايح فين دلوقتي؟</span>
-                    <span class="badge b-teal">${esc(d.period_title || 'كل الوقت')} · ${showOps} عملية · صافي الفترة: ${fmt(showNet)} ج</span>
-                </div>
-                <div class="brief-list">
-                    <div class="brief-item">${b1}</div>
-                    <div class="brief-item">${b2}</div>
-                    <div class="brief-item ${liqWarn?'is-warn':''}">${b3}</div>
-                    <div class="brief-item">${b4}</div>
-                </div>
-            </div>
-
-            <div class="bal-sheet">
-                <div class="bal-side">
-                    <div class="bal-head is-assets"><span>كفة 1: اللي معانا واللي لينا (الموجود)</span><span>${fmt(totalAssets)} ج</span></div>
-                    <div class="bal-row"><span>كاش في الدرج الآن</span><b>${fmt(ig.cash_liquidity)} ج</b></div>
-                    <div class="bal-row"><span>إجمالي أرصدة المكن والمحافظ</span><b>${fmt(ig.digital_balances)} ج</b></div>
-                    ${toolsHtml}
-                    <div class="bal-row"><span>فلوس لينا برّه (آجل عملاء + مقدم مندوبين)</span><b>${fmt(ig.receivables)} ج</b></div>
-                    ${d.cust_recv > 0 ? `<div class="bal-row is-sub"><span>عند عملاء البيع الآجل</span><span>${fmt(d.cust_recv)} ج</span></div>` : ''}
-                    ${d.rep_advance > 0 ? `<div class="bal-row is-sub"><span>مقدم عند المندوبين</span><span>${fmt(d.rep_advance)} ج</span></div>` : ''}
-                    <div class="bal-foot"><span>إجمالي اللي معانا ولينا</span><span class="pos">${fmt(totalAssets)} ج</span></div>
-                </div>
-
-                <div class="bal-side">
-                    <div class="bal-head is-claims"><span>كفة 2: الفلوس دي بتاعة مين؟ (اللي علينا + حقك)</span><span>${fmt(totalClaims)} ج</span></div>
-                    <div class="bal-row"><span>فلوس علينا برّه (ديون ومندوبين)</span><b class="${ig.payables>0?'neg':''}">${fmt(ig.payables)} ج</b></div>
-                    ${d.rep_debt > 0 ? `<div class="bal-row is-sub"><span>آجل للمندوبين</span><span>${fmt(d.rep_debt)} ج</span></div>` : ''}
-                    ${d.other_pay > 0 ? `<div class="bal-row is-sub"><span>ديون وموردين آخرين</span><span>${fmt(d.other_pay)} ج</span></div>` : ''}
-                    <div class="bal-row"><span>رأس المال الأساسي (البداية + أي تمويل)</span><b>${fmt(d.capital_base)} ج</b></div>
-                    ${d.drawings > 0 ? `<div class="bal-row is-sub"><span>− مسحوبات شخصية للمالك</span><span class="neg">− ${fmt(d.drawings)} ج</span></div>` : ''}
-                    <div class="bal-row"><span>صافي الربح المُحقق (مكسب ${fmt(ig.total_revenue)} − مصروف ${fmt(ig.total_expense)})</span><b class="${ig.net_profit>=0?'pos':'neg'}">${ig.net_profit>=0?'+':''}${fmt(ig.net_profit)} ج</b></div>
-                    <div class="bal-row is-hi"><span>صافي حق المالك (رأس مالك الفعلي الآن)</span><span>${fmt(netEquity)} ج</span></div>
-                    <div class="bal-foot"><span>إجمالي الكفة التانية (مطابق 100% ✓)</span><span style="color:var(--blue);">${fmt(totalClaims)} ج</span></div>
-                </div>
-            </div>
-
-            <div class="table-card panel">
-                <h3><span>فلوسك متوزعة فين دلوقتي؟</span><small>إجمالي الموجود: ${fmt(totalAssets)} ج</small></h3>
-                <div class="alloc-bar">
-                    <i style="width:${pCash}%;background:#2a8559;" title="كاش في الدرج"></i>
-                    <i style="width:${pDig}%;background:#3a7ca5;" title="أرصدة المكن والمحافظ"></i>
-                    <i style="width:${pRecv}%;background:#c9943d;" title="فلوس لينا برّه"></i>
-                </div>
-                <div class="legend" style="margin-bottom:0;flex-wrap:wrap;">
-                    <span><i style="background:#2a8559"></i> كاش في الدرج: <b>${fmt(ig.cash_liquidity)} ج</b> (${pCash.toFixed(1)}%)</span>
-                    <span><i style="background:#3a7ca5"></i> أرصدة المكن والمحافظ: <b>${fmt(ig.digital_balances)} ج</b> (${pDig.toFixed(1)}%)</span>
-                    <span><i style="background:#c9943d"></i> فلوس لينا برّه: <b>${fmt(ig.receivables)} ج</b> (${pRecv.toFixed(1)}%)</span>
-                </div>
-            </div>`;
-    } else if (sub === 'entries') {
+    if (sub === 'entries') {
         box.innerHTML = (d.entries || []).map(en => `
             <div class="je-card ${en.status==='voided'?'is-voided':''}">
                 <div class="je-head">
@@ -5196,28 +7225,6 @@ async function loadLedger(stmtAccId = null) {
                        <tbody>${(en.lines||[]).map(linePlainHtml).join('')}</tbody></table>`
                 }
             </div>`).join('') || '<div class="table-card panel empty">لا توجد حركات مطابقة للفترة أو القسم</div>';
-    } else if (sub === 'chart') {
-        const leaves = (d.accounts || []).filter(a => Number(a.is_group) === 0);
-        const sections = [
-            { title: 'الكاش والمكن والمحافظ (اللي في إيدك)', cls: 'b-green', list: leaves.filter(a => a.type === 'asset' && a.ui_group !== 'recv') },
-            { title: 'فلوس لينا برّه (عملاء ومندوبين)', cls: 'b-rep',   list: leaves.filter(a => a.ui_group === 'recv') },
-            { title: 'فلوس علينا برّه (ديون ومندوبين)', cls: 'b-red',   list: leaves.filter(a => a.type === 'liability') },
-            { title: 'مصادر المكسب (كسبنا منين؟)',      cls: 'b-blue',  list: leaves.filter(a => a.type === 'revenue') },
-            { title: 'بنود المصروفات (صرفنا في إيه؟)',  cls: 'b-red',   list: leaves.filter(a => a.type === 'expense') },
-            { title: 'رأس المال والمسحوبات',             cls: 'b-teal',  list: leaves.filter(a => a.type === 'equity') },
-        ];
-        box.innerHTML = `<div class="groups-grid">${sections.map(sec => `
-            <div class="table-card">
-                <div style="padding:11px 14px;border-bottom:1px solid var(--line);font-weight:800;font-size:0.86rem;background:var(--soft);">${sec.title}</div>
-                <div class="table-wrap"><table>
-                    <thead><tr><th>الحساب</th><th>الرصيد</th><th></th></tr></thead>
-                    <tbody>${sec.list.map(a => `<tr>
-                        <td><b>${esc(a.name)}</b>${a.phone_or_meta?`<br><small style="color:var(--muted);">${esc(a.phone_or_meta)}</small>`:''}</td>
-                        <td><b>${fmt(a.balance)} ج</b></td>
-                        <td style="text-align:left;"><button class="act-btn" onclick="loadLedger(${a.id})">حركات الحساب</button></td>
-                    </tr>`).join('') || '<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:14px;">لا يوجد</td></tr>'}</tbody>
-                </table></div>
-            </div>`).join('')}</div>`;
     } else if (sub === 'statement') {
         const a = d.account;
         const isDrNorm = a.normal_side === 'debit';
@@ -5295,6 +7302,7 @@ async function renderSettings() {
     document.getElementById('siName').value = APP.shop_name;
     document.getElementById('siSub').value  = APP.shop_subtitle;
     document.getElementById('siStaffEdit').checked = APP.staff_can_edit_today !== false;
+    syncAiSettingsUi();
 
     // Tools table + quick-copy services checkboxes
     document.getElementById('setToolsTbody').innerHTML = (APP.tools || []).map(t => {
@@ -5335,8 +7343,12 @@ async function renderSettings() {
 
     document.getElementById('setGroupsWrap').innerHTML = APP.groups.map(g => `<span class="badge b-${esc(g.color)}" style="padding:6px 12px;font-size:0.79rem;">${esc(g.name)}</span>`).join('');
     document.getElementById('setExpWrap').innerHTML = accsByGroup('exp').map(a => `<span class="badge b-red" style="padding:6px 12px;font-size:0.79rem;">${esc(a.short_name)}</span>`).join('');
+    const negSel = document.getElementById('newExpGroup');
+    if (negSel) {
+        negSel.innerHTML = (APP.expense_groups || []).map(g => `<option value="${g.id}">${esc(g.code)} · ${esc(g.name)}</option>`).join('');
+    }
 
-    const editAccs = APP.accounts.filter(a => a.type === 'asset' && !['recv','group'].includes(a.ui_group));
+    const editAccs = APP.accounts.filter(a => a.type === 'asset' && !['recv','group','fixed'].includes(a.ui_group));
     document.getElementById('setAccTbody').innerHTML = editAccs.map(a => `<tr>
         <td>${catBadge(a.ui_group)}</td><td><b>${esc(a.name)}</b></td>
         <td style="font-size:0.75rem;color:var(--muted);">${esc(a.phone_or_meta||'—')}</td>
@@ -5431,7 +7443,7 @@ async function createExpense(e) {
     e.preventDefault();
     await runLocked(e.target, async request_key => {
         try {
-            await api('expense_create', { method:'POST', body:{ request_key, name: document.getElementById('newExpName').value.trim() } });
+            await api('expense_create', { method:'POST', body:{ request_key, parent_id: Number(document.getElementById('newExpGroup')?.value || 0), name: document.getElementById('newExpName').value.trim() } });
             document.getElementById('newExpName').value = '';
             await refreshBootstrap(); await renderSettings();
             notifyDone('✓ تم إضافة بند المصروف بنجاح');
@@ -5544,8 +7556,11 @@ async function startFresh() {
     syncSoundBtn();
     const now = new Date();
     const ym = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+    const todayIso = `${ym}-${String(now.getDate()).padStart(2,'0')}`;
     document.getElementById('repFrom').value = `${ym}-01`;
-    document.getElementById('repTo').value = `${ym}-${String(now.getDate()).padStart(2,'0')}`;
+    document.getElementById('repTo').value = todayIso;
+    const ledAsOf = document.getElementById('ledAsOf');
+    if (ledAsOf) ledAsOf.value = todayIso;
 
     try {
         const stAuth = await api('auth_status');
