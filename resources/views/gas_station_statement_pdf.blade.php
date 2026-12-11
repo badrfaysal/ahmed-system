@@ -815,38 +815,23 @@
 
                     {{-- 6. جدول العمليات التفصيلي الموجه للمحطة --}}
                     @if($showDetails && $rows->isNotEmpty())
-                        @php
-                            $notesWidth = 100
-                                - 5.0  // #
-                                - 9.0  // التاريخ
-                                - ($showCompany ? 9.5 : 0) // الشركة
-                                - 7.0  // الشاحنة
-                                - ($showCompany ? 11.5 : 13.0) // السائق
-                                - 6.5  // النوع
-                                - 6.5  // اللترات
-                                - 6.0  // السعر
-                                - 8.5  // قيمة الوقود
-                                - 8.0  // نقدية المحطة
-                                - 9.5; // الإجمالي للمحطة
-                        @endphp
                         <div class="sec-head">
                             <h3>📋 سجل العمليات التفصيلي بمحطة {{ $stationName }} ({{ $rows->count() }} حركة)</h3>
                             <span>يشمل تفويلات الوقود والنقدية المنصرفة من المحطة فقط</span>
                         </div>
                         <table class="tbl">
                             <colgroup>
-                                <col style="width:5%;">
-                                <col style="width:9%;">
-                                @if($showCompany)<col style="width:9.5%;">@endif
-                                <col style="width:7%;">
-                                <col style="width:{{ $showCompany ? '11.5%' : '13%' }};">
-                                <col style="width:6.5%;">
-                                <col style="width:6.5%;">
-                                <col style="width:6%;">
-                                <col style="width:8.5%;">
-                                <col style="width:8%;">
-                                <col style="width:9.5%;">
-                                <col style="width:{{ $notesWidth }}%;">
+                                <col style="width:{{ $showCompany ? '6%' : '6.5%' }};">
+                                <col style="width:{{ $showCompany ? '10%' : '11%' }};">
+                                @if($showCompany)<col style="width:11.5%;">@endif
+                                <col style="width:{{ $showCompany ? '7.5%' : '8.5%' }};">
+                                <col style="width:{{ $showCompany ? '17%' : '22%' }};">
+                                <col style="width:{{ $showCompany ? '7.5%' : '8.5%' }};">
+                                <col style="width:{{ $showCompany ? '7.5%' : '8%' }};">
+                                <col style="width:{{ $showCompany ? '6.5%' : '7%' }};">
+                                <col style="width:{{ $showCompany ? '9%' : '10%' }};">
+                                <col style="width:{{ $showCompany ? '8%' : '8.5%' }};">
+                                <col style="width:{{ $showCompany ? '9.5%' : '10%' }};">
                             </colgroup>
                             <thead>
                                 <tr>
@@ -861,7 +846,6 @@
                                     <th>قيمة الوقود</th>
                                     <th>نقدية</th>
                                     <th>الإجمالي (ج)</th>
-                                    <th>الوجهة / ملاحظات</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -900,7 +884,6 @@
                                             {{ $tx->station_cash > 0 ? number_format($tx->station_cash, 2) : '—' }}
                                         </td>
                                         <td class="fw-800">{{ number_format($tx->due, 2) }}</td>
-                                        <td class="text-right">{{ $tx->notes ?: '—' }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -912,7 +895,6 @@
                                     <td>{{ number_format($summary->fuel_value, 2) }}</td>
                                     <td class="c-orange">{{ number_format($summary->cash, 2) }}</td>
                                     <td>{{ number_format($summary->due, 2) }}</td>
-                                    <td>—</td>
                                 </tr>
                             </tfoot>
                         </table>
