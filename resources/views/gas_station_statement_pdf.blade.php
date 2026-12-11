@@ -554,14 +554,14 @@
                 <div class="ctrl-title">
                     <i class="fa fa-gas-pump text-warning"></i>
                     <span>كشف حساب ومطابقة محطة الوقود</span>
-                    <span class="badge-stn">محطة: {{ $stationName }}</span>
+                    <span class="badge-stn">{{ $station ? 'محطة: ' . $stationName : 'لم يتم اختيار محطة' }}</span>
                 </div>
 
                 <div class="ctrl-actions">
                     <button type="button" class="btn-ctrl btn-wa" onclick="copyStationWhatsappSummary()" id="btnCopyWa">
                         <i class="fa-brands fa-whatsapp"></i> نسخ ملخص واتساب للمحطة
                     </button>
-                    <button type="button" class="btn-ctrl btn-pdf" onclick="window.print()">
+                    <button type="button" class="btn-ctrl btn-pdf" onclick="printStationStatement()">
                         <i class="fa fa-file-pdf"></i> طباعة / حفظ PDF
                     </button>
                     <a href="{{ route('gas.index') }}" class="btn-ctrl btn-secondary-ctrl">
@@ -574,7 +574,8 @@
                 <input type="hidden" name="period" id="inp_period" value="{{ $filterPeriod }}">
 
                 <label><i class="fa fa-gas-pump"></i> المحطة:</label>
-                <select name="station_id" onchange="this.form.submit()">
+                <select name="station_id" id="inp_station_id" onchange="this.form.submit()">
+                    <option value="" {{ $selectedStationId === '' ? 'selected' : '' }}>-- اختر المحطة --</option>
                     @foreach($stations as $st)
                         <option value="{{ $st->id }}" {{ (string)$selectedStationId === (string)$st->id ? 'selected' : '' }}>
                             {{ $st->station_name ?? $st->name }}
@@ -595,6 +596,7 @@
                 <span style="color:#475569;">|</span>
                 <label><i class="fa fa-calendar-week"></i> الفترة:</label>
                 <button type="button" class="period-pill {{ $filterPeriod === 'today' ? 'active' : '' }}" onclick="setStmtPeriod('today')">اليوم</button>
+                <button type="button" class="period-pill {{ $filterPeriod === 'yesterday' ? 'active' : '' }}" onclick="setStmtPeriod('yesterday')">أمس</button>
                 <button type="button" class="period-pill {{ $filterPeriod === 'week' ? 'active' : '' }}" onclick="setStmtPeriod('week')">آخر أسبوع</button>
                 <button type="button" class="period-pill {{ $filterPeriod === 'month' ? 'active' : '' }}" onclick="setStmtPeriod('month')">آخر شهر</button>
                 <button type="button" class="period-pill {{ $filterPeriod === 'this_month' ? 'active' : '' }}" onclick="setStmtPeriod('this_month')">هذا الشهر</button>
@@ -692,6 +694,12 @@
                     </div>
                 </div>
 
+                @if(!$station)
+                    <div style="border: 2px dashed #f59e0b; background: #fffbeb; border-radius: 10px; padding: 34px; text-align: center; margin: 16px 0;">
+                        <div style="font-size: 16px; font-weight: 800; color: #92400e; margin-bottom: 6px;">⚠️ من فضلك اختر المحطة أولاً</div>
+                        <div style="color: #78350f; font-size: 12px;">لا توجد محطة افتراضية — اختر محطة الوقود من القائمة في الشريط العلوي لعرض وطباعة كشف الحساب الخاص بها.</div>
+                    </div>
+                @else
                 {{-- 3. مطابقة رصيد حساب المحطة (عند عرض كافة مسحوبات المحطة) --}}
                 @if($selectedCompanyId === '')
                     <div class="ledger-strip {{ $ledger->has_opening ? '' : 'cols-4' }}">
@@ -908,18 +916,16 @@
                         </div>
                         <table class="tbl">
                             <colgroup>
-                                <col style="width:7%;">
+                                <col style="width:10%;">
+                                <col style="width:28%;">
+                                <col style="width:18%;">
+                                <col style="width:24%;">
                                 <col style="width:20%;">
-                                <col style="width:31%;">
-                                <col style="width:12%;">
-                                <col style="width:16%;">
-                                <col style="width:14%;">
                             </colgroup>
                             <thead>
                                 <tr>
                                     <th>#</th>
                                     <th>تاريخ السداد</th>
-                                    <th>جهة / طريقة الدفع</th>
                                     <th>عمليات مغطاة</th>
                                     <th>المبلغ المسدد (ج)</th>
                                     <th>خصم / تسوية (ج)</th>
@@ -931,7 +937,6 @@
                                     <tr>
                                         <td class="c-muted fw-bold">{{ $pIdx + 1 }}</td>
                                         <td dir="ltr" class="fw-bold">{{ $pdt->format('Y-m-d H:i') }}</td>
-                                        <td class="text-right fw-bold">{{ $pay->account_name }}</td>
                                         <td>{{ $pay->items }}</td>
                                         <td class="fw-800 c-green">{{ number_format($pay->amount, 2) }}</td>
                                         <td class="fw-bold c-muted">{{ $pay->discount > 0 ? number_format($pay->discount, 2) : '—' }}</td>
@@ -940,7 +945,7 @@
                             </tbody>
                             <tfoot>
                                 <tr>
-                                    <td colspan="4" class="text-right">إجمالي المسدد للمحطة خلال الفترة</td>
+                                    <td colspan="3" class="text-right">إجمالي المسدد للمحطة خلال الفترة</td>
                                     <td class="c-green">{{ number_format($ledger->paid, 2) }} ج</td>
                                     <td>{{ $ledger->discount > 0 ? number_format($ledger->discount, 2) . ' ج' : '—' }}</td>
                                 </tr>
@@ -948,6 +953,7 @@
                         </table>
                     @endif
 
+                @endif
                 @endif
 
                 {{-- 8. التوقيعات والتذييل --}}
@@ -981,7 +987,38 @@
         </table>
     </div>
 
+    <div id="stmtTopToast" class="no-print" style="display:none; position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:99999; background:#1e293b; color:#fff; border:2px solid #f59e0b; padding:9px 18px; border-radius:999px; font-weight:800; font-size:12.5px; box-shadow:0 8px 24px rgba(0,0,0,0.28); align-items:center; gap:8px;"></div>
+
     <script>
+        const HAS_SELECTED_STATION = {{ $station ? 'true' : 'false' }};
+        let stmtToastTimer = null;
+
+        function showStmtTopToast(msg) {
+            const el = document.getElementById('stmtTopToast');
+            if (!el) return;
+            el.textContent = msg;
+            el.style.display = 'inline-flex';
+            clearTimeout(stmtToastTimer);
+            stmtToastTimer = setTimeout(() => { el.style.display = 'none'; }, 2800);
+        }
+
+        function ensureStationSelected() {
+            if (HAS_SELECTED_STATION) return true;
+            showStmtTopToast('⚠️ من فضلك اختر المحطة أولاً');
+            const sel = document.getElementById('inp_station_id');
+            if (sel) {
+                sel.focus();
+                sel.style.outline = '2px solid #f59e0b';
+                setTimeout(() => { sel.style.outline = ''; }, 2000);
+            }
+            return false;
+        }
+
+        function printStationStatement() {
+            if (!ensureStationSelected()) return;
+            window.print();
+        }
+
         function setStmtPeriod(p) {
             document.getElementById('inp_period').value = p;
             if (p !== 'custom') {
@@ -992,6 +1029,7 @@
         }
 
         function copyStationWhatsappSummary() {
+            if (!ensureStationSelected()) return;
             const lines = [
                 '⛽ *كشف حساب محطة {{ addslashes($stationName) }}*',
                 '📅 الفترة: {{ addslashes($periodLabel) }}',

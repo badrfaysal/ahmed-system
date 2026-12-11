@@ -668,7 +668,7 @@
             </a>
 
             <button type="button"
-                    onclick="openStationStatementPdf(document.getElementById('station_id_hidden')?.value || '')"
+                    onclick="openStationStatementPdf()"
                     class="btn btn-success fw-bold px-3 py-2 rounded-3 shadow-sm d-inline-flex align-items-center gap-2"
                     style="background: linear-gradient(135deg, #059669 0%, #065f46 100%); border: none;"
                     title="إصدار كشف حساب رسمي لمحطة الوقود (البنزينة) لإرساله للمحطة">
@@ -1180,7 +1180,7 @@
                     </div>
                     <div style="text-align: end;">
                         <div style="color: var(--c-danger); font-weight: 700; font-size: 1.6rem;"><span id="debts_station_val">0</span> <span style="font-size:0.9rem;">ج</span></div>
-                        <button type="button" class="btn btn-xs btn-outline-success fw-bold mt-1" onclick="openStationStatementPdf(document.getElementById('station_id_hidden')?.value || '')">
+                        <button type="button" class="btn btn-xs btn-outline-success fw-bold mt-1" onclick="openStationStatementPdf('entry')">
                             <i class="fa fa-file-invoice me-1"></i> كشف حساب المحطة PDF
                         </button>
                     </div>
@@ -1293,6 +1293,7 @@
                     <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="اختيار سريع للفترة">
                         @php $curPer = $filterPeriod ?? 'month'; @endphp
                         <button type="button" class="btn {{ $curPer === 'today' ? 'btn-dark fw-bold' : 'btn-outline-secondary' }}" onclick="setAnalyticsPeriod('today')">اليوم</button>
+                        <button type="button" class="btn {{ $curPer === 'yesterday' ? 'btn-dark fw-bold' : 'btn-outline-secondary' }}" onclick="setAnalyticsPeriod('yesterday')">أمس</button>
                         <button type="button" class="btn {{ $curPer === 'week' ? 'btn-dark fw-bold' : 'btn-outline-secondary' }}" onclick="setAnalyticsPeriod('week')">آخر أسبوع</button>
                         <button type="button" class="btn {{ $curPer === 'month' ? 'btn-dark fw-bold' : 'btn-outline-secondary' }}" onclick="setAnalyticsPeriod('month')">آخر شهر (الافتراضي)</button>
                         <button type="button" class="btn {{ $curPer === 'this_month' ? 'btn-dark fw-bold' : 'btn-outline-secondary' }}" onclick="setAnalyticsPeriod('this_month')">هذا الشهر</button>
@@ -1318,7 +1319,7 @@
                         <i class="fa fa-table-list text-info"></i>
                         <span>تصدير السجل PDF</span>
                     </button>
-                    <button type="button" class="btn btn-sm fw-bold px-3 py-2 shadow-sm d-inline-flex align-items-center gap-1 text-white" style="background:linear-gradient(135deg,#059669,#065f46); border:none;" onclick="openStationStatementPdf()">
+                    <button type="button" class="btn btn-sm fw-bold px-3 py-2 shadow-sm d-inline-flex align-items-center gap-1 text-white" style="background:linear-gradient(135deg,#059669,#065f46); border:none;" onclick="openStationStatementPdf('analytics')">
                         <i class="fa fa-gas-pump text-warning"></i>
                         <span>كشف حساب المحطة PDF</span>
                     </button>
@@ -3402,16 +3403,49 @@
         openGasPdfExport('analytics');
     }
 
-    function openStationStatementPdf(customStationId) {
-        const params = new URLSearchParams();
-        const stationVal = (customStationId !== undefined && customStationId !== '')
-            ? customStationId
-            : (document.getElementById('analytics_filter_station')?.value || document.getElementById('station_id_hidden')?.value || '');
-        const periodVal  = document.getElementById('analytics_period_input')?.value || 'month';
-        const fromVal    = document.getElementById('analytics_filter_from')?.value || '';
-        const toVal      = document.getElementById('analytics_filter_to')?.value || '';
+    let gasTopToastTimer = null;
+    function showGasTopToast(msg) {
+        let el = document.getElementById('gasTopToast');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'gasTopToast';
+            el.style.cssText = 'position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:99999; background:#1e293b; color:#fff; border:2px solid #f59e0b; padding:9px 18px; border-radius:999px; font-weight:800; font-size:0.9rem; box-shadow:0 8px 24px rgba(0,0,0,0.25); display:none; align-items:center; gap:8px; pointer-events:none;';
+            document.body.appendChild(el);
+        }
+        el.textContent = msg;
+        el.style.display = 'inline-flex';
+        clearTimeout(gasTopToastTimer);
+        gasTopToastTimer = setTimeout(() => { el.style.display = 'none'; }, 2800);
+    }
 
-        if (stationVal) params.set('station_id', stationVal);
+    function openStationStatementPdf(sourceContext) {
+        const isAnalyticsActive = sourceContext === 'analytics'
+            || (!sourceContext && document.getElementById('tab-analytics-pane')?.classList.contains('active'));
+
+        const entryStationVal = document.getElementById('station_id_hidden')?.value || '';
+        const analyticsStationVal = document.getElementById('analytics_filter_station')?.value || '';
+        const stationVal = (sourceContext === 'entry')
+            ? entryStationVal
+            : (isAnalyticsActive ? analyticsStationVal : entryStationVal);
+
+        if (!stationVal) {
+            showGasTopToast('⚠️ من فضلك اختر المحطة أولاً');
+            const targetEl = isAnalyticsActive
+                ? document.getElementById('analytics_filter_station')
+                : document.getElementById('combo_station');
+            if (targetEl) {
+                targetEl.focus();
+                targetEl.style.outline = '2px solid #f59e0b';
+                setTimeout(() => { targetEl.style.outline = ''; }, 2000);
+            }
+            return;
+        }
+
+        const params = new URLSearchParams();
+        params.set('station_id', stationVal);
+        const periodVal = document.getElementById('analytics_period_input')?.value || 'month';
+        const fromVal   = document.getElementById('analytics_filter_from')?.value || '';
+        const toVal     = document.getElementById('analytics_filter_to')?.value || '';
         params.set('period', periodVal);
         if (periodVal === 'custom') {
             if (fromVal) params.set('filter_from', fromVal);
@@ -5031,6 +5065,10 @@
         if (currentDriverModalFilter === 'today') {
             fromDate = formatDate(now);
             toDate = formatDate(now);
+        } else if (currentDriverModalFilter === 'yesterday') {
+            const yest = new Date(now.getTime() - (24 * 60 * 60 * 1000));
+            fromDate = formatDate(yest);
+            toDate = formatDate(yest);
         } else if (currentDriverModalFilter === 'month') {
             const past30 = new Date(now.getTime() - (30 * 24 * 60 * 60 * 1000));
             fromDate = formatDate(past30);
@@ -5087,7 +5125,9 @@
                 if (err.message === 'NOT_FOUND_IN_PERIOD') {
                     const filterName = currentDriverModalFilter === 'today'
                         ? 'اليوم'
-                        : ((currentDriverModalFilter === 'month') ? 'آخر شهر' : 'الفترة المحددة');
+                        : (currentDriverModalFilter === 'yesterday'
+                            ? 'أمس'
+                            : ((currentDriverModalFilter === 'month') ? 'آخر شهر' : 'الفترة المحددة'));
                     errEl.className = 'alert alert-warning text-center shadow-sm p-4';
                     errEl.innerHTML = `
                         <div class="py-2">
@@ -5155,6 +5195,7 @@
 
     function updateDriverModalFilterButtons() {
         const btnToday = document.getElementById('driver_filter_btn_today');
+        const btnYesterday = document.getElementById('driver_filter_btn_yesterday');
         const btnMonth = document.getElementById('driver_filter_btn_month');
         const btn3Months = document.getElementById('driver_filter_btn_3months');
         const btnAll = document.getElementById('driver_filter_btn_all');
@@ -5168,12 +5209,14 @@
         };
 
         resetBtn(btnToday);
+        resetBtn(btnYesterday);
         resetBtn(btnMonth);
         resetBtn(btn3Months);
         resetBtn(btnAll);
         resetBtn(btnCustom);
 
         if (currentDriverModalFilter === 'today') activeBtn(btnToday);
+        else if (currentDriverModalFilter === 'yesterday') activeBtn(btnYesterday);
         else if (currentDriverModalFilter === 'month') activeBtn(btnMonth);
         else if (currentDriverModalFilter === '3months') activeBtn(btn3Months);
         else if (currentDriverModalFilter === 'all') activeBtn(btnAll);
@@ -5219,6 +5262,7 @@
         if (dateBadge && data.date_range) {
             const filterLabelMap = {
                 today: 'اليوم',
+                yesterday: 'أمس',
                 month: 'آخر شهر',
                 '3months': 'آخر 3 شهور',
                 all: 'السجل بالكامل',
@@ -6835,6 +6879,9 @@
                     <span class="text-secondary small fw-bold me-1"><i class="fa fa-filter text-primary me-1"></i>الفترة:</span>
                     <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold px-2 py-1 rounded-2" id="driver_filter_btn_today" onclick="setDriverReportDateFilter('today')">
                         اليوم
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold px-2 py-1 rounded-2" id="driver_filter_btn_yesterday" onclick="setDriverReportDateFilter('yesterday')">
+                        أمس
                     </button>
                     <button type="button" class="btn btn-sm btn-primary fw-bold px-2 py-1 rounded-2 shadow-xs" id="driver_filter_btn_month" onclick="setDriverReportDateFilter('month')">
                         <i class="fa fa-calendar-check me-1"></i>آخر شهر (الافتراضي)

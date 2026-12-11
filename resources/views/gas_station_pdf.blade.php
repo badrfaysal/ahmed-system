@@ -756,7 +756,7 @@
                         <i class="fa fa-file-lines"></i>
                         <span>{{ $defaultLandscape ? 'اتجاه الورقة: عرضي (A4 Landscape)' : 'اتجاه الورقة: طولي (A4)' }}</span>
                     </button>
-                    @if($mode !== 'logs')
+                    @if($mode !== 'logs' && !($onlySuspicious ?? false))
                         <button type="button" class="btn-ctrl btn-secondary-ctrl" onclick="toggleLedgerSection()" id="btnToggleLedger">
                             <i class="fa fa-list-check"></i> <span>{{ $mode === 'comparisons' ? 'إظهار جدول السجل المرفق' : 'إخفاء جدول السجل المرفق' }}</span>
                         </button>
@@ -764,9 +764,9 @@
                     <button type="button" class="btn-ctrl btn-pdf" onclick="window.print()">
                         <i class="fa fa-file-pdf"></i> طباعة / حفظ كملف PDF
                     </button>
-                    <a href="{{ route('gas.station_statement', array_filter(['station_id' => $selectedStationId ?: null, 'period' => $filterPeriod, 'filter_from' => $filterPeriod === 'custom' ? $resolvedFrom : null, 'filter_to' => $filterPeriod === 'custom' ? $resolvedTo : null], fn($v) => $v !== null)) }}" class="btn-ctrl btn-secondary-ctrl">
+                    <button type="button" class="btn-ctrl btn-secondary-ctrl" onclick="openStationStatementFromPdf()">
                         <i class="fa fa-gas-pump"></i> كشف حساب المحطة
-                    </a>
+                    </button>
                     <a href="{{ route('gas.index', array_filter(['tab' => $mode === 'comparisons' ? 'comparison' : 'analytics', 'only_suspicious' => ($onlySuspicious ?? false) ? 1 : null], fn($v) => $v !== null)) }}" class="btn-ctrl btn-secondary-ctrl">
                         <i class="fa fa-arrow-right"></i> العودة للبنزينة
                     </a>
@@ -810,6 +810,7 @@
                 <span style="color:#475569;">|</span>
                 <label><i class="fa fa-calendar-week"></i> الفترة:</label>
                 <button type="button" class="period-pill {{ $filterPeriod === 'today' ? 'active' : '' }}" onclick="setPdfPeriod('today')">اليوم</button>
+                <button type="button" class="period-pill {{ $filterPeriod === 'yesterday' ? 'active' : '' }}" onclick="setPdfPeriod('yesterday')">أمس</button>
                 <button type="button" class="period-pill {{ $filterPeriod === 'week' ? 'active' : '' }}" onclick="setPdfPeriod('week')">آخر أسبوع</button>
                 <button type="button" class="period-pill {{ $filterPeriod === 'month' ? 'active' : '' }}" onclick="setPdfPeriod('month')">آخر شهر</button>
                 <button type="button" class="period-pill {{ $filterPeriod === 'this_month' ? 'active' : '' }}" onclick="setPdfPeriod('this_month')">هذا الشهر</button>
@@ -897,8 +898,10 @@
                     <div class="brand-block">
                         <h1>شركة الضبع — منظومة إدارة ومحاسبة وقود الشاحنات</h1>
                         <div class="sub">إدارة التشغيل ومتابعة استهلاك الوقود والعُهد النقدية وكفاءة شاحنات النقل</div>
-                        <div class="doc-type-pill">
-                            @if($mode === 'company_report')
+                        <div class="doc-type-pill" style="{{ ($onlySuspicious ?? false) ? 'background:#fef2f2; color:#991b1b; border-color:#f87171;' : '' }}">
+                            @if($onlySuspicious ?? false)
+                                <i class="fa fa-triangle-exclamation"></i> التقرير المخصص لعربيات الهدر والشبهات ومراجعة كفاءة الاستهلاك
+                            @elseif($mode === 'company_report')
                                 <i class="fa fa-file-shield"></i> التقرير الدوري المعتمد لمسحوبات وكفاءة شاحنات النقل
                             @elseif($mode === 'analytics')
                                 <i class="fa fa-chart-line"></i> التقرير التحليلي والإحصائي الشامل لمحطة الوقود والشاحنات
@@ -1712,8 +1715,10 @@
                             </div>
 
                         </div>
+                    @endif
 
-                        {{-- ═══════════ 5. جدول أداء وكفاءة الشاحنات التفصيلي (مضبوط 100% داخل عرض الورقة) ═══════════ --}}
+                    {{-- ═══════════ 5. جدول أداء وكفاءة الشاحنات التفصيلي (يظهر في التحليلات وتقرير الشركة أو التقرير المخصص لعربيات الهدر والشبهات) ═══════════ --}}
+                    @if(in_array($mode, ['company_report', 'analytics'], true) || (($onlySuspicious ?? false) && $mode !== 'comparisons'))
                         <div class="sec-head" style="{{ ($onlySuspicious ?? false) ? 'border-right-color:#dc2626; background:#fef2f2;' : '' }}">
                             <h3 style="{{ ($onlySuspicious ?? false) ? 'color:#991b1b;' : '' }}">
                                 @if($onlySuspicious ?? false)
@@ -1729,7 +1734,7 @@
                             <colgroup>
                                 <col style="width:3.5%;">
                                 <col style="width:10.5%;">
-                                <col style="width:{{ $showProfit ? '10%' : '14%' }};">
+                                <col style="width:{{ $showProfit ? '9%' : '14%' }};">
                                 <col style="width:11%;">
                                 <col style="width:7.5%;">
                                 <col style="width:7%;">
@@ -1737,7 +1742,7 @@
                                 <col style="width:8%;">
                                 <col style="width:9%;">
                                 @if($showProfit)
-                                    <col style="width:6.5%;">
+                                    <col style="width:7.5%;">
                                 @endif
                                 <col style="width:6.5%;">
                                 <col style="width:5.5%;">
@@ -1829,7 +1834,7 @@
                         </table>
 
                         {{-- ═══════════ 6. جدول ملخص شركات النقل ═══════════ --}}
-                        @if($selectedCompanyId === '' && $companySummary->count() > 1)
+                        @if(!($onlySuspicious ?? false) && $selectedCompanyId === '' && $companySummary->count() > 1)
                             <div class="sec-head">
                                 <h3>🏢 ملخص مسحوبات شركات النقل المتعاقدة</h3>
                                 <span>{{ $companySummary->count() }} شركات</span>
@@ -1919,7 +1924,8 @@
                         @endif
                     @endif
 
-                    {{-- ═══════════ 8. جدول سجل العمليات التفصيلي (مضبوط 100% بعرض الصفحة بالكامل بدون أي قص للأعمدة) ═══════════ --}}
+                    {{-- ═══════════ 8. جدول سجل العمليات التفصيلي (يُخفى تماماً في التقرير المخصص لعربيات الهدر والشبهات فقط) ═══════════ --}}
+                    @if(!($onlySuspicious ?? false))
                     @php
                         $hasCompCol = ($selectedCompanyId === '');
                         $driverPct  = ($hasCompCol && $showProfit) ? 9.0 : 10.5;
@@ -2078,6 +2084,7 @@
                             </tfoot>
                         </table>
                     </div>
+                    @endif
 
                 @endif
 
@@ -2112,9 +2119,33 @@
         </table>
     </div>
 
+    <div id="pdfTopToast" class="no-print" style="display:none; position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:99999; background:#1e293b; color:#fff; border:2px solid #f59e0b; padding:9px 18px; border-radius:999px; font-weight:800; font-size:12.5px; box-shadow:0 8px 24px rgba(0,0,0,0.28); align-items:center; gap:8px;"></div>
+
     <script>
         let isLandscape = {{ $defaultLandscape ? 'true' : 'false' }};
         let isLedgerHidden = {{ $mode === 'comparisons' ? 'true' : 'false' }};
+        let pdfToastTimer = null;
+
+        function openStationStatementFromPdf() {
+            const stId = @json($selectedStationId ?? '');
+            if (!stId) {
+                const el = document.getElementById('pdfTopToast');
+                if (el) {
+                    el.textContent = '⚠️ من فضلك اختر المحطة أولاً';
+                    el.style.display = 'inline-flex';
+                    clearTimeout(pdfToastTimer);
+                    pdfToastTimer = setTimeout(() => { el.style.display = 'none'; }, 2800);
+                }
+                const sel = document.querySelector('#pdfFilterForm select[name="filter_station"]');
+                if (sel) {
+                    sel.focus();
+                    sel.style.outline = '2px solid #f59e0b';
+                    setTimeout(() => { sel.style.outline = ''; }, 2000);
+                }
+                return;
+            }
+            window.location.href = {!! json_encode(route('gas.station_statement', array_filter(['station_id' => $selectedStationId ?: null, 'period' => $filterPeriod, 'filter_from' => $filterPeriod === 'custom' ? $resolvedFrom : null, 'filter_to' => $filterPeriod === 'custom' ? $resolvedTo : null], fn($v) => $v !== null))) !!};
+        }
 
         function switchReportMode(newMode) {
             document.getElementById('inp_mode').value = newMode;

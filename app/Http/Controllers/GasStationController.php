@@ -25,7 +25,7 @@ class GasStationController extends SystemController
             }
         }
 
-        if (!in_array($period, ['today', 'week', 'month', 'this_month', '3months', 'all', 'custom'], true)) {
+        if (!in_array($period, ['today', 'yesterday', 'week', 'month', 'this_month', '3months', 'all', 'custom'], true)) {
             $period = $defaultPeriod;
         }
 
@@ -39,6 +39,12 @@ class GasStationController extends SystemController
                 $from  = $today;
                 $to    = $today;
                 $label = 'اليوم (' . $today . ')';
+                break;
+            case 'yesterday':
+                $yesterday = now()->subDay()->toDateString();
+                $from  = $yesterday;
+                $to    = $yesterday;
+                $label = 'أمس (' . $yesterday . ')';
                 break;
             case 'week':
                 $from  = now()->subDays(7)->toDateString();
@@ -2299,14 +2305,15 @@ class GasStationController extends SystemController
         $companies = DB::table('transport_companies')->get();
         $hasSupersededCol = Schema::hasColumn('fuel_transactions', 'superseded_by');
 
-        // اختيار المحطة (الافتراضي: آخر محطة تم السحب منها)
+        // لا توجد محطة افتراضية — يجب اختيار المحطة أولاً
         $selectedStationId = trim((string) $request->input('station_id', $request->input('filter_station', '')));
-        if ($selectedStationId === '' || !$stations->firstWhere('id', (int) $selectedStationId)) {
-            $lastStationId = DB::table('fuel_transactions')->orderByDesc('id')->value('station_id');
-            $selectedStationId = (string) ($lastStationId ?: ($stations->first()->id ?? ''));
+        $station = ($selectedStationId !== '')
+            ? $stations->first(fn($s) => (string) $s->id === $selectedStationId)
+            : null;
+        if (!$station) {
+            $selectedStationId = '';
         }
-        $station = $stations->first(fn($s) => (string) $s->id === $selectedStationId);
-        $stationName = $station ? ($station->station_name ?? $station->name ?? 'المحطة') : 'المحطة';
+        $stationName = $station ? ($station->station_name ?? $station->name ?? 'المحطة') : 'لم يتم اختيار محطة';
 
         $periodInfo   = $this->resolveGasPeriod($request, 'month');
         $filterPeriod = $periodInfo['period'];
@@ -2322,7 +2329,7 @@ class GasStationController extends SystemController
 
         $showDetails  = $request->has('show_details')  ? $request->boolean('show_details')  : true;
         $showPayments = $request->has('show_payments') ? $request->boolean('show_payments') : true;
-        $showCompany  = $request->has('show_company')  ? $request->boolean('show_company')  : ($selectedCompanyId === '');
+        $showCompany  = $request->has('show_company')  ? $request->boolean('show_company')  : false;
 
         // ── 1) حركات المحطة خلال الفترة (المستحق للمحطة فقط total_to_station) ──
         $rows = collect();
