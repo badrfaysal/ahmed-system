@@ -400,9 +400,8 @@ function fp_seed_base_structure(PDO $pdo): void
         $add('1232', 'vf_2',         'محفظة 2',                       'VF 5432',         '01098765432', '1230', 'vf', 'asset', 'debit', 0, 0, 0, 42);
         $add('1233', 'vf_3',         'محفظة 3',                       'VF 7788',         '01055667788', '1230', 'vf', 'asset', 'debit', 0, 0, 0, 43);
 
-        $add('1240', 'grp_insta',    'إنستاباي والحساب المجمع',       'إنستاباي والمجمع', null, '1200', 'group', 'asset', 'debit', 1, 0, 1, 50);
+        $add('1240', 'grp_insta',    'إنستاباي',                      'إنستاباي',         null, '1200', 'group', 'asset', 'debit', 1, 0, 1, 50);
         $add('1241', 'insta_1',      'إنستاباي المحل',                'إنستاباي',         '01022334455 · shop@instapay', '1240', 'insta', 'asset', 'debit', 0, 0, 0, 51);
-        $add('1242', 'pool_main',    'الحساب المجمع',                 'الحساب المجمع',    'تجميع أرصدة المكن والمحافظ (خارج خزنة السيستم)', '1240', 'pool', 'asset', 'debit', 0, 0, 0, 52);
 
         $add('1300', 'grp_recv',     'المستحقات (لينا برّه)',         'المستحقات',       null, '1000', 'group', 'asset', 'debit', 1, 0, 1, 60);
         $add('1301', 'cust_recv',    'عملاء البيع الآجل',             'عملاء آجل',       null, '1300', 'recv',  'asset', 'debit', 0, 0, 1, 61);
@@ -577,6 +576,20 @@ function fp_ensure_3level_tree(PDO $pdo): void
                 INSERT INTO fp_accounts (code, slug, name, short_name, phone_or_meta, parent_id, ui_group, type, normal_side, is_group, allow_negative, is_system, sort_order)
                 VALUES ('1490', 'accum_depr', 'مجمع إهلاك الأصول الثابتة', 'مجمع الإهلاك', 'يُطرح من تكلفة الأصول الثابتة', ?, 'fixed', 'asset', 'credit', 0, 1, 1, 67)
             ")->execute([$fixedParentId]);
+        }
+    }
+
+    // Remove deprecated "الحساب المجمع" (pool) cleanly on existing installs
+    $pdo->exec("UPDATE fp_accounts SET name = 'إنستاباي', short_name = 'إنستاباي' WHERE slug = 'grp_insta' AND name LIKE '%المجمع%'");
+    $poolRows = $pdo->query("SELECT id, balance FROM fp_accounts WHERE ui_group = 'pool' OR slug = 'pool_main'")->fetchAll();
+    foreach ($poolRows as $pr) {
+        $pid = (int) $pr['id'];
+        $hasLines = (int) $pdo->query("SELECT COUNT(*) FROM fp_journal_lines WHERE account_id = {$pid}")->fetchColumn();
+        if ($hasLines === 0 && abs((float) $pr['balance']) < 0.005) {
+            $pdo->exec("DELETE FROM fp_budgets WHERE account_id = {$pid}");
+            $pdo->exec("DELETE FROM fp_accounts WHERE id = {$pid}");
+        } else {
+            $pdo->exec("UPDATE fp_accounts SET is_active = 0 WHERE id = {$pid}");
         }
     }
 }

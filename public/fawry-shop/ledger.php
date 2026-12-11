@@ -21,7 +21,7 @@ class FpDuplicateException extends RuntimeException
 
 class FawryLedger
 {
-    public const OP_GROUPS = ['cash', 'comp', 'shop', 'vf', 'insta', 'pool'];
+    public const OP_GROUPS = ['cash', 'comp', 'shop', 'vf', 'insta'];
     public const OWNER_ONLY_REFS = ['capital_deposit', 'owner_withdraw', 'manual_pay', 'balance_adjust'];
     public const EDITABLE_REFS = [
         'service', 'service_credit', 'topup',

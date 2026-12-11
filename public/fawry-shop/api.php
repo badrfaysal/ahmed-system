@@ -317,7 +317,7 @@ try {
                 $summary['equation_balanced'] = $integrity['equation_balanced'];
                 $summary['trial_balanced']    = $integrity['trial_balanced'];
             } else {
-                // Hide revenue/equity/expense/receivable/fixed balances from staff payload (allow cash + tools + pool)
+                // Hide revenue/equity/expense/receivable/fixed balances from staff payload (allow cash + tools)
                 $accounts = array_values(array_filter($accounts, fn($a) =>
                     ($a['type'] === 'asset' && !in_array($a['ui_group'], ['recv', 'group', 'fixed'], true)) || $a['ui_group'] === 'exp'
                 ));
@@ -2086,10 +2086,6 @@ try {
                     $tb['balance'] = fp_r2($tb['balance']);
                 }
                 unset($tb);
-                $poolBal = fp_r2($pdo->query("SELECT COALESCE(SUM(balance),0) FROM fp_accounts WHERE ui_group = 'pool' AND is_group = 0")->fetchColumn());
-                if ($poolBal > 0) {
-                    $toolsBreakdown[] = ['slug' => 'pool', 'name' => 'الحساب المجمع', 'color' => 'insta', 'balance' => $poolBal];
-                }
 
                 $dw = [];
                 $dp = [];
@@ -3635,7 +3631,6 @@ try {
                 'shop'  => ['grp_shop',  1220, 1229, 35],
                 'vf'    => ['grp_vf',    1230, 1239, 45],
                 'insta' => ['grp_insta', 1240, 1249, 55],
-                'pool'  => ['grp_insta', 1240, 1249, 56],
             ];
             if (isset($map[$uiGroup])) {
                 [$pSlug, $lo, $hi, $sort] = $map[$uiGroup];

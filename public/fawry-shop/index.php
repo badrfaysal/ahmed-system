@@ -2115,7 +2115,7 @@ try {
             <div class="table-card panel">
                 <h3>
                     <span>تحويل مبلغ من أي حساب أو خزنة إلى أي مكان (وتسوية عمولات آخر اليوم)</span>
-                    <small>نقل فوري بين الدرج، المكن، المحافظ، إنستاباي، والحساب المجمع بدون تغيير الربح أو رأس المال</small>
+                    <small>نقل فوري بين الدرج، المكن، المحافظ، وإنستاباي بدون تغيير الربح أو رأس المال</small>
                 </h3>
                 <div id="eodCardsWrap" class="tiles-grid" style="margin-bottom:12px;"></div>
                 <form onsubmit="submitEod(event)" class="amount-panel">
@@ -2583,7 +2583,6 @@ try {
 
                 <div class="table-card panel" style="border-right:4px solid #3c3a82;margin-bottom:12px;">
                     <h3><span>إعدادات eldaba AI</span><span class="badge b-gray" id="aiKeyStatusBadge">—</span></h3>
-                    <p style="font-size:0.79rem;color:var(--muted);margin-bottom:10px;">يُحفظ مفتاح التشغيل داخل قاعدة البيانات على السيرفر فقط ولا يُرفع على GitHub. عند رفع التعديلات للسيرفر أو عند تجديد المفتاح، الصقه هنا واضغط حفظ.</p>
                     <form onsubmit="saveAiKey(event)" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                         <input type="password" id="siAiKey" class="small-input" style="flex:1;min-width:240px;" autocomplete="off" placeholder="الصق مفتاح تشغيل eldaba AI الجديد هنا...">
                         <button type="submit" class="submit-btn is-sm">✓ حفظ المفتاح</button>
@@ -2995,7 +2994,7 @@ const fmtDt = s => s ? String(s).slice(0, 16).replace(' ', ' · ') : '';
 
 const CATS = {
     comp:['مكنة الشركة','blue'], shop:['مكنة المحل','teal'], vf:['فودافون كاش','vf'],
-    insta:['إنستاباي','insta'], pool:['الحساب المجمع','insta'], rep:['المندوب','rep'],
+    insta:['إنستاباي','insta'], rep:['المندوب','rep'],
     cash:['الخزنة','green'], transfer:['تحويل / تسوية','insta'], debt:['تحصيل / سداد','rep']
 };
 
@@ -3662,7 +3661,7 @@ async function refreshBootstrap() {
     renderStep1Tiles();
 
     if (!trFromId || !accById(trFromId)) trFromId = (accBySlug('comp_2') || opAccounts()[0] || {}).id || null;
-    if (!trToId || !accById(trToId) || trToId === trFromId) trToId = (accBySlug('pool_main') || opAccounts().find(a => a.id !== trFromId) || {}).id || null;
+    if (!trToId || !accById(trToId) || trToId === trFromId) trToId = (opAccounts().find(a => a.id !== trFromId) || {}).id || null;
 }
 
 const LEDGER_INTRO_KEY = 'fp_ledger_intro_hide_v1';
@@ -4127,12 +4126,11 @@ function renderHome() {
     }
 
     document.getElementById('homeGroupsGrid').innerHTML = activeTools().map(t => {
-        const isInsta = t.slug === 'insta';
-        const list = isInsta ? [...accsByGroup('insta'), ...accsByGroup('pool')] : accsByGroup(t.slug);
+        const list = accsByGroup(t.slug);
         const sumV = r2(list.reduce((a, x) => a + x.balance, 0));
         const withMeta = ['vf', 'insta'].includes(t.slug) || !t.is_system;
-        const cardTitle = t.slug === 'vf' ? 'محافظ فودافون كاش' : isInsta ? 'إنستاباي والحساب المجمع' : t.name;
-        const cardHint  = t.slug === 'vf' ? `${list.length} محافظ نشطة` : isInsta ? 'تحويل لحظي وحساب التجميع' : `${list.length} حسابات نشطة`;
+        const cardTitle = t.slug === 'vf' ? 'محافظ فودافون كاش' : t.name;
+        const cardHint  = t.slug === 'vf' ? `${list.length} محافظ نشطة` : t.slug === 'insta' ? 'تحويل لحظي' : `${list.length} حسابات نشطة`;
         return `
             <div class="group-card g-${esc(t.color)}">
                 <div class="group-top">
@@ -4142,7 +4140,7 @@ function renderHome() {
                     <div class="group-total num maskable" style="color:var(--${esc(t.color)});">${fmt(sumV)}<span class="cur">ج</span></div>
                 </div>
                 <div class="sub-list">${list.map(a => `
-                    <button class="sub-tile" onclick="${a.ui_group === 'pool' ? "go('transfer')" : `jumpTo('${esc(t.slug)}',${a.id})`}">
+                    <button class="sub-tile" onclick="jumpTo('${esc(t.slug)}',${a.id})">
                         <div><span class="sub-name">${esc(a.name)}</span>${withMeta && a.phone_or_meta ? `<span class="sub-phone">${esc(a.phone_or_meta)}</span>` : ''}</div>
                         <span class="sub-bal num maskable">${fmt(a.balance)}<span class="cur">ج</span></span>
                     </button>`).join('') || `<div class="empty" style="padding:10px 4px;font-size:0.75rem;">لا توجد حسابات فرعية بعد</div>`}</div>
@@ -4260,7 +4258,7 @@ function renderStep3(stepNum) {
         if (tool.allow_topup === 1) {
             tiles.push({ id: 'topup', title: 'تعبئة / شحن رصيد', sub: 'كاش / آجل / مقدم / إنستاباي', tag: 'تغذية', cls: 't-rep' });
         }
-        tiles.push({ id: 'go_transfer', title: 'تحويل مباشر / تسوية', sub: 'لحساب آخر أو للدرج أو المجمع', tag: 'تحويل', cls: 't-insta' });
+        tiles.push({ id: 'go_transfer', title: 'تحويل مباشر / تسوية', sub: 'لحساب آخر أو للدرج', tag: 'تحويل', cls: 't-insta' });
         s3t.className = tiles.length >= 4 ? 'tiles-grid cols-2' : 'tiles-grid';
     } else if (st.cat === 'rep') {
         document.getElementById('step3Title').textContent = 'اختار حركة المندوب (تصفية تلقائية بدون سالب)';
@@ -4588,8 +4586,8 @@ function resetEntry() {
 function renderRail() {
     const s = APP.summary;
     const toolRows = activeTools().map(t => {
-        const val = t.slug === 'insta' ? r2(sumGroup('insta') + sumGroup('pool')) : sumGroup(t.slug);
-        const lbl = t.slug === 'insta' ? 'إنستاباي / المجمع' : t.name;
+        const val = sumGroup(t.slug);
+        const lbl = t.name;
         return `<div class="rail-row"><span><span class="dot" style="background:var(--${esc(t.color)});"></span> ${esc(lbl)}</span><strong style="color:var(--${esc(t.color)});">${fmt(val)} ج</strong></div>`;
     }).join('');
     const openReps = repParties().filter(p => p.rep_advance > 0 || p.rep_debt > 0);
@@ -7648,7 +7646,7 @@ async function renderSettings() {
         <option value="machines">المكنتين (الشركة + المحل)</option>
         <option value="all_tools">كل الأدوات والمكن والمحافظ</option>
         ${toolOpts}`;
-    document.getElementById('naGroup').innerHTML = `${toolOpts}<option value="pool">حساب مجمع</option>`;
+    document.getElementById('naGroup').innerHTML = toolOpts;
 
     document.getElementById('srvGroup').innerHTML = APP.groups.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('');
 
