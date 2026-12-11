@@ -667,6 +667,15 @@
                 <span>تقرير شركة النقل الأسبوعي (PDF)</span>
             </a>
 
+            <button type="button"
+                    onclick="openStationStatementPdf(document.getElementById('station_id_hidden')?.value || '')"
+                    class="btn btn-success fw-bold px-3 py-2 rounded-3 shadow-sm d-inline-flex align-items-center gap-2"
+                    style="background: linear-gradient(135deg, #059669 0%, #065f46 100%); border: none;"
+                    title="إصدار كشف حساب رسمي لمحطة الوقود (البنزينة) لإرساله للمحطة">
+                <i class="fa fa-gas-pump text-warning"></i>
+                <span>كشف حساب المحطة (PDF)</span>
+            </button>
+
             <button type="button" class="btn btn-outline-secondary fw-bold px-3 py-2 rounded-3 shadow-sm d-inline-flex align-items-center gap-2" onclick="openRadarSettingsModal()" title="انقر لضبط معايير رادار كشف الشبهات والهدر ونسبة السماح">
                 <i class="fa fa-sliders text-primary"></i>
                 <span>معايير الرادار</span>
@@ -1171,6 +1180,9 @@
                     </div>
                     <div style="text-align: end;">
                         <div style="color: var(--c-danger); font-weight: 700; font-size: 1.6rem;"><span id="debts_station_val">0</span> <span style="font-size:0.9rem;">ج</span></div>
+                        <button type="button" class="btn btn-xs btn-outline-success fw-bold mt-1" onclick="openStationStatementPdf(document.getElementById('station_id_hidden')?.value || '')">
+                            <i class="fa fa-file-invoice me-1"></i> كشف حساب المحطة PDF
+                        </button>
                     </div>
                 </div>
             </div>
@@ -1305,6 +1317,10 @@
                     <button type="button" class="btn btn-sm btn-dark fw-bold px-3 py-2 shadow-sm d-inline-flex align-items-center gap-1" onclick="openGasPdfExport('logs')">
                         <i class="fa fa-table-list text-info"></i>
                         <span>تصدير السجل PDF</span>
+                    </button>
+                    <button type="button" class="btn btn-sm fw-bold px-3 py-2 shadow-sm d-inline-flex align-items-center gap-1 text-white" style="background:linear-gradient(135deg,#059669,#065f46); border:none;" onclick="openStationStatementPdf()">
+                        <i class="fa fa-gas-pump text-warning"></i>
+                        <span>كشف حساب المحطة PDF</span>
                     </button>
                 </div>
             </div>
@@ -3384,6 +3400,24 @@
 
     function printDrivvoReport() {
         openGasPdfExport('analytics');
+    }
+
+    function openStationStatementPdf(customStationId) {
+        const params = new URLSearchParams();
+        const stationVal = (customStationId !== undefined && customStationId !== '')
+            ? customStationId
+            : (document.getElementById('analytics_filter_station')?.value || document.getElementById('station_id_hidden')?.value || '');
+        const periodVal  = document.getElementById('analytics_period_input')?.value || 'month';
+        const fromVal    = document.getElementById('analytics_filter_from')?.value || '';
+        const toVal      = document.getElementById('analytics_filter_to')?.value || '';
+
+        if (stationVal) params.set('station_id', stationVal);
+        params.set('period', periodVal);
+        if (periodVal === 'custom') {
+            if (fromVal) params.set('filter_from', fromVal);
+            if (toVal)   params.set('filter_to', toVal);
+        }
+        window.open(`{{ route('gas.station_statement') }}?` + params.toString(), '_blank');
     }
 
     // ── فتح نافذة رادار كشف الشبهات والهدر ──

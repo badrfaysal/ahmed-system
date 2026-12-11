@@ -2288,6 +2288,246 @@ class GasStationController extends SystemController
     }
 
     /**
+     * ⛽ كشف حساب محطة الوقود (تقرير موجه للمحطة نفسها)
+     * - يعرض فقط ما يخص المحطة: اللترات المسحوبة بسعر المحطة + العهد النقدية المصروفة من المحطة
+     * - لا يعرض أي أسعار أو أرباح داخلية خاصة بشركات النقل
+     * - يتضمن كشف رصيد الحساب (رصيد سابق + مسحوبات الفترة − المسدد = الرصيد المستحق) والدفعات المسددة للمحطة
+     */
+    public function exportStationStatement(Request $request)
+    {
+        $stations  = DB::table('gas_stations')->orderBy('id')->get();
+        $companies = DB::table('transport_companies')->get();
+        $hasSupersededCol = Schema::hasColumn('fuel_transactions', 'superseded_by');
+
+        // اختيار المحطة (الافتراضي: آخر محطة تم السحب منها)
+        $selectedStationId = trim((string) $request->input('station_id', $request->input('filter_station', '')));
+        if ($selectedStationId === '' || !$stations->firstWhere('id', (int) $selectedStationId)) {
+            $lastStationId = DB::table('fuel_transactions')->orderByDesc('id')->value('station_id');
+            $selectedStationId = (string) ($lastStationId ?: ($stations->first()->id ?? ''));
+        }
+        $station = $stations->first(fn($s) => (string) $s->id === $selectedStationId);
+        $stationName = $station ? ($station->station_name ?? $station->name ?? 'المحطة') : 'المحطة';
+
+        $periodInfo   = $this->resolveGasPeriod($request, 'month');
+        $filterPeriod = $periodInfo['period'];
+        $resolvedFrom = $periodInfo['from'];
+        $resolvedTo   = $periodInfo['to'];
+        $periodLabel  = $periodInfo['label'];
+
+        $rawCompany = (string) $request->input('filter_company', '');
+        $selectedCompanyId = ($rawCompany === 'all') ? '' : trim($rawCompany);
+        $selectedCompany = $selectedCompanyId !== ''
+            ? $companies->first(fn($c) => (string) $c->id === $selectedCompanyId)
+            : null;
+
+        $showDetails  = $request->has('show_details')  ? $request->boolean('show_details')  : true;
+        $showPayments = $request->has('show_payments') ? $request->boolean('show_payments') : true;
+        $showCompany  = $request->has('show_company')  ? $request->boolean('show_company')  : ($selectedCompanyId === '');
+
+        // ── 1) حركات المحطة خلال الفترة (المستحق للمحطة فقط total_to_station) ──
+        $rows = collect();
+        if ($station) {
+            $txQuery = DB::table('fuel_transactions as ft')
+                ->leftJoin('transport_companies as tc', 'ft.company_id', '=', 'tc.id')
+                ->where('ft.station_id', $station->id)
+                ->where('ft.total_to_station', '>', 0)
+                ->select(
+                    'ft.id', 'ft.created_at', 'ft.car_number', 'ft.driver_name', 'ft.liters', 'ft.cash_advance',
+                    'ft.discount_price_at_time', 'ft.market_price_at_time', 'ft.total_to_station', 'ft.notes',
+                    DB::raw("COALESCE(tc.company_name, '—') as company_name")
+                )
+                ->orderBy('ft.created_at')
+                ->orderBy('ft.id');
+
+            if ($hasSupersededCol) {
+                $txQuery->whereNull('ft.superseded_by');
+            }
+            if ($selectedCompanyId !== '') {
+                $txQuery->where('ft.company_id', $selectedCompanyId);
+            }
+            if ($resolvedFrom) {
+                $txQuery->whereDate('ft.created_at', '>=', $resolvedFrom);
+            }
+            if ($resolvedTo) {
+                $txQuery->whereDate('ft.created_at', '<=', $resolvedTo);
+            }
+
+            $rows = $txQuery->get()->map(function ($t) {
+                $liters    = round((float) ($t->liters ?? 0), 2);
+                $toStation = round((float) ($t->total_to_station ?? 0), 2);
+                $price     = (float) ($t->discount_price_at_time ?: $t->market_price_at_time ?: 0);
+
+                if ($liters > 0 && $price > 0) {
+                    $fuelValue = min($toStation, round($liters * $price, 2));
+                    $cash      = max(0, round($toStation - $fuelValue, 2));
+                } elseif ($liters > 0) {
+                    $fuelValue = $toStation;
+                    $cash      = 0;
+                    $price     = $liters > 0 ? round($toStation / $liters, 2) : 0;
+                } else {
+                    $fuelValue = 0;
+                    $cash      = $toStation;
+                    $price     = 0;
+                }
+
+                $t->liters_val  = $liters;
+                $t->price_val   = round($price, 2);
+                $t->fuel_value  = $fuelValue;
+                $t->station_cash = $cash;
+                $t->due         = $toStation;
+                $t->kind        = ($fuelValue > 0 && $cash > 0) ? 'mixed' : ($fuelValue > 0 ? 'fuel' : 'cash');
+                $t->car_label   = ($t->car_number && $t->car_number !== '-') ? $t->car_number : '—';
+                return $t;
+            });
+        }
+
+        $fuelRows = $rows->filter(fn($r) => $r->liters_val > 0);
+        $summary = (object) [
+            'ops'         => $rows->count(),
+            'fuel_ops'    => $fuelRows->count(),
+            'cash_ops'    => $rows->filter(fn($r) => $r->station_cash > 0)->count(),
+            'liters'      => round($rows->sum('liters_val'), 2),
+            'fuel_value'  => round($rows->sum('fuel_value'), 2),
+            'cash'        => round($rows->sum('station_cash'), 2),
+            'due'         => round($rows->sum('due'), 2),
+            'trucks'      => $rows->map(fn($r) => $r->car_label !== '—' ? $r->car_label : $r->driver_name)->filter()->unique()->count(),
+            'avg_price'   => 0,
+        ];
+        $summary->avg_price = $summary->liters > 0 ? round($summary->fuel_value / $summary->liters, 2) : 0;
+
+        // ── 2) ملخص يومي للمطابقة السريعة مع دفاتر المحطة ──
+        $dailySummary = $rows->groupBy(fn($r) => substr((string) $r->created_at, 0, 10))
+            ->map(fn($g, $d) => (object) [
+                'date'       => $d,
+                'ops'        => $g->count(),
+                'liters'     => round($g->sum('liters_val'), 2),
+                'fuel_value' => round($g->sum('fuel_value'), 2),
+                'cash'       => round($g->sum('station_cash'), 2),
+                'due'        => round($g->sum('due'), 2),
+            ])->values();
+
+        // ── 3) كشف رصيد حساب المحطة (من دفتر ديون المحطة + السدادات) ──
+        $ledger = (object) [
+            'opening' => 0.0, 'charges' => 0.0, 'paid' => 0.0, 'discount' => 0.0,
+            'closing' => 0.0, 'current' => 0.0, 'has_opening' => (bool) $resolvedFrom,
+        ];
+        $payments = collect();
+
+        if ($station) {
+            $stationDebtsQ = function () use ($station, $stationName) {
+                return DB::table('company_debts as cd')
+                    ->where('cd.category', 'وقود')
+                    ->where(function ($q) use ($station, $stationName) {
+                        $q->where(function ($q1) use ($station) {
+                            $q1->where('cd.source_type', 'fuel_transaction')
+                               ->whereExists(function ($s) use ($station) {
+                                   $s->from('fuel_transactions as fx')
+                                     ->whereColumn('fx.id', 'cd.source_id')
+                                     ->where('fx.station_id', $station->id);
+                               });
+                        })->orWhere(function ($q2) use ($stationName) {
+                            $q2->where(function ($x) {
+                                $x->whereNull('cd.source_type')->orWhere('cd.source_type', '!=', 'fuel_transaction');
+                            })->where('cd.creditor_name', $stationName);
+                        });
+                    });
+            };
+
+            $debtIds = $stationDebtsQ()->pluck('cd.id')->all();
+
+            $fromTs = $resolvedFrom ? $resolvedFrom . ' 00:00:00' : null;
+            $toTs   = $resolvedTo ? $resolvedTo . ' 23:59:59' : null;
+
+            $paymentsQ = function () use ($debtIds) {
+                return DB::table('financial_transactions as f')
+                    ->where('f.ref_type', 'company_debt_payment')
+                    ->where('f.status', 'active')
+                    ->whereIn('f.ref_id', $debtIds ?: [0]);
+            };
+            $discountQ = function () use ($debtIds) {
+                return DB::table('financial_transactions as d')
+                    ->where('d.status', 'active')
+                    ->where(function ($q) use ($debtIds) {
+                        $q->where(function ($q1) use ($debtIds) {
+                            $q1->where('d.ref_type', 'company_debt_payment_discount')
+                               ->whereIn('d.ref_id', function ($s) use ($debtIds) {
+                                   $s->select('p.id')->from('financial_transactions as p')
+                                     ->where('p.ref_type', 'company_debt_payment')
+                                     ->whereIn('p.ref_id', $debtIds ?: [0]);
+                               });
+                        })->orWhere(function ($q2) use ($debtIds) {
+                            $q2->where('d.ref_type', 'earned_discount')->whereIn('d.ref_id', $debtIds ?: [0]);
+                        });
+                    });
+            };
+
+            if ($fromTs) {
+                $chargesBefore = (float) DB::table('company_debts')->whereIn('id', $debtIds ?: [0])->where('created_at', '<', $fromTs)->sum('total_amount');
+                $paidBefore    = (float) $paymentsQ()->where('f.created_at', '<', $fromTs)->sum('f.amount');
+                $discBefore    = (float) $discountQ()->where('d.created_at', '<', $fromTs)->sum('d.amount');
+                $ledger->opening = round($chargesBefore - $paidBefore - $discBefore, 2);
+            }
+
+            $chargesQ = DB::table('company_debts')->whereIn('id', $debtIds ?: [0]);
+            $paidQ    = $paymentsQ();
+            $discQ    = $discountQ();
+            if ($fromTs) {
+                $chargesQ->where('created_at', '>=', $fromTs);
+                $paidQ->where('f.created_at', '>=', $fromTs);
+                $discQ->where('d.created_at', '>=', $fromTs);
+            }
+            if ($toTs) {
+                $chargesQ->where('created_at', '<=', $toTs);
+                $paidQ->where('f.created_at', '<=', $toTs);
+                $discQ->where('d.created_at', '<=', $toTs);
+            }
+
+            $ledger->charges  = round((float) $chargesQ->sum('total_amount'), 2);
+            $ledger->paid     = round((float) (clone $paidQ)->sum('f.amount'), 2);
+            $ledger->discount = round((float) (clone $discQ)->sum('d.amount'), 2);
+            $ledger->closing  = round($ledger->opening + $ledger->charges - $ledger->paid - $ledger->discount, 2);
+            $ledger->current  = round((float) DB::table('company_debts')->whereIn('id', $debtIds ?: [0])->sum('remaining_balance'), 2);
+
+            // تجميع الدفعات (السداد الجماعي يُسجل سطراً لكل دين — نجمعه كدفعة واحدة)
+            $discByMoment = (clone $discQ)
+                ->selectRaw('d.created_at as m, SUM(d.amount) as s')
+                ->groupBy('d.created_at')
+                ->pluck('s', 'm');
+
+            $payments = (clone $paidQ)
+                ->leftJoin('accounts as a', 'a.id', '=', 'f.from_account_id')
+                ->selectRaw("f.created_at, f.from_account_id, COALESCE(a.account_name, '—') as account_name, COUNT(*) as items, SUM(f.amount) as amount")
+                ->groupBy('f.created_at', 'f.from_account_id', 'a.account_name')
+                ->orderBy('f.created_at')
+                ->get()
+                ->map(function ($p) use (&$discByMoment) {
+                    $p->amount   = round((float) $p->amount, 2);
+                    $p->discount = round((float) ($discByMoment[$p->created_at] ?? 0), 2);
+                    unset($discByMoment[$p->created_at]);
+                    return $p;
+                });
+
+            // خصومات مكتسبة مستقلة بدون دفعة نقدية في نفس اللحظة
+            foreach ($discByMoment as $m => $s) {
+                if ((float) $s <= 0) continue;
+                $payments->push((object) [
+                    'created_at' => $m, 'from_account_id' => null, 'account_name' => 'خصم / تسوية',
+                    'items' => 1, 'amount' => 0.0, 'discount' => round((float) $s, 2),
+                ]);
+            }
+            $payments = $payments->sortBy('created_at')->values();
+        }
+
+        return view('gas_station_statement_pdf', compact(
+            'stations', 'companies', 'station', 'stationName', 'selectedStationId',
+            'selectedCompanyId', 'selectedCompany',
+            'filterPeriod', 'resolvedFrom', 'resolvedTo', 'periodLabel',
+            'showDetails', 'showPayments', 'showCompany',
+            'rows', 'summary', 'dailySummary', 'ledger', 'payments'
+        ));
+    }
+
+    /**
      * مزامنة وإعادة حساب رحلات الوقود بحيث تُسجل المسافة المقطوعة (كم) وكفاءة الاستهلاك (كم/لتر)
      * وتكلفة الكيلومتر (ج/كم) على التفويلة السابقة (التي تحمل آخر محطة، آخر سائق، وآخر وجهة)،
      * بينما تظل التفويلة الأحدث "رحلة جارية" بانتظار التفويلة التي تليها.

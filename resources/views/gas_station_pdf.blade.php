@@ -764,6 +764,9 @@
                     <button type="button" class="btn-ctrl btn-pdf" onclick="window.print()">
                         <i class="fa fa-file-pdf"></i> طباعة / حفظ كملف PDF
                     </button>
+                    <a href="{{ route('gas.station_statement', array_filter(['station_id' => $selectedStationId ?: null, 'period' => $filterPeriod, 'filter_from' => $filterPeriod === 'custom' ? $resolvedFrom : null, 'filter_to' => $filterPeriod === 'custom' ? $resolvedTo : null], fn($v) => $v !== null)) }}" class="btn-ctrl btn-secondary-ctrl">
+                        <i class="fa fa-gas-pump"></i> كشف حساب المحطة
+                    </a>
                     <a href="{{ route('gas.index', array_filter(['tab' => $mode === 'comparisons' ? 'comparison' : 'analytics', 'only_suspicious' => ($onlySuspicious ?? false) ? 1 : null], fn($v) => $v !== null)) }}" class="btn-ctrl btn-secondary-ctrl">
                         <i class="fa fa-arrow-right"></i> العودة للبنزينة
                     </a>
