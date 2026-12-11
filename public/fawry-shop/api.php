@@ -3138,43 +3138,37 @@ try {
                     $ts = strtotime("+{$i} month", $baseMonthTs);
                     $fY = (int) date('Y', $ts);
                     $fM = (int) date('n', $ts);
-                    $mPlanRev = 0.0; $mPlanExp = 0.0;
-                    if ($fY === $year) {
-                        foreach ($items as $it) {
-                            if ($it['type'] === 'revenue') $mPlanRev += $it['months'][$fM]['planned'];
-                            else $mPlanExp += $it['months'][$fM]['planned'];
-                        }
-                    }
-                    $projIn  = fp_r2($mPlanRev > 0 ? $mPlanRev : $histMonthlyRev);
-                    $projOut = fp_r2($mPlanExp > 0 ? $mPlanExp : $histMonthlyExp);
                     $debtIn  = ($i === 0) ? fp_r2($openRecv * 0.6) : (($i === 1) ? fp_r2($openRecv * 0.4) : 0.0);
                     $debtOut = ($i === 0) ? fp_r2($openPay * 0.6)  : (($i === 1) ? fp_r2($openPay * 0.4)  : 0.0);
 
-                    $netM = fp_r2(($projIn + $debtIn) - ($projOut + $debtOut));
+                    // Realistic Cash Forecast strictly from actual last-90-days performance + open receivables/payables
+                    $netM    = fp_r2(($histMonthlyRev + $debtIn) - ($histMonthlyExp + $debtOut));
                     $runCash = fp_r2($runCash + $netM);
                     $forecast[] = [
                         'ym'       => sprintf('%04d-%02d', $fY, $fM),
                         'label'    => $arMonths[$fM] . ' ' . $fY,
-                        'inflow'   => fp_r2($projIn + $debtIn),
-                        'outflow'  => fp_r2($projOut + $debtOut),
+                        'inflow'   => fp_r2($histMonthlyRev + $debtIn),
+                        'outflow'  => fp_r2($histMonthlyExp + $debtOut),
                         'net'      => $netM,
                         'end_cash' => $runCash,
-                        'status'   => $runCash < 0 ? 'deficit' : ($netM < 0 && $runCash < ($projOut * 0.5) ? 'tight' : 'ok'),
+                        'status'   => $runCash < 0 ? 'deficit' : ($netM < 0 && $runCash < ($histMonthlyExp * 0.5) ? 'tight' : 'ok'),
                     ];
                 }
 
                 fp_json([
-                    'ok'           => true,
-                    'view'         => 'budget',
-                    'year'         => $year,
-                    'items'        => $items,
-                    'tot_plan_rev' => $totPlanRev,
-                    'tot_act_rev'  => $totActRev,
-                    'tot_plan_exp' => $totPlanExp,
-                    'tot_act_exp'  => $totActExp,
-                    'alerts'       => $alerts,
-                    'cur_cash'     => $curCashNow,
-                    'forecast'     => $forecast,
+                    'ok'               => true,
+                    'view'             => 'budget',
+                    'year'             => $year,
+                    'items'            => $items,
+                    'tot_plan_rev'     => $totPlanRev,
+                    'tot_act_rev'      => $totActRev,
+                    'tot_plan_exp'     => $totPlanExp,
+                    'tot_act_exp'      => $totActExp,
+                    'alerts'           => $alerts,
+                    'cur_cash'         => $curCashNow,
+                    'hist_monthly_rev' => $histMonthlyRev,
+                    'hist_monthly_exp' => $histMonthlyExp,
+                    'forecast'         => $forecast,
                 ]);
             }
 

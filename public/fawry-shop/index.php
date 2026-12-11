@@ -6980,10 +6980,11 @@ function renderBudgetAndForecast(d) {
         ? `<div class="audit-box" style="background:var(--red-bg);border-color:#e5b8b2;color:var(--red);"><b>⚠ تنبيه تجاوز سقف الموازنة (${d.alerts.length} بند):</b><ul>${d.alerts.map(a => `<li><b>${esc(a.name)}</b>: المستهدف ${fmt(a.planned)} ج · الفعلي ${fmt(a.actual)} ج (تجاوز بـ <b>+${fmt(a.over)} ج</b>)</li>`).join('')}</ul></div>`
         : '';
 
-    const deficitCount = (d.forecast || []).filter(f => f.status === 'deficit').length;
-    const tightCount   = (d.forecast || []).filter(f => f.status === 'tight').length;
+    const fcList = d.forecast || [];
+    const deficitCount = fcList.filter(f => f.status === 'deficit').length;
+    const tightCount   = fcList.filter(f => f.status === 'tight').length;
     const fcWarn = deficitCount > 0
-        ? `<div class="audit-box" style="background:var(--red-bg);border-color:#e5b8b2;color:var(--red);"><b>⚠ تحذير عجز سيولة متوقع:</b> يوجد ${deficitCount} شهر في الـ 12 شهراً القادمة قد ينخفض فيه الكاش عن الصفر بناءً على التوقعات الحالية.</div>`
+        ? `<div class="audit-box" style="background:var(--red-bg);border-color:#e5b8b2;color:var(--red);"><b>⚠ تحذير عجز سيولة متوقع:</b> يوجد ${deficitCount} شهر في الـ 12 شهراً القادمة قد ينخفض فيه الكاش عن الصفر بناءً على أدائك الفعلي.</div>`
         : (tightCount > 0 ? `<div class="audit-box"><b>تنبيه سيولة:</b> يوجد ${tightCount} شهر متوقع فيها انخفاض حاد في هامش السيولة.</div>` : '');
 
     const revItems = (d.items || []).filter(i => i.type === 'revenue');
@@ -7014,7 +7015,7 @@ function renderBudgetAndForecast(d) {
             <div class="acc-kpi is-blue"><small>إجمالي مستهدف الإيرادات (${d.year})</small><strong>${fmt(d.tot_plan_rev)} ج</strong><span class="sub">الفعلي المحقق: ${fmt(d.tot_act_rev)} ج</span></div>
             <div class="acc-kpi is-red"><small>سقف المصروفات المخططة (${d.year})</small><strong>${fmt(d.tot_plan_exp)} ج</strong><span class="sub">الفعلي المصروف: ${fmt(d.tot_act_exp)} ج</span></div>
             <div class="acc-kpi is-green"><small>صافي الربح المستهدف</small><strong>${fmt(r2(d.tot_plan_rev - d.tot_plan_exp))} ج</strong><span class="sub">صافي الربح الفعلي: ${fmt(r2(d.tot_act_rev - d.tot_act_exp))} ج</span></div>
-            <div class="acc-kpi"><small>السيولة النقدية الحالية (نقطة التوقع)</small><strong>${fmt(d.cur_cash)} ج</strong><span class="sub">متوقع بعد 12 شهر: ${fmt((d.forecast||[]).slice(-1)[0]?.end_cash ?? d.cur_cash)} ج</span></div>
+            <div class="acc-kpi"><small>السيولة النقدية الحالية (نقطة التوقع)</small><strong>${fmt(d.cur_cash)} ج</strong><span class="sub">متوقع بعد 12 شهر (بالفعلي): ${fmt(fcList.slice(-1)[0]?.end_cash ?? d.cur_cash)} ج</span></div>
         </div>
         ${alertsHtml}
         <div class="table-card panel">
@@ -7038,11 +7039,17 @@ function renderBudgetAndForecast(d) {
 
         ${fcWarn}
         <div class="table-card panel">
-            <h3><span>توقع السيولة للـ 12 شهر القادمة (Cash Forecast)</span><small>يسحب المستهدف/المتوسط الشهري + الأرصدة الآجلة المفتوحة</small></h3>
+            <h3>
+                <span>توقع السيولة للـ 12 شهر القادمة (حسب الأداء الفعلي)</span>
+                <span class="badge b-teal">توقع واقعي</span>
+            </h3>
+            <div style="font-size:0.77rem;color:var(--muted);margin-bottom:10px;padding:7px 11px;background:var(--soft);border-radius:9px;">
+                محسوب بناءً على <b>متوسط أدائك الفعلي لآخر 90 يوم فقط</b> (إيراد شهري ${fmt(d.hist_monthly_rev ?? 0)} ج · مصروف شهري ${fmt(d.hist_monthly_exp ?? 0)} ج) + الأرصدة الآجلة والديون المفتوحة حالياً.
+            </div>
             <div class="table-wrap">
                 <table>
                     <thead><tr><th>الشهر</th><th>متحصلات متوقعة</th><th>التزامات ومصروفات متوقعة</th><th>صافي الشهر</th><th>الرصيد النقدي المتوقع</th><th>الحالة</th></tr></thead>
-                    <tbody>${(d.forecast || []).map(f => `<tr>
+                    <tbody>${fcList.map(f => `<tr>
                         <td><b>${esc(f.label)}</b></td>
                         <td class="pos">+${fmt(f.inflow)} ج</td>
                         <td class="neg">−${fmt(f.outflow)} ج</td>
