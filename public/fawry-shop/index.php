@@ -273,11 +273,14 @@ try {
         .acc-period-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
         .acc-period-card { background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r-lg); padding: 12px 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px; }
         .acc-period-card.is-closed { background: #fbf8f4; border-color: #e2c99d; }
-        .acc-tree-l1 { border: 1.5px solid var(--line); border-radius: var(--r-xl); margin-bottom: 12px; overflow: hidden; background: var(--card); box-shadow: var(--shadow); }
-        .acc-tree-l1-h { padding: 11px 15px; background: var(--soft); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 0.9rem; color: var(--accent-dark); }
+        .acc-tree-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 14px; align-items: stretch; }
+        .acc-tree-l1 { border: 1.5px solid var(--line); border-radius: var(--r-xl); margin-bottom: 0; overflow: hidden; background: var(--card); box-shadow: var(--shadow); display: flex; flex-direction: column; }
+        .acc-tree-l1-h { padding: 12px 16px; background: var(--soft); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-weight: 800; font-size: 0.95rem; color: var(--accent-dark); }
+        .acc-tree-l1-sub { display: block; font-size: 0.74rem; font-weight: 500; color: var(--muted); margin-top: 2px; }
+        .acc-tree-l1-f { padding: 10px 16px; background: #f8faf9; border-top: 1.5px solid var(--line); display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 0.86rem; color: var(--accent-dark); margin-top: auto; }
         .acc-tree-l2 { padding: 9px 15px; border-bottom: 1px solid var(--soft); background: #fafcfb; font-weight: 800; font-size: 0.8rem; color: var(--ink); display: flex; align-items: center; justify-content: space-between; }
-        .acc-tree-l3 { padding: 7px 30px 7px 14px; border-bottom: 1px solid var(--soft); font-size: 0.78rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-        .acc-tree-l3:last-child { border-bottom: none; }
+        .acc-tree-l3 { padding: 9px 16px; border-bottom: 1px solid var(--soft); font-size: 0.82rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+        .acc-tree-l3:last-of-type { border-bottom: none; }
         @media (max-width: 1080px) { .acc-kpis { grid-template-columns: repeat(2, 1fr); } .acc-cfo-grid { grid-template-columns: repeat(3, 1fr); } .acc-period-grid { grid-template-columns: repeat(2, 1fr); } }
         @media (max-width: 820px) { .acc-grid-2, .acc-proof-grid { grid-template-columns: 1fr; } .acc-cfo-grid { grid-template-columns: repeat(2, 1fr); } }
         @media (max-width: 560px) { .acc-period-grid { grid-template-columns: 1fr; } }
@@ -1442,6 +1445,111 @@ try {
                 animation: none !important; transition: none !important;
             }
         }
+        /* ── Animated Ledger Intro Curtain (دليل القوائم المحاسبية) ── */
+        .li-overlay {
+            position: fixed; inset: 0; z-index: 950;
+            display: flex; align-items: center; justify-content: center;
+            padding: 20px 18px;
+            background: linear-gradient(155deg, rgba(20, 56, 56, 0.96) 0%, rgba(34, 96, 95, 0.95) 52%, rgba(19, 44, 48, 0.97) 100%);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            clip-path: inset(0 0 100% 0);
+            opacity: 0; pointer-events: none;
+            transition: clip-path 0.56s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+            overflow-y: auto;
+        }
+        .li-overlay.is-open { clip-path: inset(0 0 0 0); opacity: 1; pointer-events: auto; }
+        .li-beam {
+            position: fixed; top: 0; left: 0; right: 0; height: 4px;
+            background: linear-gradient(90deg, var(--gold), #7ce2d4, var(--gold));
+            transform: scaleX(0); transform-origin: right center;
+            transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+        }
+        .li-overlay.is-open .li-beam { transform: scaleX(1); }
+        .li-shell { width: 100%; max-width: 1080px; margin: auto; color: #fff; padding: 8px 0; }
+        .li-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+        .li-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 4px 12px; border-radius: 999px;
+            background: rgba(224, 168, 78, 0.2); border: 1px solid rgba(224, 168, 78, 0.55);
+            color: #f8d899; font-size: 0.76rem; font-weight: 700; margin-bottom: 8px;
+        }
+        .li-head h2 { font-size: 1.45rem; font-weight: 800; line-height: 1.35; margin-bottom: 4px; color: #fff; }
+        .li-head p { font-size: 0.86rem; color: rgba(255, 255, 255, 0.82); }
+        .li-close {
+            flex: 0 0 auto; width: 38px; height: 38px; border-radius: 11px;
+            border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1);
+            color: #fff; font-size: 1.1rem; cursor: pointer; font-family: inherit;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+        .li-close:hover { background: rgba(255,255,255,0.22); transform: scale(1.06); }
+        .li-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+        @keyframes liCardIn {
+            from { opacity: 0; transform: translateY(22px) scale(0.97); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .li-card {
+            background: rgba(255, 255, 255, 0.97); color: var(--ink);
+            border-radius: 15px; padding: 15px 16px;
+            border: 1.5px solid rgba(255,255,255,0.5);
+            box-shadow: 0 12px 28px rgba(0,0,0,0.22);
+            cursor: pointer; text-align: right; font-family: inherit;
+            display: flex; flex-direction: column; gap: 9px;
+            opacity: 0;
+            transition: transform 0.22s cubic-bezier(0.22,1,0.36,1), box-shadow 0.22s ease, border-color 0.22s ease;
+        }
+        .li-overlay.is-open .li-card { animation: liCardIn 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .li-overlay.is-open .li-card:nth-child(1) { animation-delay: 0.12s; }
+        .li-overlay.is-open .li-card:nth-child(2) { animation-delay: 0.18s; }
+        .li-overlay.is-open .li-card:nth-child(3) { animation-delay: 0.24s; }
+        .li-overlay.is-open .li-card:nth-child(4) { animation-delay: 0.30s; }
+        .li-overlay.is-open .li-card:nth-child(5) { animation-delay: 0.36s; }
+        .li-overlay.is-open .li-card:nth-child(6) { animation-delay: 0.42s; }
+        .li-card:hover { transform: translateY(-4px); border-color: var(--gold); box-shadow: 0 18px 34px rgba(0,0,0,0.3); }
+        .li-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .li-card-title { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 0.94rem; color: var(--accent-dark); }
+        .li-num {
+            width: 26px; height: 26px; border-radius: 8px; flex: 0 0 auto;
+            display: inline-flex; align-items: center; justify-content: center;
+            background: var(--accent); color: #fff; font-size: 0.8rem; font-weight: 800;
+        }
+        .li-card.is-plan .li-num { background: var(--rep); }
+        .li-tag { font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--teal-bg); color: var(--accent-dark); }
+        .li-card.is-plan .li-tag { background: var(--rep-bg); color: var(--rep); }
+        .li-what { font-size: 0.81rem; color: var(--ink); line-height: 1.55; }
+        .li-need {
+            font-size: 0.76rem; color: var(--muted); line-height: 1.5;
+            background: var(--soft); border-right: 3px solid var(--accent-light);
+            border-radius: 8px; padding: 7px 10px; margin-top: auto;
+        }
+        .li-card.is-plan .li-need { border-right-color: var(--gold); }
+        .li-need b { color: var(--accent-dark); }
+        .li-go { font-size: 0.74rem; font-weight: 800; color: var(--accent); display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+        .li-card:hover .li-go { color: var(--accent-dark); }
+        .li-foot {
+            margin-top: 18px; display: flex; align-items: center; justify-content: space-between;
+            gap: 12px; flex-wrap: wrap;
+            padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.16);
+        }
+        .li-opt {
+            display: inline-flex; align-items: center; gap: 8px;
+            font-size: 0.8rem; color: rgba(255,255,255,0.88); cursor: pointer; user-select: none;
+        }
+        .li-opt input { width: 16px; height: 16px; accent-color: var(--gold); cursor: pointer; }
+        .li-enter-btn {
+            padding: 11px 26px; border-radius: 12px; border: none;
+            background: var(--gold); color: #1b2829;
+            font-family: inherit; font-size: 0.92rem; font-weight: 800;
+            cursor: pointer; box-shadow: 0 8px 20px rgba(0,0,0,0.22);
+            transition: transform 0.2s ease, filter 0.2s ease;
+        }
+        .li-enter-btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
+        @media (max-width: 920px) { .li-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 600px) {
+            .li-overlay { align-items: flex-start; padding: 14px 12px; }
+            .li-grid { grid-template-columns: 1fr; }
+            .li-head h2 { font-size: 1.18rem; }
+            .li-enter-btn { width: 100%; }
+        }
         @media print {
             @page { size: A4; margin: 14mm 16mm; }
             * { animation: none !important; transition: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -2193,6 +2301,7 @@ try {
                     <label id="accModeWrap" style="display:none;font-size:0.74rem;color:var(--muted);align-items:center;gap:5px;cursor:pointer;background:var(--card);border:1px solid var(--line-2);padding:4px 10px;border-radius:999px;">
                         <input type="checkbox" id="chkAccMode" onchange="loadLedger()"> وضع المحاسب (مدين/دائن)
                     </label>
+                    <button class="act-btn" type="button" onclick="openLedgerIntro(true)" title="شرح سريع لكل تابة في القوائم المحاسبية">دليل التابات</button>
                     <button class="act-btn" id="btnAccExcel" onclick="exportAccountingExcel()" title="تصدير الجدول الحالي إلى Excel (CSV)">تصدير Excel</button>
                     <button class="nav-right-btn" onclick="printAccountingStatement()"><svg class="ic"><use href="#i-print"/></svg> طباعة A4</button>
                 </div>
@@ -2209,6 +2318,25 @@ try {
                             <button class="f-pill" data-lp="year" onclick="setLedgerPeriod('year')">السنة دي</button>
                             <button class="f-pill" data-lp="all" onclick="setLedgerPeriod('all')">كل الوقت</button>
                         </div>
+                        <div style="display:inline-flex;align-items:center;gap:5px;background:var(--soft);padding:3px 8px;border-radius:9px;border:1px solid var(--line);">
+                            <span style="font-size:0.73rem;font-weight:800;color:var(--accent-dark);">فلتر بالشهر:</span>
+                            <select id="ledMonthPick" class="select-input" style="width:auto;padding:3px 7px;font-size:0.75rem;" onchange="setLedgerMonth(this.value)">
+                                <option value="">— اختر شهر —</option>
+                                <option value="01">يناير (1)</option>
+                                <option value="02">فبراير (2)</option>
+                                <option value="03">مارس (3)</option>
+                                <option value="04">أبريل (4)</option>
+                                <option value="05">مايو (5)</option>
+                                <option value="06">يونيو (6)</option>
+                                <option value="07">يوليو (7)</option>
+                                <option value="08">أغسطس (8)</option>
+                                <option value="09">سبتمبر (9)</option>
+                                <option value="10">أكتوبر (10)</option>
+                                <option value="11">نوفمبر (11)</option>
+                                <option value="12">ديسمبر (12)</option>
+                            </select>
+                            <select id="ledMonthYear" class="select-input" style="width:auto;padding:3px 6px;font-size:0.75rem;" onchange="if(document.getElementById('ledMonthPick').value) setLedgerMonth(document.getElementById('ledMonthPick').value)"></select>
+                        </div>
                         <input type="date" id="ledFrom" class="small-input" style="width:auto;padding:4px 8px;font-size:0.74rem;" onchange="setLedgerPeriod('custom')">
                         <span style="font-size:0.72rem;color:var(--muted);">←</span>
                         <input type="date" id="ledTo" class="small-input" style="width:auto;padding:4px 8px;font-size:0.74rem;" onchange="setLedgerPeriod('custom')">
@@ -2221,7 +2349,26 @@ try {
                     </div>
                     <div id="ledAsOfControls" style="display:none;gap:7px;flex-wrap:wrap;align-items:center;">
                         <span style="font-size:0.75rem;font-weight:700;color:var(--muted);">المركز المالي حتى تاريخ:</span>
-                        <input type="date" id="ledAsOf" class="small-input" style="width:auto;padding:4px 8px;font-size:0.74rem;" onchange="loadLedger()">
+                        <input type="date" id="ledAsOf" class="small-input" style="width:auto;padding:4px 8px;font-size:0.74rem;" onchange="document.getElementById('ledAsOfMonth').value='';loadLedger()">
+                        <div style="display:inline-flex;align-items:center;gap:5px;background:var(--soft);padding:3px 8px;border-radius:9px;border:1px solid var(--line);">
+                            <span style="font-size:0.73rem;font-weight:800;color:var(--accent-dark);">نهاية شهر:</span>
+                            <select id="ledAsOfMonth" class="select-input" style="width:auto;padding:3px 7px;font-size:0.75rem;" onchange="setAsOfMonth(this.value)">
+                                <option value="">— اختر شهر —</option>
+                                <option value="01">يناير (1)</option>
+                                <option value="02">فبراير (2)</option>
+                                <option value="03">مارس (3)</option>
+                                <option value="04">أبريل (4)</option>
+                                <option value="05">مايو (5)</option>
+                                <option value="06">يونيو (6)</option>
+                                <option value="07">يوليو (7)</option>
+                                <option value="08">أغسطس (8)</option>
+                                <option value="09">سبتمبر (9)</option>
+                                <option value="10">أكتوبر (10)</option>
+                                <option value="11">نوفمبر (11)</option>
+                                <option value="12">ديسمبر (12)</option>
+                            </select>
+                            <select id="ledAsOfYear" class="select-input" style="width:auto;padding:3px 6px;font-size:0.75rem;" onchange="if(document.getElementById('ledAsOfMonth').value) setAsOfMonth(document.getElementById('ledAsOfMonth').value)"></select>
+                        </div>
                         <button type="button" class="f-pill" onclick="setAsOfPreset('today')">اليوم</button>
                         <button type="button" class="f-pill" onclick="setAsOfPreset('last_month')">نهاية الشهر الماضي</button>
                         <button type="button" class="f-pill" onclick="setAsOfPreset('last_year')">نهاية العام الماضي</button>
@@ -2750,6 +2897,84 @@ try {
     <div class="modal-card" style="max-width:540px;">
         <div class="modal-head"><span id="aamTitle">إجراء محاسبي</span><button style="background:none;border:none;color:#fff;font-size:1.1rem;cursor:pointer;" onclick="closeModal('accActionModal')">✕</button></div>
         <div class="modal-body" id="aamBody"></div>
+    </div>
+</div>
+
+<!-- Animated Full-Screen Guide for Accounting Statements Tabs -->
+<div class="li-overlay no-print" id="ledgerIntroOverlay" role="dialog" aria-modal="true" aria-labelledby="liTitle">
+    <div class="li-beam" aria-hidden="true"></div>
+    <div class="li-shell">
+        <div class="li-head">
+            <div>
+                <div class="li-badge">دليل القوائم المحاسبية السريع</div>
+                <h2 id="liTitle">كل تابة هنا بتجاوب على سؤال محدد في المحل</h2>
+                <p>اضغط على أي كارت عشان تدخل عليه فوراً، أو اضغط «دخول للقوائم المحاسبية» عشان تكمل.</p>
+            </div>
+            <button type="button" class="li-close" onclick="closeLedgerIntro()" title="إغلاق">✕</button>
+        </div>
+        <div class="li-grid">
+            <button type="button" class="li-card" onclick="pickLedgerIntroTab('pnl')">
+                <div class="li-card-top">
+                    <div class="li-card-title"><span class="li-num">1</span><span>الأرباح والخسائر</span></div>
+                    <span class="li-tag">أساسية</span>
+                </div>
+                <div class="li-what">بتحسبلك <b>إجمالي الإيرادات والعمولات − المصروفات = صافي الربح</b>، وتوريك كام منه اتحصّل فعلاً وكام لسه آجل.</div>
+                <div class="li-need"><b>هتحتاجها في إيه:</b> تعرف إنت كسبت ولا خسرت كام في اليوم أو الأسبوع أو الشهر.</div>
+                <div class="li-go">افتح الأرباح والخسائر ←</div>
+            </button>
+            <button type="button" class="li-card" onclick="pickLedgerIntroTab('cashflow')">
+                <div class="li-card-top">
+                    <div class="li-card-title"><span class="li-num">2</span><span>التدفقات النقدية</span></div>
+                    <span class="li-tag">أساسية</span>
+                </div>
+                <div class="li-what">بتوريك حركة <b>الفلوس الفعلية</b> اللي دخلت (+) أو خرجت (−) من الدرج والمكن والمحافظ بند ببند.</div>
+                <div class="li-need"><b>هتحتاجها في إيه:</b> تعرف الكاش اللي في إيدك راح فين وجيه منين بعيداً عن الآجل.</div>
+                <div class="li-go">افتح التدفقات النقدية ←</div>
+            </button>
+            <button type="button" class="li-card" onclick="pickLedgerIntroTab('balancesheet')">
+                <div class="li-card-top">
+                    <div class="li-card-title"><span class="li-num">3</span><span>المركز المالي والمؤشرات</span></div>
+                    <span class="li-tag">أساسية</span>
+                </div>
+                <div class="li-what">بتجمعلك <b>اللي معاك وليك</b> قدام <b>اللي عليك وحقك الصافي</b> + أكتر خدمات بتكسب وأكتر مصاريف بتسحب فلوس.</div>
+                <div class="li-need"><b>هتحتاجها في إيه:</b> تطمّن آخر الشهر على صحة المحل وصافي حقك الفعلي فيه.</div>
+                <div class="li-go">افتح المركز المالي ←</div>
+            </button>
+            <button type="button" class="li-card is-plan" onclick="pickLedgerIntroTab('budget')">
+                <div class="li-card-top">
+                    <div class="li-card-title"><span class="li-num">4</span><span>الموازنة والسيولة</span></div>
+                    <span class="li-tag">تخطيط</span>
+                </div>
+                <div class="li-what">بتحط فيها <b>هدف شهري للإيرادات وسقف للمصاريف</b> وتقارنهم بالفعلي + توقع السيولة للـ 12 شهر الجايين.</div>
+                <div class="li-need"><b>هتحتاجها في إيه:</b> تخطط للشهور الجاية وتاخد تنبيه لو مصروف معين عدّى السقف.</div>
+                <div class="li-go">افتح الموازنة والسيولة ←</div>
+            </button>
+            <button type="button" class="li-card is-plan" onclick="pickLedgerIntroTab('periods')">
+                <div class="li-card-top">
+                    <div class="li-card-title"><span class="li-num">5</span><span>الشجرة وقفل الفترات</span></div>
+                    <span class="li-tag">تنظيم وقفل</span>
+                </div>
+                <div class="li-what">فيها <b>قفل الشهور</b> اللي راجعتها + <b>كل حسابات المحل وأرصدتها</b> مجمعة تحت كل حساب رئيسي.</div>
+                <div class="li-need"><b>هتحتاجها في إيه:</b> تقفل الشهر عشان محدش يعدّل فيه غلط، أو تفتح كشف حساب أي بند.</div>
+                <div class="li-go">افتح الشجرة والفترات ←</div>
+            </button>
+            <button type="button" class="li-card is-plan" onclick="pickLedgerIntroTab('entries')">
+                <div class="li-card-top">
+                    <div class="li-card-title"><span class="li-num">6</span><span>القيود واليوميات</span></div>
+                    <span class="li-tag">مراجعة</span>
+                </div>
+                <div class="li-what">ده <b>دفتر التفاصيل الكامل</b> لكل حركة وقيد اتسجل في السيستم بالتاريخ والوقت والمستخدم.</div>
+                <div class="li-need"><b>هتحتاجها في إيه:</b> لو عايز تراجع عملية معينة أو تتابع كشف حساب بند بالتفصيل.</div>
+                <div class="li-go">افتح القيود واليوميات ←</div>
+            </button>
+        </div>
+        <div class="li-foot">
+            <label class="li-opt">
+                <input type="checkbox" id="liDontShowChk" onchange="setLedgerIntroHide(this.checked)">
+                <span>عدم الإظهار تلقائياً مرة تانية (تقدر تفتحه في أي وقت من زرار «دليل التابات»)</span>
+            </label>
+            <button type="button" class="li-enter-btn" onclick="closeLedgerIntro()">دخول للقوائم المحاسبية ←</button>
+        </div>
     </div>
 </div>
 
@@ -3406,15 +3631,15 @@ function renderTopFilterSelects() {
             + `<option value="cash">الخزنة والمصاريف</option><option value="rep">المندوب</option>`;
         lt.value = [...lt.options].some(o => o.value === cur) ? cur : 'all';
     }
-    const ly = document.getElementById('ledYear');
-    if (ly && !ly.options.length) {
-        const curY = new Date().getFullYear();
-        let opts = '';
-        for (let y = curY + 1; y >= curY - 3; y--) {
-            opts += `<option value="${y}" ${y === curY ? 'selected' : ''}>${y}</option>`;
-        }
-        ly.innerHTML = opts;
+    const curY = new Date().getFullYear();
+    let yrOpts = '';
+    for (let y = curY + 1; y >= curY - 3; y--) {
+        yrOpts += `<option value="${y}" ${y === curY ? 'selected' : ''}>${y}</option>`;
     }
+    ['ledYear', 'ledMonthYear', 'ledAsOfYear'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.options.length) el.innerHTML = yrOpts;
+    });
 }
 
 async function refreshBootstrap() {
@@ -3440,11 +3665,47 @@ async function refreshBootstrap() {
     if (!trToId || !accById(trToId) || trToId === trFromId) trToId = (accBySlug('pool_main') || opAccounts().find(a => a.id !== trFromId) || {}).id || null;
 }
 
+const LEDGER_INTRO_KEY = 'fp_ledger_intro_hide_v1';
+function isLedgerIntroHidden() {
+    try { return localStorage.getItem(LEDGER_INTRO_KEY) === '1'; } catch { return false; }
+}
+function setLedgerIntroHide(hide) {
+    try { localStorage.setItem(LEDGER_INTRO_KEY, hide ? '1' : '0'); } catch {}
+}
+function openLedgerIntro(force = false) {
+    if (!force && isLedgerIntroHidden()) return;
+    const ov = document.getElementById('ledgerIntroOverlay');
+    if (!ov) return;
+    const chk = document.getElementById('liDontShowChk');
+    if (chk) chk.checked = isLedgerIntroHidden();
+    ov.scrollTop = 0;
+    ov.classList.remove('is-open');
+    void ov.offsetWidth;
+    requestAnimationFrame(() => ov.classList.add('is-open'));
+}
+function closeLedgerIntro() {
+    const ov = document.getElementById('ledgerIntroOverlay');
+    if (ov) ov.classList.remove('is-open');
+}
+function pickLedgerIntroTab(sub) {
+    closeLedgerIntro();
+    setLedgerSub(sub);
+}
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+        const ov = document.getElementById('ledgerIntroOverlay');
+        if (ov && ov.classList.contains('is-open')) closeLedgerIntro();
+    }
+});
+
 async function go(view) {
     if (APP.user && APP.user.role === 'staff' && ['reports','ledger','settings'].includes(view)) {
         toast('هذه الشاشة مخصصة للمالك فقط', true); return;
     }
+    const prevView = document.body.dataset.view;
     if (view !== 'reports') toggleAnalyticsDrawer(false, { silent: true });
+    if (view !== 'ledger') closeLedgerIntro();
+    if (view === 'ledger' && prevView !== 'ledger') openLedgerIntro(false);
     document.body.dataset.view = view;
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.getElementById('v-' + view)?.classList.add('active');
@@ -6290,6 +6551,8 @@ function setLedgerSub(s) {
 function setLedgerPeriod(p) {
     ledPeriod = p;
     document.querySelectorAll('#ledPeriodPills [data-lp]').forEach(el => el.classList.toggle('active', el.dataset.lp === p));
+    const mp = document.getElementById('ledMonthPick');
+    if (mp) mp.value = '';
     if (p !== 'custom') {
         const lf = document.getElementById('ledFrom'), lt = document.getElementById('ledTo');
         if (lf) lf.value = '';
@@ -6297,9 +6560,64 @@ function setLedgerPeriod(p) {
     }
     loadLedger();
 }
+function setLedgerMonth(mm, yyyy = null, switchToSub = null) {
+    if (!mm) {
+        setLedgerPeriod('month');
+        return;
+    }
+    const ySel = document.getElementById('ledMonthYear');
+    const yr = Number(yyyy || ySel?.value || new Date().getFullYear());
+    const mNum = Number(mm);
+    const pad = n => String(n).padStart(2, '0');
+    const lastDay = new Date(yr, mNum, 0).getDate();
+    const fromStr = `${yr}-${pad(mNum)}-01`;
+    const toStr   = `${yr}-${pad(mNum)}-${pad(lastDay)}`;
+
+    const mp = document.getElementById('ledMonthPick');
+    if (mp) mp.value = pad(mNum);
+    if (ySel) ySel.value = String(yr);
+    const lf = document.getElementById('ledFrom'), lt = document.getElementById('ledTo');
+    if (lf) lf.value = fromStr;
+    if (lt) lt.value = toStr;
+
+    // Sync Balance Sheet "as of" date to end of this month as well
+    const ao = document.getElementById('ledAsOf');
+    const aom = document.getElementById('ledAsOfMonth');
+    const aoy = document.getElementById('ledAsOfYear');
+    if (ao) ao.value = toStr;
+    if (aom) aom.value = pad(mNum);
+    if (aoy) aoy.value = String(yr);
+
+    ledPeriod = 'custom';
+    document.querySelectorAll('#ledPeriodPills [data-lp]').forEach(el => el.classList.remove('active'));
+    if (switchToSub) {
+        setLedgerSub(switchToSub);
+    } else {
+        loadLedger();
+    }
+}
+function setAsOfMonth(mm, yyyy = null) {
+    if (!mm) return;
+    const ySel = document.getElementById('ledAsOfYear');
+    const yr = Number(yyyy || ySel?.value || new Date().getFullYear());
+    const mNum = Number(mm);
+    const pad = n => String(n).padStart(2, '0');
+    const lastDay = new Date(yr, mNum, 0).getDate();
+    const toStr = `${yr}-${pad(mNum)}-${pad(lastDay)}`;
+    const inp = document.getElementById('ledAsOf');
+    if (inp) inp.value = toStr;
+    loadLedger();
+}
+function reviewPeriodMonth(ym, targetSub = 'pnl') {
+    const [yr, mm] = String(ym || '').split('-');
+    if (!yr || !mm) return;
+    setLedgerMonth(mm, yr, targetSub);
+}
 function setAsOfPreset(preset) {
     const inp = document.getElementById('ledAsOf');
     if (!inp) return;
+    const aom = document.getElementById('ledAsOfMonth');
+    if (aom) aom.value = '';
     const now = new Date();
     const pad = n => String(n).padStart(2, '0');
     if (preset === 'today') {
@@ -6400,64 +6718,59 @@ function renderPnlStatement(d) {
     const box = document.getElementById('ledgerContent');
     const hp = Boolean(d.has_prev);
     const cb = d.cash_bridge || {};
+
     const revRows = (d.revenues || []).map(r => `
-        <tr class="is-drill" onclick="openAccDrilldown(${r.account_id}, '${esc(r.name)}', false)" title="اضغط لعرض القيود المكونة للرقم">
-            <td><span class="badge b-gray">${esc(r.code)}</span> <b>${esc(r.name)}</b> <small style="color:var(--muted);">(${r.cnt} عملية · ${r.share_pct}%)</small></td>
-            <td><b class="acc-click-num pos">${fmt(r.amount)} ج</b></td>
+        <tr class="is-drill" onclick="openAccDrilldown(${r.account_id}, '${esc(r.name)}', false)" title="اضغط لعرض التفاصيل">
+            <td><b>${esc(r.name)}</b> <small style="color:var(--muted);">(${r.cnt} عملية · ${r.share_pct}%)</small></td>
+            <td><b class="acc-click-num pos">+${fmt(r.amount)} ج</b></td>
             ${hp ? `<td>${fmt(r.prev)} ج</td><td>${accDeltaBadge(r.amount, r.prev, true)}</td>` : ''}
         </tr>`).join('') || `<tr><td colspan="${hp?4:2}" style="text-align:center;color:var(--muted);padding:12px;">لا توجد إيرادات مسجلة في هذه الفترة</td></tr>`;
 
-    const renderExpGroups = (groups) => (groups || []).map(g => `
-        <tr class="is-sec">
-            <td>${esc(g.code)} · ${esc(g.name)}</td>
-            <td class="neg">${fmt(g.total)} ج</td>
-            ${hp ? `<td>${fmt(g.prev_total)} ج</td><td>${accDeltaBadge(g.total, g.prev_total, true, true)}</td>` : ''}
-        </tr>
-        ${(g.items || []).map(it => `
-        <tr class="is-sub is-drill" onclick="openAccDrilldown(${it.account_id}, '${esc(it.name)}', false)" title="اضغط لعرض فواتير وقيود المصروف">
-            <td>— ${esc(it.name)} <small>(${it.cnt})</small></td>
-            <td><span class="acc-click-num neg">${fmt(it.amount)} ج</span></td>
-            ${hp ? `<td>${fmt(it.prev)} ج</td><td>${accDeltaBadge(it.amount, it.prev, true, true)}</td>` : ''}
-        </tr>`).join('')}`).join('');
+    const allExpItems = [...(d.op_expenses || []), ...(d.non_op_items || [])]
+        .flatMap(g => g.items || []);
 
-    const opExpHtml = renderExpGroups(d.op_expenses);
-    const nonOpHtml = renderExpGroups(d.non_op_items);
-    const bookDiff = r2(cb.book_net - cb.realized_net);
+    const expRows = allExpItems.map(it => `
+        <tr class="is-drill" onclick="openAccDrilldown(${it.account_id}, '${esc(it.name)}', false)" title="اضغط لعرض تفاصيل المصروف">
+            <td><b>${esc(it.name)}</b> <small style="color:var(--muted);">(${it.cnt} حركة)</small></td>
+            <td><b class="acc-click-num neg">−${fmt(it.amount)} ج</b></td>
+            ${hp ? `<td>${fmt(it.prev)} ج</td><td>${accDeltaBadge(it.amount, it.prev, true, true)}</td>` : ''}
+        </tr>`).join('') || `<tr><td colspan="${hp?4:2}" style="text-align:center;color:var(--muted);padding:12px;">لا توجد مصروفات مسجلة في هذه الفترة</td></tr>`;
+
+    const prevTotExp = r2([...(d.op_expenses || []), ...(d.non_op_items || [])].reduce((s, g) => s + Number(g.prev_total || 0), 0));
 
     box.innerHTML = `
         <div class="acc-kpis">
-            <div class="acc-kpi is-blue"><small>إجمالي الإيرادات والعمولات</small><strong>${fmt(d.total_rev)} ج</strong><span class="sub">حجم التعاملات المدوّرة: ${fmt(d.turnover)} ج (${d.ops_count} عملية)</span></div>
-            <div class="acc-kpi"><small>ربح التشغيل (بعد مصاريف التشغيل)</small><strong>${fmt(d.op_profit)} ج</strong><span class="sub">هامش التشغيل: ${d.op_margin}%</span></div>
-            <div class="acc-kpi is-red"><small>إجمالي المصروفات (${esc(d.period_title)})</small><strong>${fmt(d.total_exp)} ج</strong><span class="sub">تشغيلية ${fmt(d.total_op_exp)} · غير تشغيلية ${fmt(d.total_non_op)}</span></div>
-            <div class="acc-kpi ${d.net_profit>=0?'is-green':'is-red'}"><small>صافي الربح الدفتري</small><strong>${d.net_profit>=0?'+':''}${fmt(d.net_profit)} ج</strong><span class="sub">هامش صافي الربح: ${d.net_margin}%</span></div>
+            <div class="acc-kpi is-blue"><small>إجمالي الإيرادات والعمولات</small><strong>${fmt(d.total_rev)} ج</strong><span class="sub">من ${d.ops_count} عملية (حجم شغل ${fmt(d.turnover)} ج)</span></div>
+            <div class="acc-kpi is-red"><small>إجمالي المصروفات</small><strong>${fmt(d.total_exp)} ج</strong><span class="sub">كل مصاريف المحل خلال الفترة</span></div>
+            <div class="acc-kpi ${d.net_profit>=0?'is-green':'is-red'}"><small>صافي الربح</small><strong>${d.net_profit>=0?'+':''}${fmt(d.net_profit)} ج</strong><span class="sub">نسبة صافي الربح: ${d.net_margin}%</span></div>
+            <div class="acc-kpi ${cb.realized_net>=0?'is-green':'is-red'}"><small>الربح المحصّل فعلاً</small><strong>${cb.realized_net>=0?'+':''}${fmt(cb.realized_net)} ج</strong><span class="sub">${cb.credit_rev>0 ? `باقي ${fmt(cb.credit_rev)} ج عمولات آجلة` : 'كل الأرباح اتحصلت بالكامل ✓'}</span></div>
         </div>
 
         <div class="table-card panel">
             <h3>
-                <span>قائمة الأرباح والخسائر (P&amp;L) — ${esc(d.period_title)}</span>
-                <small>اضغط على أي سطر لعرض القيود المكونة له · ${esc(d.from)} ← ${esc(d.to)}</small>
+                <span>الأرباح والخسائر — ${esc(d.period_title)}</span>
+                <small>اضغط على أي بند لعرض تفاصيله · ${esc(d.from)} ← ${esc(d.to)}</small>
             </h3>
             <div class="table-wrap">
                 <table class="acc-stmt-tbl">
-                    <thead><tr><th>البند المحاسبي</th><th style="width:155px;">الفترة الحالية</th>${hp?'<th style="width:140px;">الفترة السابقة</th><th style="width:160px;">التغير</th>':''}</tr></thead>
+                    <thead><tr><th>البند</th><th style="width:155px;">الفترة الحالية</th>${hp?'<th style="width:140px;">الفترة السابقة</th><th style="width:160px;">التغير</th>':''}</tr></thead>
                     <tbody>
-                        <tr class="is-sec"><td colspan="${hp?4:2}">أولاً: الإيرادات والعمولات (مفصلة حسب النشاط)</td></tr>
+                        <tr class="is-sec"><td colspan="${hp?4:2}">أولاً: الإيرادات والعمولات (+)</td></tr>
                         ${revRows}
                         <tr class="is-total">
-                            <td>= مجمل الربح / إجمالي الإيرادات (هامش ${d.gross_margin}%)</td>
-                            <td>${fmt(d.gross_profit)} ج</td>
-                            ${hp ? `<td>${fmt(d.prev_gross)} ج</td><td>${accDeltaBadge(d.gross_profit, d.prev_gross, true)}</td>` : ''}
+                            <td>= إجمالي الإيرادات</td>
+                            <td class="pos">+${fmt(d.total_rev)} ج</td>
+                            ${hp ? `<td>${fmt(d.prev_gross)} ج</td><td>${accDeltaBadge(d.total_rev, d.prev_gross, true)}</td>` : ''}
                         </tr>
-                        <tr class="is-sec"><td colspan="${hp?4:2}">ثانياً: (−) المصروفات التشغيلية (مجمّعة بالفئات الرئيسية)</td></tr>
-                        ${opExpHtml || `<tr><td colspan="${hp?4:2}" style="text-align:center;color:var(--muted);padding:10px;">لا توجد مصروفات تشغيلية في هذه الفترة</td></tr>`}
+                        <tr class="is-sec"><td colspan="${hp?4:2}">ثانياً: المصروفات (−)</td></tr>
+                        ${expRows}
                         <tr class="is-total">
-                            <td>= ربح التشغيل (EBIT) · هامش التشغيل ${d.op_margin}%</td>
-                            <td>${fmt(d.op_profit)} ج</td>
-                            ${hp ? `<td>${fmt(d.prev_op_prof)} ج</td><td>${accDeltaBadge(d.op_profit, d.prev_op_prof, true)}</td>` : ''}
+                            <td>= إجمالي المصروفات</td>
+                            <td class="neg">−${fmt(d.total_exp)} ج</td>
+                            ${hp ? `<td>${fmt(prevTotExp)} ج</td><td>${accDeltaBadge(d.total_exp, prevTotExp, true, true)}</td>` : ''}
                         </tr>
-                        ${nonOpHtml ? `<tr class="is-sec"><td colspan="${hp?4:2}">ثالثاً: (±) بنود غير تشغيلية وضرائب وطوارئ</td></tr>${nonOpHtml}` : ''}
                         <tr class="is-grand">
-                            <td>= صافي الربح الدفتري (${esc(d.period_title)})</td>
+                            <td>= صافي الربح (الإيرادات − المصروفات)</td>
                             <td>${d.net_profit >= 0 ? '+' : ''}${fmt(d.net_profit)} ج</td>
                             ${hp ? `<td>${fmt(d.prev_net)} ج</td><td>${accDeltaBadge(d.net_profit, d.prev_net, true)}</td>` : ''}
                         </tr>
@@ -6466,80 +6779,63 @@ function renderPnlStatement(d) {
             </div>
         </div>
 
+        ${(cb.credit_rev > 0 || cb.debt_collected > 0) ? `
         <div class="brief-card" style="margin-bottom:0;">
-            <div class="brief-title"><span>الفرق بين صافي الربح الدفتري واللي اتحصل فعلاً</span><span class="badge b-teal">شفافية التحصيل</span></div>
+            <div class="brief-title"><span>ملخص الآجل والتحصيل</span><span class="badge b-teal">توضيح</span></div>
             <div class="brief-list">
-                <div class="brief-item"><b>الربح الدفتري vs المحصّل فعلاً من خدمات الفترة:</b><br>الربح الدفتري <b>${fmt(cb.book_net)} ج</b> — اتحصّل منه فوراً (كاش أو رصيد) <b>${fmt(cb.collected_rev)} ج</b>، وصافي المحقّق فعلاً بعد المصروفات <b>${fmt(cb.realized_net)} ج</b>.</div>
-                <div class="brief-item ${cb.credit_rev>0?'is-warn':''}"><b>الآجل وتحصيلات المديونيات:</b><br>عمولات خدمات آجلة قيد التحصيل: <b>${fmt(cb.credit_rev)} ج</b>${bookDiff>0?` (تمثل فرق ${fmt(bookDiff)} ج عن الدفتري)`:''} · ومتحصّلات آجل سابقة استلمتها خلال الفترة: <b>${fmt(cb.debt_collected)} ج</b>.</div>
+                <div class="brief-item">من إجمالي الإيرادات، اتحصّل فوراً <b>${fmt(cb.collected_rev)} ج</b> (والصافي المحقّق بعد المصاريف: <b>${fmt(cb.realized_net)} ج</b>).</div>
+                <div class="brief-item ${cb.credit_rev>0?'is-warn':''}">عمولات آجلة لسه متحصّلتش: <b>${fmt(cb.credit_rev)} ج</b> · وتحصيلات آجل قديم استلمتها خلال الفترة: <b>${fmt(cb.debt_collected)} ج</b>.</div>
             </div>
-        </div>`;
+        </div>` : ''}`;
 }
 
 function renderCashFlowStatement(d) {
     const box = document.getElementById('ledgerContent');
-    const isDirect = cfMode === 'direct';
-    const secRows = (title, grp, toneCls) => `
-        <tr class="is-sec"><td colspan="3">${title}</td></tr>
+    const secRows = (title, shortTitle, grp, toneCls) => `
+        <tr class="is-sec"><td colspan="4">${title}</td></tr>
         ${(grp.rows || []).map(r => `
             <tr class="is-sub">
                 <td>${esc(r.label)} <small>(${r.cnt} حركة)</small></td>
-                <td>${r.in > 0 ? `<span class="pos">+${fmt(r.in)}</span>` : '—'} ${r.out > 0 ? `<span class="neg"> / −${fmt(r.out)}</span>` : ''}</td>
+                <td>${r.in > 0 ? `<span class="pos">+${fmt(r.in)} ج</span>` : '<span style="color:var(--subtle);">—</span>'}</td>
+                <td>${r.out > 0 ? `<span class="neg">−${fmt(r.out)} ج</span>` : '<span style="color:var(--subtle);">—</span>'}</td>
                 <td><b class="${r.net>=0?'pos':'neg'}">${r.net>=0?'+':''}${fmt(r.net)} ج</b></td>
             </tr>`).join('')}
         <tr class="is-total">
-            <td colspan="2">= صافي التدفق النقدي من ${title.replace(/^\d+\)\s*/, '')}</td>
+            <td colspan="3">= صافي ${shortTitle}</td>
             <td class="${toneCls}">${grp.net>=0?'+':''}${fmt(grp.net)} ج</td>
         </tr>`;
 
-    const indRows = (d.indirect_lines || []).map(l => `
-        <tr class="${l.kind==='base'?'is-sec':'is-sub'}">
-            <td>${esc(l.label)}</td>
-            <td>${l.kind==='base'?'نقطة البداية':(l.kind==='adj'?'تسوية غير نقدية':'تغير رأس المال العامل')}</td>
-            <td><b class="${l.amount>=0?'pos':'neg'}">${l.amount>=0?'+':''}${fmt(l.amount)} ج</b></td>
-        </tr>`).join('') + `
-        <tr class="is-total">
-            <td colspan="2">= صافي التدفق النقدي من أنشطة التشغيل (الطريقة غير المباشرة)</td>
-            <td class="${d.operating.net>=0?'pos':'neg'}">${d.operating.net>=0?'+':''}${fmt(d.operating.net)} ج</td>
-        </tr>`;
-
-    const diffNetVsCash = r2(d.net_change - d.book_net_profit);
-
     box.innerHTML = `
         <div class="acc-kpis">
-            <div class="acc-kpi"><small>الرصيد النقدي أول الفترة</small><strong>${fmt(d.opening_cash)} ج</strong><span class="sub">درج + مكن + محافظ قبل ${esc(d.from)}</span></div>
-            <div class="acc-kpi ${d.operating.net>=0?'is-green':'is-red'}"><small>صافي تدفق التشغيل</small><strong>${d.operating.net>=0?'+':''}${fmt(d.operating.net)} ج</strong><span class="sub">الفرق عن الربح الدفتري (${fmt(d.book_net_profit)}): ${diffNetVsCash>=0?'+':''}${fmt(diffNetVsCash)} ج</span></div>
-            <div class="acc-kpi is-blue"><small>صافي التغير النقدي</small><strong>${d.net_change>=0?'+':''}${fmt(d.net_change)} ج</strong><span class="sub">تشغيل ${fmt(d.operating.net)} · استثمار ${fmt(d.investing.net)} · تمويل ${fmt(d.financing.net)}</span></div>
-            <div class="acc-kpi is-green"><small>الرصيد النقدي آخر الفترة</small><strong>${fmt(d.ending_cash)} ج</strong><span class="sub">${d.reconciled ? '✓ مطابق 100% لأرصدة الخزن والمحافظ' : '⚠ مراجعة المطابقة'}</span></div>
+            <div class="acc-kpi"><small>الفلوس أول الفترة</small><strong>${fmt(d.opening_cash)} ج</strong><span class="sub">درج + مكن + محافظ قبل ${esc(d.from)}</span></div>
+            <div class="acc-kpi ${d.operating.net>=0?'is-green':'is-red'}"><small>صافي كاش الشغل اليومي</small><strong>${d.operating.net>=0?'+':''}${fmt(d.operating.net)} ج</strong><span class="sub">اللي دخل من الشغل − المصاريف والمدفوعات</span></div>
+            <div class="acc-kpi is-blue"><small>صافي الزيادة / النقص</small><strong>${d.net_change>=0?'+':''}${fmt(d.net_change)} ج</strong><span class="sub">شغل ${fmt(d.operating.net)} · أجهزة ${fmt(d.investing.net)} · تمويل ${fmt(d.financing.net)}</span></div>
+            <div class="acc-kpi is-green"><small>الفلوس آخر الفترة</small><strong>${fmt(d.ending_cash)} ج</strong><span class="sub">${d.reconciled ? '✓ مطابق 100% لأرصدة الدرج والمكن والمحافظ' : '⚠ يحتاج مراجعة'}</span></div>
         </div>
 
         <div class="table-card panel">
             <h3>
-                <span>قائمة التدفقات النقدية (Cash Flow) — ${esc(d.period_title)}</span>
-                <div class="filter-pills no-print">
-                    <button type="button" class="f-pill ${isDirect?'active':''}" onclick="setCashFlowMode('direct')">الطريقة المباشرة (من الخزن بند ببند)</button>
-                    <button type="button" class="f-pill ${!isDirect?'active':''}" onclick="setCashFlowMode('indirect')">الطريقة غير المباشرة (من صافي الربح)</button>
-                </div>
+                <span>حركة الفلوس الفعلية (التدفقات النقدية) — ${esc(d.period_title)}</span>
+                <span class="badge b-teal">الداخل والخارج فعلياً</span>
             </h3>
-            <div style="font-size:0.77rem;color:var(--muted);margin-bottom:10px;padding:8px 12px;background:var(--soft);border-radius:9px;">
+            <div style="font-size:0.78rem;color:var(--muted);margin-bottom:10px;padding:8px 12px;background:var(--soft);border-radius:9px;">
+                توضح الفلوس الفعلية اللي <b>دخلت (+)</b> أو <b>خرجت (−)</b> من الدرج والمكن والمحافظ خلال الفترة.
                 ${d.internal_transfers_count > 0
-                    ? `✓ تم استبعاد <b>${d.internal_transfers_count}</b> تحويل/تسوية داخلية بين الخزن والمحافظ (بقيمة ${fmt(d.internal_transfers_volume)} ج) تلقائياً حتى لا يُحسب الكاش مرتين.`
-                    : '✓ أي تحويلات داخلية بين الدرج والمكن والمحافظ تُستبعد تلقائياً ولا تُضخّم التدفق النقدي.'}
+                    ? ` — ✓ تم استبعاد <b>${d.internal_transfers_count}</b> تحويل داخلي بين الخزن والمحافظ (${fmt(d.internal_transfers_volume)} ج) تلقائياً حتى لا يُحسب الكاش مرتين.`
+                    : ' — ✓ التحويلات الداخلية بين الدرج والمكن والمحافظ لا تُحسب هنا لأنها مجرد نقل فلوس.'}
             </div>
             <div class="table-wrap">
                 <table class="acc-stmt-tbl">
-                    <thead><tr><th>البند / النشاط</th><th style="width:210px;">${isDirect ? 'الداخل / الخارج' : 'التصنيف'}</th><th style="width:155px;">صافي الأثر النقدي</th></tr></thead>
+                    <thead><tr><th>البند</th><th style="width:140px;">دخل (+)</th><th style="width:140px;">خرج (−)</th><th style="width:150px;">الصافي</th></tr></thead>
                     <tbody>
-                        ${isDirect
-                            ? secRows('1) أنشطة التشغيل', d.operating, d.operating.net >= 0 ? 'pos' : 'neg')
-                            : indRows
-                        }
-                        ${secRows('2) أنشطة الاستثمار (أجهزة ومعدات وأصول ثابتة)', d.investing, d.investing.net >= 0 ? 'pos' : 'neg')}
-                        ${secRows('3) أنشطة التمويل (رأس مال الشركاء، مسحوبات، تمويل)', d.financing, d.financing.net >= 0 ? 'pos' : 'neg')}
-                        <tr class="is-sec"><td colspan="3">مطابقة الرصيد النقدي الحتمية</td></tr>
-                        <tr class="is-sub"><td colspan="2">رصيد النقدية والمكن والمحافظ أول الفترة</td><td><b>${fmt(d.opening_cash)} ج</b></td></tr>
-                        <tr class="is-sub"><td colspan="2">+ صافي التغير النقدي خلال الفترة (تشغيل + استثمار + تمويل)</td><td><b class="${d.net_change>=0?'pos':'neg'}">${d.net_change>=0?'+':''}${fmt(d.net_change)} ج</b></td></tr>
+                        ${secRows('1) الشغل اليومي (الخدمات والآجل والمصاريف)', 'الشغل اليومي', d.operating, d.operating.net >= 0 ? 'pos' : 'neg')}
+                        ${secRows('2) شراء وبيع أجهزة ومعدات', 'الأجهزة والمعدات', d.investing, d.investing.net >= 0 ? 'pos' : 'neg')}
+                        ${secRows('3) رأس المال والمسحوبات الشخصية', 'رأس المال والمسحوبات', d.financing, d.financing.net >= 0 ? 'pos' : 'neg')}
+                        <tr class="is-sec"><td colspan="4">الخلاصة (حسبة الفلوس من أول الفترة لآخرها)</td></tr>
+                        <tr class="is-sub"><td colspan="3">الفلوس اللي كانت معاك أول الفترة (درج + مكن + محافظ)</td><td><b>${fmt(d.opening_cash)} ج</b></td></tr>
+                        <tr class="is-sub"><td colspan="3">+ صافي الزيادة / النقص خلال الفترة</td><td><b class="${d.net_change>=0?'pos':'neg'}">${d.net_change>=0?'+':''}${fmt(d.net_change)} ج</b></td></tr>
                         <tr class="is-grand">
-                            <td colspan="2">= رصيد النقدية آخر الفترة (${d.reconciled ? 'مطابق لأرصدة الحسابات ✓' : 'مراجعة'})</td>
+                            <td colspan="3">= إجمالي الفلوس اللي معاك آخر الفترة (${d.reconciled ? 'مطابق 100% ✓' : 'مراجعة'})</td>
                             <td>${fmt(d.ending_cash)} ج</td>
                         </tr>
                     </tbody>
@@ -6567,67 +6863,67 @@ function renderBalanceSheetAndCfo(d) {
     }).join('');
 
     box.innerHTML = `
-        ${!d.is_balanced ? `<div class="table-card panel" style="border:2px solid var(--red);background:var(--red-bg);color:var(--red);font-weight:800;">⚠ تنبيه فجوة مطابقة في الميزانية العمومية بقيمة ${fmt(d.balance_gap)} ج — الأصول (${fmt(d.tot_assets)}) لا تساوي الالتزامات + حقوق الملكية (${fmt(d.tot_claims)}).</div>` : ''}
+        ${!d.is_balanced ? `<div class="table-card panel" style="border:2px solid var(--red);background:var(--red-bg);color:var(--red);font-weight:800;">⚠ تنبيه: فيه فرق في توازن الحسابات بقيمة ${fmt(d.balance_gap)} ج — إجمالي اللي معاك وليك (${fmt(d.tot_assets)}) لا يساوي اللي عليك + حقك (${fmt(d.tot_claims)}).</div>` : ''}
 
         <div class="acc-proof-grid">
             <div class="acc-proof-card">
                 <div>
-                    <small style="font-size:0.72rem;color:var(--muted);font-weight:700;">ترابط القوائم (الأرباح ↔ الميزانية)</small>
-                    <b style="display:block;font-size:0.94rem;color:var(--accent-dark);">صافي ربح السنة: ${fmt(lk.pnl_ytd_net)} ج = حقوق الملكية (${fmt(lk.bs_ytd_net)} ج)</b>
+                    <small style="font-size:0.72rem;color:var(--muted);font-weight:700;">تأكيد تطابق الأرباح</small>
+                    <b style="display:block;font-size:0.94rem;color:var(--accent-dark);">صافي ربح السنة: ${fmt(lk.pnl_ytd_net)} ج (مسجّل في حقك: ${fmt(lk.bs_ytd_net)} ج)</b>
                 </div>
-                <span class="badge ${pnlMatch?'b-green':'b-red'}">${pnlMatch?'متطابق 100% ✓':'فجوة'}</span>
+                <span class="badge ${pnlMatch?'b-green':'b-red'}">${pnlMatch?'سليم 100% ✓':'فيه فرق'}</span>
             </div>
             <div class="acc-proof-card">
                 <div>
-                    <small style="font-size:0.72rem;color:var(--muted);font-weight:700;">ترابط القوائم (التدفقات ↔ الميزانية)</small>
-                    <b style="display:block;font-size:0.94rem;color:var(--accent-dark);">النقدية آخر المدة: ${fmt(lk.cf_ending_cash)} ج = النقدية والمكن (${fmt(lk.bs_cash_digital)} ج)</b>
+                    <small style="font-size:0.72rem;color:var(--muted);font-weight:700;">تأكيد تطابق الكاش والمكن</small>
+                    <b style="display:block;font-size:0.94rem;color:var(--accent-dark);">الكاش وأرصدة المكن والمحافظ: ${fmt(lk.bs_cash_digital)} ج</b>
                 </div>
-                <span class="badge ${cfMatch?'b-green':'b-red'}">${cfMatch?'متطابق 100% ✓':'فجوة'}</span>
+                <span class="badge ${cfMatch?'b-green':'b-red'}">${cfMatch?'سليم 100% ✓':'فيه فرق'}</span>
             </div>
         </div>
 
         <div class="acc-cfo-grid">
-            <div class="acc-cfo-box"><small>نسبة السيولة (Current Ratio)</small><b>${rt.current_ratio !== null ? rt.current_ratio + '×' : '∞ (لا ديون)'}</b><span>أصول متداولة ÷ التزامات</span></div>
-            <div class="acc-cfo-box"><small>العائد على رأس المال (ROE)</small><b>${rt.roe_pct}%</b><span>صافي ربح السنة ÷ حقوق الملكية</span></div>
-            <div class="acc-cfo-box"><small>هامش صافي الربح</small><b>${rt.net_margin_pct}%</b><span>صافي الربح ÷ الإيرادات</span></div>
-            <div class="acc-cfo-box"><small>معدل تحصيل الآجل</small><b>${rt.collection_rate_pct}%</b><span>المحصّل من إجمالي الآجل</span></div>
-            <div class="acc-cfo-box"><small>كفاية الكاش (Cash Runway)</small><b>${rt.cash_runway_days !== null ? rt.cash_runway_days + ' يوم' : 'مرتفع جداً'}</b><span>متوسط صرف يومي: ${fmt(rt.avg_daily_burn)} ج</span></div>
+            <div class="acc-cfo-box"><small>قدرة سداد الديون (السيولة)</small><b>${rt.current_ratio !== null ? rt.current_ratio + ' مرة' : 'ممتازة (لا ديون)'}</b><span>فلوسك تغطي الديون اللي عليك كام مرة</span></div>
+            <div class="acc-cfo-box"><small>عائد رأس المال</small><b>${rt.roe_pct}%</b><span>كل 100 ج من رأس مالك كسبت كام في السنة</span></div>
+            <div class="acc-cfo-box"><small>نسبة صافي الربح</small><b>${rt.net_margin_pct}%</b><span>صافي اللي بيتبقالك من كل 100 ج إيراد</span></div>
+            <div class="acc-cfo-box"><small>نسبة تحصيل الآجل</small><b>${rt.collection_rate_pct}%</b><span>اللي اتلم فعلياً من إجمالي الآجل</span></div>
+            <div class="acc-cfo-box"><small>الكاش يكفي مصاريف كام يوم</small><b>${rt.cash_runway_days !== null ? rt.cash_runway_days + ' يوم' : 'مرتفع جداً'}</b><span>متوسط مصاريفك اليومية: ${fmt(rt.avg_daily_burn)} ج</span></div>
         </div>
 
         <div class="acc-grid-2">
             <div class="table-card panel">
-                <h3><span>الأصول (حتى تاريخ ${esc(d.as_of)})</span><span class="badge b-green">${fmt(d.tot_assets)} ج</span></h3>
+                <h3><span>اللي معاك وليك (الأصول) — حتى ${esc(d.as_of)}</span><span class="badge b-green">${fmt(d.tot_assets)} ج</span></h3>
                 <div class="table-wrap">
                     <table class="acc-stmt-tbl">
                         <tbody>
-                            <tr class="is-sec"><td colspan="2">الأصول المتداولة</td></tr>
+                            <tr class="is-sec"><td colspan="2">الكاش والمكن والمحافظ والمستحقات</td></tr>
                             ${(d.current_assets || []).map(a => `<tr class="is-drill" onclick="openAccDrilldown(${a.account_id}, '${esc(a.name)}', true)"><td><b>${esc(a.name)}</b> <small style="color:var(--muted);">(${esc(a.cat)})</small></td><td style="text-align:left;"><b class="acc-click-num">${fmt(a.amount)} ج</b></td></tr>`).join('')}
-                            <tr class="is-total"><td>إجمالي الأصول المتداولة</td><td style="text-align:left;">${fmt(d.tot_cur_assets)} ج</td></tr>
-                            <tr class="is-sec"><td colspan="2">الأصول غير المتداولة (الثابتة بالصافي)</td></tr>
+                            <tr class="is-total"><td>إجمالي الكاش والمكن والمستحقات</td><td style="text-align:left;">${fmt(d.tot_cur_assets)} ج</td></tr>
+                            <tr class="is-sec"><td colspan="2">المعدات والأجهزة (الأصول الثابتة)</td></tr>
                             ${(d.fixed_assets || []).map(a => `<tr class="is-drill" onclick="openAccDrilldown(${a.account_id}, '${esc(a.name)}', true)"><td>${esc(a.name)}</td><td style="text-align:left;"><b class="acc-click-num">${fmt(a.amount)} ج</b></td></tr>`).join('')}
                             <tr class="is-total"><td>صافي الأصول الثابتة</td><td style="text-align:left;">${fmt(d.tot_fixed_net)} ج</td></tr>
-                            <tr class="is-grand"><td>إجمالي الأصول</td><td style="text-align:left;">${fmt(d.tot_assets)} ج</td></tr>
+                            <tr class="is-grand"><td>إجمالي كل اللي معاك وليك (الأصول)</td><td style="text-align:left;">${fmt(d.tot_assets)} ج</td></tr>
                         </tbody>
                     </table>
                 </div>
             </div>
 
             <div class="table-card panel">
-                <h3><span>الالتزامات وحقوق الملكية (حتى ${esc(d.as_of)})</span><span class="badge b-blue">${fmt(d.tot_claims)} ج</span></h3>
+                <h3><span>اللي عليك وحقك الصافي — حتى ${esc(d.as_of)}</span><span class="badge b-blue">${fmt(d.tot_claims)} ج</span></h3>
                 <div class="table-wrap">
                     <table class="acc-stmt-tbl">
                         <tbody>
-                            <tr class="is-sec"><td colspan="2">الالتزامات المتداولة</td></tr>
+                            <tr class="is-sec"><td colspan="2">الفلوس اللي عليك (الالتزامات والديون)</td></tr>
                             ${(d.current_liab || []).map(a => `<tr class="is-drill" onclick="openAccDrilldown(${a.account_id}, '${esc(a.name)}', true)"><td><b>${esc(a.name)}</b></td><td style="text-align:left;"><b class="acc-click-num ${a.amount>0?'neg':''}">${fmt(a.amount)} ج</b></td></tr>`).join('')}
-                            <tr class="is-total"><td>إجمالي الالتزامات</td><td style="text-align:left;">${fmt(d.tot_cur_liab)} ج</td></tr>
-                            <tr class="is-sec"><td colspan="2">حقوق الملكية</td></tr>
+                            <tr class="is-total"><td>إجمالي اللي عليك</td><td style="text-align:left;">${fmt(d.tot_cur_liab)} ج</td></tr>
+                            <tr class="is-sec"><td colspan="2">صافي حقك في المحل (حقوق الملكية)</td></tr>
                             <tr><td>رأس المال الأساسي والتمويل</td><td style="text-align:left;"><b>${fmt(eq.capital_base)} ج</b></td></tr>
-                            <tr><td>أرباح محتجزة (سنوات سابقة)</td><td style="text-align:left;"><b>${fmt(eq.retained)} ج</b></td></tr>
-                            <tr><td>صافي ربح السنة حتى التاريخ</td><td style="text-align:left;"><b class="${eq.current_net>=0?'pos':'neg'}">${eq.current_net>=0?'+':''}${fmt(eq.current_net)} ج</b></td></tr>
+                            <tr><td>أرباح مرحّلة من سنين سابقة</td><td style="text-align:left;"><b>${fmt(eq.retained)} ج</b></td></tr>
+                            <tr><td>صافي ربح السنة دي حتى الآن</td><td style="text-align:left;"><b class="${eq.current_net>=0?'pos':'neg'}">${eq.current_net>=0?'+':''}${fmt(eq.current_net)} ج</b></td></tr>
                             ${eq.drawings > 0 ? `<tr><td>(−) مسحوبات شخصية للمالك</td><td style="text-align:left;" class="neg">− ${fmt(eq.drawings)} ج</td></tr>` : ''}
                             ${Math.abs(eq.pos_clearing) >= 0.01 ? `<tr><td>تسويات مبيعات الكارت (POS)</td><td style="text-align:left;">${fmt(eq.pos_clearing)} ج</td></tr>` : ''}
-                            <tr class="is-total"><td>إجمالي حقوق الملكية</td><td style="text-align:left;">${fmt(eq.total_equity)} ج</td></tr>
-                            <tr class="is-grand"><td>إجمالي الالتزامات وحقوق الملكية (${d.is_balanced?'متزن 100% ✓':'فجوة!'})</td><td style="text-align:left;">${fmt(d.tot_claims)} ج</td></tr>
+                            <tr class="is-total"><td>إجمالي صافي حقك في المحل</td><td style="text-align:left;">${fmt(eq.total_equity)} ج</td></tr>
+                            <tr class="is-grand"><td>إجمالي اللي عليك + حقك (${d.is_balanced?'متطابق 100% ✓':'فيه فرق!'})</td><td style="text-align:left;">${fmt(d.tot_claims)} ج</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -6635,7 +6931,7 @@ function renderBalanceSheetAndCfo(d) {
         </div>
 
         <div class="table-card panel">
-            <h3><span>تحليل الإيرادات والمصروفات الشهري (${d.year}) — 12 شهر</span><small>نسبة المصروفات للإيرادات: <b>${d.yr_exp_to_rev}%</b></small></h3>
+            <h3><span>الإيرادات والمصروفات كل شهر (${d.year})</span><small>المصاريف واخدة <b>${d.yr_exp_to_rev}%</b> من الإيرادات</small></h3>
             <div class="legend"><span><i style="background:var(--accent)"></i> الإيرادات</span><span><i style="background:var(--red)"></i> المصروفات</span></div>
             <div class="chart" style="margin-bottom:12px;">${m12Bars}</div>
             <div class="table-wrap">
@@ -6652,10 +6948,10 @@ function renderBalanceSheetAndCfo(d) {
 
         <div class="acc-grid-2">
             <div class="table-card panel">
-                <h3><span>ربحية كل قطاع / أداة (${d.year})</span><small>بدون التحويلات الداخلية</small></h3>
+                <h3><span>أكتر الخدمات اللي بتكسبك (${d.year})</span><small>بدون التحويلات الداخلية</small></h3>
                 <div class="table-wrap">
                     <table>
-                        <thead><tr><th>القطاع / الأداة</th><th>عمليات</th><th>حجم التعامل</th><th>الربح</th><th>الهامش %</th></tr></thead>
+                        <thead><tr><th>الخدمة / الأداة</th><th>عمليات</th><th>حجم التعامل</th><th>الربح</th><th>نسبة الربح %</th></tr></thead>
                         <tbody>${(d.sectors || []).map(s => `<tr>
                             <td><b>${esc(s.name)}</b></td><td>${s.cnt}</td><td>${fmt(s.volume)} ج</td>
                             <td class="pos"><b>${fmt(s.profit)} ج</b></td><td><span class="badge b-teal">${s.margin}%</span></td>
@@ -6664,13 +6960,13 @@ function renderBalanceSheetAndCfo(d) {
                 </div>
             </div>
             <div class="table-card panel">
-                <h3><span>أعلى 10 بنود مصروفات (${d.year})</span><small>${d.yr_exp_to_rev}% من الإيرادات</small></h3>
+                <h3><span>أكتر 10 مصاريف بتسحب فلوس (${d.year})</span><small>${d.yr_exp_to_rev}% من الإيرادات</small></h3>
                 <div class="table-wrap">
                     <table>
-                        <thead><tr><th>#</th><th>البند</th><th>الفئة</th><th>الإجمالي</th></tr></thead>
+                        <thead><tr><th>#</th><th>البند</th><th>الإجمالي</th></tr></thead>
                         <tbody>${(d.top_10_expenses || []).map((e, idx) => `<tr class="is-drill" onclick="openAccDrilldown(${e.id}, '${esc(e.name)}', false)">
-                            <td>${idx+1}</td><td><b class="acc-click-num">${esc(e.name)}</b></td><td><small style="color:var(--muted);">${esc(e.group_name)}</small></td><td class="neg"><b>${fmt(e.total)} ج</b></td>
-                        </tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:14px;">لا توجد مصروفات مسجلة لهذه السنة</td></tr>'}</tbody>
+                            <td>${idx+1}</td><td><b class="acc-click-num">${esc(e.name)}</b></td><td class="neg"><b>${fmt(e.total)} ج</b></td>
+                        </tr>`).join('') || '<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:14px;">لا توجد مصروفات مسجلة لهذه السنة</td></tr>'}</tbody>
                     </table>
                 </div>
             </div>
@@ -6807,7 +7103,8 @@ function renderTreeAndPeriods(d) {
                 ${m.ops} عملية · ربح <b>${fmt(m.net)} ج</b>
                 ${m.notes ? `<br><small>${esc(m.notes)}</small>` : ''}
             </div>
-            <div>
+            <div style="display:flex;flex-direction:column;gap:5px;">
+                <button type="button" class="act-btn" style="width:100%;background:var(--teal-bg);color:var(--accent-dark);border-color:transparent;" onclick="reviewPeriodMonth('${esc(m.ym)}','pnl')">مراجعة الشهر قبل القفل</button>
                 ${isClosed
                     ? `<button type="button" class="act-btn is-rep" style="width:100%;" onclick="openReopenPeriodModal('${esc(m.ym)}','${esc(m.label)}')">إعادة فتح (صلاحية المالك)</button>`
                     : `<button type="button" class="act-btn" style="width:100%;" onclick="closePeriodMonth('${esc(m.ym)}','${esc(m.label)}')">قفل الشهر بعد المراجعة</button>`}
@@ -6816,11 +7113,24 @@ function renderTreeAndPeriods(d) {
     }).join('');
 
     const qNorm = normalizeAr(accTreeFilter);
-    const hasFilterMatch = (nodeId) => {
-        if (!qNorm) return true;
-        const self = tree.find(x => x.id === nodeId);
-        if (self && normalizeAr(self.name + ' ' + self.code).includes(qNorm)) return true;
-        return (byParent[nodeId] || []).some(ch => hasFilterMatch(ch.id));
+    const rootHints = {
+        '1000': 'كل اللي في إيدك أو ليك برّه (كاش الخزينة، المكن والمحافظ، المستحقات)',
+        '2000': 'الفلوس اللي عليك برّه (آجل المندوبين والموردين)',
+        '3000': 'رأس المال اللي بدأ بيه المحل والمسحوبات الشخصية',
+        '4000': 'كل الأرباح والعمولات اللي دخلت المحل',
+        '5000': 'كل مصاريف تشغيل المحل (إيجار، كهرباء، مرتبات...)',
+    };
+    const collectLeaves = (nodeId) => {
+        const kids = byParent[nodeId] || [];
+        let out = [];
+        for (const k of kids) {
+            if (k.is_group === 1) {
+                out = out.concat(collectLeaves(k.id));
+            } else {
+                out.push(k);
+            }
+        }
+        return out;
     };
     const calcSubtreeBalance = (nodeId) => {
         const self = tree.find(x => x.id === nodeId);
@@ -6833,34 +7143,43 @@ function renderTreeAndPeriods(d) {
             return s + sign * val;
         }, Number(self.is_group === 0 ? (self.balance || 0) : 0)));
     };
-    const renderLeafRow = (a, depth = 1) => `
-        <div class="acc-tree-l3" style="padding-right:${Math.min(48, 12 + depth * 14)}px;">
+    const renderLeafRow = (a) => `
+        <div class="acc-tree-l3">
             <span>
-                <span class="badge b-gray">${esc(a.code)}</span>
                 <b>${esc(a.name)}</b>
-                ${a.phone_or_meta ? `<small style="color:var(--muted);">(${esc(a.phone_or_meta)})</small>` : ''}
+                ${a.phone_or_meta ? `<small style="color:var(--muted);"> (${esc(a.phone_or_meta)})</small>` : ''}
             </span>
-            <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                ${a.type === 'expense' ? `<select class="select-input" style="width:auto;padding:2px 6px;font-size:0.72rem;" onchange="reassignExpenseGroup(${a.id}, this.value)" title="تغيير الفئة الرئيسية">${expGroups.map(eg => `<option value="${eg.id}" ${eg.id===a.parent_id?'selected':''}>${esc(eg.short_name)}</option>`).join('')}</select>` : ''}
+            <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <b>${fmt(a.balance)} ج</b>
                 <button type="button" class="act-btn" onclick="loadLedger(${a.id})">كشف الحساب</button>
             </span>
         </div>`;
-    const renderChildren = (parentId, depth = 0) => {
-        const kids = byParent[parentId] || [];
-        return kids.map(k => {
-            if (!hasFilterMatch(k.id)) return '';
-            if (k.is_group === 1) {
-                const subKids = byParent[k.id] || [];
-                const groupSum = calcSubtreeBalance(k.id);
-                return `<div class="acc-tree-l2" style="padding-right:${Math.min(40, 12 + depth * 12)}px;">
-                    <span><span class="badge b-gray">${esc(k.code)}</span> ${esc(k.name)} <small style="color:var(--muted);">(${subKids.length})</small></span>
-                    <span>${fmt(groupSum)} ج</span>
-                </div>` + renderChildren(k.id, depth + 1);
-            }
-            return renderLeafRow(k, depth);
-        }).join('');
-    };
+
+    const treeCardsHtml = l1.map(root => {
+        const rootMatches = qNorm && normalizeAr(root.name + ' ' + root.code).includes(qNorm);
+        const allLeaves = collectLeaves(root.id);
+        const visibleLeaves = (!qNorm || rootMatches)
+            ? allLeaves
+            : allLeaves.filter(a => normalizeAr(a.name + ' ' + a.code + ' ' + (a.phone_or_meta || '')).includes(qNorm));
+        if (qNorm && !rootMatches && visibleLeaves.length === 0) return '';
+        const rootTotal = calcSubtreeBalance(root.id);
+        const hint = rootHints[String(root.code)] || '';
+        return `
+            <div class="acc-tree-l1">
+                <div class="acc-tree-l1-h">
+                    <div>
+                        <span>${esc(root.name)}</span>
+                        ${hint ? `<span class="acc-tree-l1-sub">${esc(hint)}</span>` : ''}
+                    </div>
+                    <span class="badge b-teal" style="font-size:0.82rem;">الإجمالي: ${fmt(rootTotal)} ج</span>
+                </div>
+                ${visibleLeaves.length ? visibleLeaves.map(renderLeafRow).join('') : '<div class="acc-tree-l3" style="color:var(--muted);">لا توجد بنود فرعية</div>'}
+                <div class="acc-tree-l1-f">
+                    <span>إجمالي ${esc(root.name)}</span>
+                    <span>${fmt(rootTotal)} ج</span>
+                </div>
+            </div>`;
+    }).join('');
 
     box.innerHTML = `
         <div class="table-card panel">
@@ -6888,14 +7207,11 @@ function renderTreeAndPeriods(d) {
 
         <div class="table-card panel">
             <h3>
-                <span>شجرة الحسابات (3 مستويات: الحساب الرئيسي ← الفئة الثابتة ← البند الفرعي)</span>
-                <input type="text" class="small-input no-print" style="width:220px;" placeholder="بحث بالكود أو اسم الحساب..." value="${esc(accTreeFilter)}" oninput="accTreeFilter=this.value;renderTreeAndPeriods(lastAccPayload)">
+                <span>حسابات المحل وأرصدتها (الحساب الرئيسي ← البنود الفرعية)</span>
+                <input type="text" class="small-input no-print" style="width:220px;" placeholder="بحث باسم الحساب..." value="${esc(accTreeFilter)}" oninput="accTreeFilter=this.value;renderTreeAndPeriods(lastAccPayload)">
             </h3>
-            ${l1.map(root => `
-                <div class="acc-tree-l1">
-                    <div class="acc-tree-l1-h"><span>${esc(root.code)} · ${esc(root.name)}</span><span class="badge b-gray">${esc(root.normal_side==='debit'?'مدين':'دائن')}</span></div>
-                    ${renderChildren(root.id)}
-                </div>`).join('')}
+            <div style="font-size:0.78rem;color:var(--muted);margin-bottom:12px;">كل حساب رئيسي تحته البنود الخاصة بيه، وفي آخر كل قسم بيظهر الإجمالي بتاعه.</div>
+            ${treeCardsHtml ? `<div class="acc-tree-grid">${treeCardsHtml}</div>` : '<div class="empty">لا توجد حسابات مطابقة للبحث</div>'}
         </div>`;
     window._accLeafAccounts = leafAccounts;
 }

@@ -2330,10 +2330,19 @@ try {
                 $f = $from !== '' ? $from : $firstDbDate;
                 $t = $to !== '' ? $to : $today;
                 $from = min($f, $t); $to = max($f, $t);
-                $days = max(1, (int) round((strtotime($to) - strtotime($from)) / 86400) + 1);
-                $prevFrom = date('Y-m-d', strtotime($from . " -{$days} days"));
-                $prevTo   = date('Y-m-d', strtotime($from . ' -1 day'));
-                $pTitle = "{$from} ← {$to}";
+                $isFullMonth = preg_match('/^(\d{4})-(\d{2})-01$/', $from, $fm)
+                    && $to === date('Y-m-t', strtotime($from));
+                if ($isFullMonth) {
+                    $arMonths = [1=>'يناير',2=>'فبراير',3=>'مارس',4=>'أبريل',5=>'مايو',6=>'يونيو',7=>'يوليو',8=>'أغسطس',9=>'سبتمبر',10=>'أكتوبر',11=>'نوفمبر',12=>'ديسمبر'];
+                    $pTitle   = ($arMonths[(int) $fm[2]] ?? $fm[2]) . ' ' . $fm[1];
+                    $prevFrom = date('Y-m-01', strtotime($from . ' -1 month'));
+                    $prevTo   = date('Y-m-t', strtotime($prevFrom));
+                } else {
+                    $days = max(1, (int) round((strtotime($to) - strtotime($from)) / 86400) + 1);
+                    $prevFrom = date('Y-m-d', strtotime($from . " -{$days} days"));
+                    $prevTo   = date('Y-m-d', strtotime($from . ' -1 day'));
+                    $pTitle = "{$from} ← {$to}";
+                }
             } else {
                 $from = min($firstDbDate, $today); $to = $today; $pTitle = 'منذ البداية حتى اليوم';
                 $hasPrev = false;
