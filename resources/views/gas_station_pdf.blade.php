@@ -756,9 +756,9 @@
                         <i class="fa fa-file-lines"></i>
                         <span>{{ $defaultLandscape ? 'اتجاه الورقة: عرضي (A4 Landscape)' : 'اتجاه الورقة: طولي (A4)' }}</span>
                     </button>
-                    @if($mode !== 'logs' && !($onlySuspicious ?? false))
+                    @if($mode === 'comparisons' && !($onlySuspicious ?? false))
                         <button type="button" class="btn-ctrl btn-secondary-ctrl" onclick="toggleLedgerSection()" id="btnToggleLedger">
-                            <i class="fa fa-list-check"></i> <span>{{ $mode === 'comparisons' ? 'إظهار جدول السجل المرفق' : 'إخفاء جدول السجل المرفق' }}</span>
+                            <i class="fa fa-list-check"></i> <span>إظهار جدول السجل المرفق</span>
                         </button>
                     @endif
                     <button type="button" class="btn-ctrl btn-pdf" onclick="window.print()">
@@ -830,12 +830,6 @@
                         <i class="fa fa-triangle-exclamation"></i>
                         <span>عربيات الهدر والشبهات فقط</span>
                         <span class="susp-count">{{ $suspiciousVehiclesCount ?? 0 }}</span>
-                    </label>
-
-                    <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:#e2e8f0;">
-                        <input type="hidden" name="show_profit" value="0">
-                        <input type="checkbox" name="show_profit" value="1" {{ $showProfit ? 'checked' : '' }} onchange="this.form.submit()">
-                        <span>إظهار ربح النظام الداخلي</span>
                     </label>
                 </div>
 
@@ -1717,122 +1711,193 @@
                         </div>
                     @endif
 
-                    {{-- ═══════════ 5. جدول أداء وكفاءة الشاحنات التفصيلي (يظهر في التحليلات وتقرير الشركة أو التقرير المخصص لعربيات الهدر والشبهات) ═══════════ --}}
-                    @if(in_array($mode, ['company_report', 'analytics'], true) || (($onlySuspicious ?? false) && $mode !== 'comparisons'))
-                        <div class="sec-head" style="{{ ($onlySuspicious ?? false) ? 'border-right-color:#dc2626; background:#fef2f2;' : '' }}">
-                            <h3 style="{{ ($onlySuspicious ?? false) ? 'color:#991b1b;' : '' }}">
-                                @if($onlySuspicious ?? false)
-                                    🚨 بيان مسحوبات وكفاءة الشاحنات التي عليها هدر وشبهة فقط ({{ $fleetTable->count() }} من أصل {{ $totalBaseVehiclesCount ?? $fleetTable->count() }})
-                                @else
-                                    🚛 بيان مسحوبات وكفاءة الشاحنات والحسابات خلال الفترة ({{ $fleetTable->count() }} بيان)
-                                @endif
-                            </h3>
-                            <span>التصنيف يفصل بدقة بين التفويل (كامل / جزئي) وعمليات (العهدة) المستقلة بدون وقود</span>
-                        </div>
-
-                        <table class="tbl tbl-dense">
-                            <colgroup>
-                                <col style="width:3.5%;">
-                                <col style="width:10.5%;">
-                                <col style="width:{{ $showProfit ? '9%' : '14%' }};">
-                                <col style="width:11%;">
-                                <col style="width:7.5%;">
-                                <col style="width:7%;">
-                                <col style="width:8.5%;">
-                                <col style="width:8%;">
-                                <col style="width:9%;">
-                                @if($showProfit)
-                                    <col style="width:7.5%;">
-                                @endif
-                                <col style="width:6.5%;">
-                                <col style="width:5.5%;">
-                                <col style="width:{{ $showProfit ? '6.5%' : '9%' }};">
-                            </colgroup>
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th>الشاحنة / الحساب</th>
-                                    <th>السائقون</th>
-                                    <th>تصنيف العمليات</th>
-                                    <th>المسافة</th>
-                                    <th>الوقود (لتر)</th>
-                                    <th>حساب الوقود</th>
-                                    <th>العُهد (ج)</th>
-                                    <th>الإجمالي المستحق</th>
-                                    @if($showProfit)
-                                        <th>الربح</th>
+                    {{-- ═══════════ 5. الجدول الموحّد لمسحوبات وكفاءة الشاحنات وسجل العمليات التفصيلي ═══════════ --}}
+                    @if($mode !== 'comparisons' || !($onlySuspicious ?? false))
+                        @php
+                            $hasCompCol = ($selectedCompanyId === '');
+                            $driverPct  = $hasCompCol ? 8.2 : 9.4;
+                            // توزيع دقيق بنسب مئوية مجموعها 100% تماماً لضمان ظهور جميع الأعمدة كاملة في الطباعة الطولية
+                            $notesColPct = 100
+                                - 4.6  // #
+                                - 7.6  // التاريخ
+                                - ($hasCompCol ? 6.4 : 0) // الشركة
+                                - 5.4  // المحطة
+                                - 5.4  // الشاحنة
+                                - $driverPct // السائق / الحساب
+                                - 5.0  // النوع
+                                - 6.0  // الوقود (لتر)
+                                - 7.6  // حساب الوقود
+                                - 7.0  // العهدة (ج)
+                                - 8.0  // الإجمالي (ج)
+                                - 7.8  // العداد / المسافة
+                                - 6.8  // الكفاءة / ج/كم
+                                - 6.4; // الحالة
+                        @endphp
+                        <div id="detailedLedgerSection" style="{{ $mode === 'comparisons' ? 'display:none;' : '' }}">
+                            <div class="sec-head" style="{{ ($onlySuspicious ?? false) ? 'border-right-color:#dc2626; background:#fef2f2;' : '' }}">
+                                <h3 style="{{ ($onlySuspicious ?? false) ? 'color:#991b1b;' : '' }}">
+                                    @if($onlySuspicious ?? false)
+                                        🚨 بيان وسجل عمليات الشاحنات التي عليها هدر وشبهة فقط ({{ $fleetTable->count() }} من أصل {{ $totalBaseVehiclesCount ?? $fleetTable->count() }} · {{ $reportTransactions->count() }} حركة)
+                                    @else
+                                        🚛 بيان وسجل مسحوبات وكفاءة الشاحنات والعمليات التفصيلي ({{ $fleetTable->count() }} بيان · {{ $reportTransactions->count() }} حركة)
                                     @endif
-                                    <th>الكفاءة</th>
-                                    <th>ج/كم</th>
-                                    <th>الحالة</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($fleetTable as $idx => $fRow)
-                                    <tr class="{{ $fRow->is_suspicious ? 'row-alert' : '' }}">
-                                        <td class="fw-bold c-muted">{{ $idx + 1 }}</td>
-                                        <td class="text-right fw-800">{{ $fRow->vehicle_key }}</td>
-                                        <td class="text-right">{{ $fRow->drivers_list }}</td>
-                                        <td>
-                                            @if($fRow->full_fills > 0)
-                                                <span class="b-full">{{ $fRow->full_fills }} كامل</span>
-                                            @endif
-                                            @if($fRow->partial_fills > 0)
-                                                <span class="b-partial">{{ $fRow->partial_fills }} جزئي</span>
-                                            @endif
-                                            @if($fRow->custody_fills > 0)
-                                                <span class="b-custody">{{ $fRow->custody_fills }} عهدة</span>
-                                            @endif
-                                            @if($fRow->full_fills == 0 && $fRow->partial_fills == 0 && $fRow->custody_fills == 0)
-                                                <span class="c-muted">{{ $fRow->total_ops }} حركة</span>
-                                            @endif
-                                        </td>
-                                        <td dir="ltr" class="fw-bold">{{ $fRow->total_distance > 0 ? number_format($fRow->total_distance) : '—' }}</td>
-                                        <td class="fw-bold c-amber">{{ $fRow->total_liters > 0 ? number_format($fRow->total_liters, 1) : '—' }}</td>
-                                        <td class="fw-bold">{{ $fRow->fuel_billing > 0 ? number_format($fRow->fuel_billing, 2) : '—' }}</td>
-                                        <td class="fw-bold {{ $fRow->total_advance > 0 ? 'c-orange' : 'c-muted' }}">{{ $fRow->total_advance > 0 ? number_format($fRow->total_advance, 0) : '—' }}</td>
-                                        <td class="fw-800">{{ number_format($fRow->total_cost, 2) }}</td>
-                                        @if($showProfit)
-                                            <td class="fw-bold c-green">+{{ number_format($fRow->total_profit, 2) }}</td>
+                                </h3>
+                                <span>
+                                    @if($onlySuspicious ?? false)
+                                        يشمل حركات الشاحنات التي عليها هدر أو شبهة نشطة فقط خلال الفترة (الصفوف الحمراء تمثل رحلات الهدر)
+                                    @else
+                                        بيان موحّد يجمع كافة عمليات التفويل (كامل / جزئي) والعُهد النقدية وتفاصيل الكفاءة والحالة خلال الفترة
+                                    @endif
+                                </span>
+                            </div>
+
+                            <table class="tbl tbl-dense">
+                                <colgroup>
+                                    <col style="width:4.6%;">
+                                    <col style="width:7.6%;">
+                                    @if($hasCompCol)
+                                        <col style="width:6.4%;">
+                                    @endif
+                                    <col style="width:5.4%;">
+                                    <col style="width:5.4%;">
+                                    <col style="width:{{ $driverPct }}%;">
+                                    <col style="width:5.0%;">
+                                    <col style="width:6.0%;">
+                                    <col style="width:7.6%;">
+                                    <col style="width:7.0%;">
+                                    <col style="width:8.0%;">
+                                    <col style="width:7.8%;">
+                                    <col style="width:6.8%;">
+                                    <col style="width:6.4%;">
+                                    <col style="width:{{ $notesColPct }}%;">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>التاريخ</th>
+                                        @if($hasCompCol)
+                                            <th>الشركة</th>
                                         @endif
-                                        <td dir="ltr" class="fw-bold {{ $fRow->avg_efficiency > 0 && $fRow->avg_efficiency < $effectiveMinEff ? 'c-red' : 'c-green' }}">
-                                            {{ $fRow->avg_efficiency > 0 ? number_format($fRow->avg_efficiency, 2) : '—' }}
-                                        </td>
-                                        <td dir="ltr" class="fw-bold {{ $fRow->avg_cost_km > $effectiveMaxCostKm ? 'c-red' : '' }}">
-                                            {{ $fRow->avg_cost_km > 0 ? number_format($fRow->avg_cost_km, 2) : '—' }}
-                                        </td>
-                                        <td>
-                                            @if($fRow->total_liters <= 0)
-                                                <span class="b-custody">عهدة</span>
-                                            @elseif($fRow->is_suspicious)
-                                                <span class="b-alert">مراجعة ⚠️{{ ($fRow->unsolved_alerts_count ?? 0) > 0 ? ' (' . $fRow->unsolved_alerts_count . ')' : '' }}</span>
-                                            @elseif(($fRow->solved_alerts_count ?? 0) > 0)
-                                                <span class="b-partial">معالج ✓</span>
-                                            @else
-                                                <span class="b-ok">طبيعي ✓</span>
+                                        <th>المحطة</th>
+                                        <th>الشاحنة</th>
+                                        <th>السائق / الحساب</th>
+                                        <th>النوع</th>
+                                        <th>الوقود (لتر)</th>
+                                        <th>حساب الوقود</th>
+                                        <th>العهدة (ج)</th>
+                                        <th>الإجمالي (ج)</th>
+                                        <th>العداد / المسافة</th>
+                                        <th>الكفاءة / ج/كم</th>
+                                        <th>الحالة</th>
+                                        <th>خط السير / البيان</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($reportTransactions as $rIdx => $tx)
+                                        @php
+                                            $isCustodyOnly = floatval($tx->liters ?? 0) <= 0;
+                                            $isFullTank    = !$isCustodyOnly && (int) ($tx->is_full_tank ?? 1) === 1;
+                                            $isAlertRow    = isset($radarAlertIds[$tx->id]);
+                                            $isSolvedRow   = isset($solvedRadarAlertIds[$tx->id]);
+                                            $carLabel      = ($tx->car_number && $tx->car_number !== '-') ? $tx->car_number : '—';
+                                            $dtParsed      = \Carbon\Carbon::parse($tx->created_at);
+                                            $txFuelBilling = max(0.0, round(floatval($tx->total_on_company ?? 0) - floatval($tx->cash_advance ?? 0), 2));
+                                        @endphp
+                                        <tr class="{{ $isAlertRow ? 'row-alert' : '' }}">
+                                            <td class="fw-bold">#{{ $tx->id }}</td>
+                                            <td dir="ltr" style="line-height:1.15;">
+                                                <div class="fw-bold">{{ $dtParsed->format('Y-m-d') }}</div>
+                                                <div class="c-muted" style="font-size:8.4px;">{{ $dtParsed->format('H:i') }}</div>
+                                            </td>
+                                            @if($hasCompCol)
+                                                <td class="fw-bold">{{ $tx->company_name }}</td>
+                                            @endif
+                                            <td>{{ $tx->station_name }}</td>
+                                            <td class="fw-800">{{ $carLabel }}</td>
+                                            <td class="text-right fw-bold">{{ $tx->driver_name ?: '—' }}</td>
+                                            <td>
+                                                @if($isCustodyOnly)
+                                                    <span class="b-custody">عهدة</span>
+                                                @elseif($isFullTank)
+                                                    <span class="b-full">كامل</span>
+                                                @else
+                                                    <span class="b-partial">جزئي</span>
+                                                @endif
+                                            </td>
+                                            <td class="fw-bold {{ $isCustodyOnly ? 'c-muted' : 'c-amber' }}">
+                                                {{ $isCustodyOnly ? '—' : number_format($tx->liters, 1) }}
+                                            </td>
+                                            <td class="fw-bold {{ $txFuelBilling > 0 ? '' : 'c-muted' }}">
+                                                {{ $txFuelBilling > 0 ? number_format($txFuelBilling, 2) : '—' }}
+                                            </td>
+                                            <td class="fw-bold {{ $tx->cash_advance > 0 ? 'c-orange' : 'c-muted' }}">
+                                                {{ $tx->cash_advance > 0 ? number_format($tx->cash_advance, 2) : '—' }}
+                                            </td>
+                                            <td class="fw-800">{{ number_format($tx->total_on_company, 2) }}</td>
+                                            <td dir="ltr" style="line-height:1.15;">
+                                                @if(!$isCustodyOnly && ($tx->odometer || $tx->distance_km > 0))
+                                                    <div class="fw-bold">{{ $tx->odometer ? number_format($tx->odometer) : '—' }}</div>
+                                                    @if($tx->distance_km > 0)
+                                                        <div class="c-blue fw-bold" style="font-size:8.3px;">+{{ number_format($tx->distance_km) }} كم</div>
+                                                    @endif
+                                                @else
+                                                    <span class="c-muted">—</span>
+                                                @endif
+                                            </td>
+                                            <td dir="ltr" style="line-height:1.15;">
+                                                @if(!$isCustodyOnly && ($tx->consumption_rate > 0 || $tx->cost_per_km > 0))
+                                                    <div class="fw-bold {{ $tx->consumption_rate > 0 && $tx->consumption_rate < $effectiveMinEff ? 'c-red' : 'c-green' }}">
+                                                        {{ $tx->consumption_rate > 0 ? number_format($tx->consumption_rate, 2) : '—' }}
+                                                    </div>
+                                                    @if($tx->cost_per_km > 0)
+                                                        <div class="fw-bold {{ $tx->cost_per_km > $effectiveMaxCostKm ? 'c-red' : 'c-muted' }}" style="font-size:8.2px;">
+                                                            {{ number_format($tx->cost_per_km, 2) }} ج/كم
+                                                        </div>
+                                                    @endif
+                                                @else
+                                                    <span class="c-muted">—</span>
+                                                @endif
+                                            </td>
+                                            <td>
+                                                @if($isCustodyOnly)
+                                                    <span class="b-custody">عهدة</span>
+                                                @elseif($isAlertRow)
+                                                    <span class="b-alert">مراجعة ⚠️</span>
+                                                @elseif($isSolvedRow)
+                                                    <span class="b-partial">معالج ✓</span>
+                                                @else
+                                                    <span class="b-ok">طبيعي ✓</span>
+                                                @endif
+                                            </td>
+                                            <td class="text-right">
+                                                {{ $tx->notes ?: '—' }}
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="{{ $hasCompCol ? 7 : 6 }}" class="text-right">الإجمالي العام ({{ $fleetTable->count() }} بيان · {{ $reportTransactions->count() }} حركة)</td>
+                                        <td class="c-amber" style="white-space:nowrap;">{{ number_format($summary->total_liters, 1) }} ل</td>
+                                        <td>{{ number_format($summary->fuel_billing, 2) }}</td>
+                                        <td class="c-orange">{{ number_format($summary->total_advance, 2) }}</td>
+                                        <td>{{ number_format($summary->total_on_company, 2) }}</td>
+                                        <td dir="ltr" style="white-space:nowrap;">{{ number_format($summary->total_distance) }} كم</td>
+                                        <td dir="ltr" style="line-height:1.15;">
+                                            <div>{{ $summary->avg_efficiency > 0 ? number_format($summary->avg_efficiency, 2) : '—' }}</div>
+                                            @if($summary->avg_cost_km > 0)
+                                                <div class="c-muted" style="font-size:8.2px;">{{ number_format($summary->avg_cost_km, 2) }} ج/كم</div>
                                             @endif
                                         </td>
+                                        <td>—</td>
+                                        <td>—</td>
                                     </tr>
-                                @endforeach
-                            </tbody>
-                            <tfoot>
-                                <tr>
-                                    <td colspan="4" class="text-right">الإجمالي العام للشاحنات خلال الفترة</td>
-                                    <td dir="ltr">{{ number_format($summary->total_distance) }} كم</td>
-                                    <td class="c-amber">{{ number_format($summary->total_liters, 1) }}</td>
-                                    <td>{{ number_format($summary->fuel_billing, 2) }}</td>
-                                    <td class="c-orange">{{ number_format($summary->total_advance, 0) }}</td>
-                                    <td>{{ number_format($summary->total_on_company, 2) }}</td>
-                                    @if($showProfit)
-                                        <td class="c-green">+{{ number_format($summary->total_profit, 2) }}</td>
-                                    @endif
-                                    <td dir="ltr">{{ $summary->avg_efficiency > 0 ? number_format($summary->avg_efficiency, 2) : '—' }}</td>
-                                    <td dir="ltr">{{ $summary->avg_cost_km > 0 ? number_format($summary->avg_cost_km, 2) : '—' }}</td>
-                                    <td>—</td>
-                                </tr>
-                            </tfoot>
-                        </table>
+                                </tfoot>
+                            </table>
+                        </div>
+                    @endif
 
+                    @if(in_array($mode, ['company_report', 'analytics'], true) || (($onlySuspicious ?? false) && $mode !== 'comparisons'))
                         {{-- ═══════════ 6. جدول ملخص شركات النقل ═══════════ --}}
                         @if(!($onlySuspicious ?? false) && $selectedCompanyId === '' && $companySummary->count() > 1)
                             <div class="sec-head">
@@ -1850,7 +1915,6 @@
                                         <th style="width:12%;">المسافات (كم)</th>
                                         <th style="width:12%;">العُهد النقدية (ج)</th>
                                         <th style="width:13%;">إجمالي المستحق (ج)</th>
-                                        @if($showProfit)<th style="width:10%;">صافي الربح</th>@endif
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1864,7 +1928,6 @@
                                             <td dir="ltr">{{ $cRow->total_distance > 0 ? number_format($cRow->total_distance) . ' كم' : '—' }}</td>
                                             <td class="c-orange fw-bold">{{ $cRow->total_advance > 0 ? number_format($cRow->total_advance, 2) : '—' }}</td>
                                             <td class="fw-800">{{ number_format($cRow->total_cost, 2) }} ج</td>
-                                            @if($showProfit)<td class="c-green fw-bold">+{{ number_format($cRow->total_profit, 2) }} ج</td>@endif
                                         </tr>
                                     @endforeach
                                 </tbody>
@@ -1922,168 +1985,6 @@
                                 </tbody>
                             </table>
                         @endif
-                    @endif
-
-                    {{-- ═══════════ 8. جدول سجل العمليات التفصيلي (يُخفى تماماً في التقرير المخصص لعربيات الهدر والشبهات فقط) ═══════════ --}}
-                    @if(!($onlySuspicious ?? false))
-                    @php
-                        $hasCompCol = ($selectedCompanyId === '');
-                        $driverPct  = ($hasCompCol && $showProfit) ? 9.0 : 10.5;
-                        // توزيع دقيق بنسب مئوية مجموعها 100% تماماً لضمان ظهور جميع الأعمدة كاملة في الطباعة الطولية
-                        $notesColPct = 100
-                            - 5.0  // #
-                            - 8.5  // التاريخ
-                            - ($hasCompCol ? 7.5 : 0) // الشركة
-                            - 5.5  // المحطة
-                            - 6.0  // الشاحنة
-                            - $driverPct // السائق / الحساب
-                            - 5.5  // النوع
-                            - 6.2  // اللترات
-                            - 6.8  // العداد
-                            - 5.5  // المسافة
-                            - 5.2  // الكفاءة
-                            - 7.0  // العهدة
-                            - 8.0  // الإجمالي
-                            - ($showProfit ? 5.5 : 0); // الربح
-                    @endphp
-                    <div id="detailedLedgerSection" style="{{ $mode === 'comparisons' ? 'display:none;' : '' }}">
-                        <div class="sec-head">
-                            <h3>📋 كشف سجل العمليات التفصيلي ({{ $reportTransactions->count() }} حركة)</h3>
-                            <span>
-                                @if($onlySuspicious ?? false)
-                                    يشمل حركات الشاحنات التي عليها هدر أو شبهة نشطة فقط خلال الفترة (الصفوف الحمراء تمثل رحلات الهدر)
-                                @else
-                                    يشمل كافة عمليات التفويل والعُهد النقدية خلال الفترة المحددة
-                                @endif
-                            </span>
-                        </div>
-
-                        <table class="tbl tbl-dense">
-                            <colgroup>
-                                <col style="width:5%;">
-                                <col style="width:8.5%;">
-                                @if($hasCompCol)
-                                    <col style="width:7.5%;">
-                                @endif
-                                <col style="width:5.5%;">
-                                <col style="width:6%;">
-                                <col style="width:{{ $driverPct }}%;">
-                                <col style="width:5.5%;">
-                                <col style="width:6.2%;">
-                                <col style="width:6.8%;">
-                                <col style="width:5.5%;">
-                                <col style="width:5.2%;">
-                                <col style="width:7%;">
-                                <col style="width:8%;">
-                                @if($showProfit)
-                                    <col style="width:5.5%;">
-                                @endif
-                                <col style="width:{{ $notesColPct }}%;">
-                            </colgroup>
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th>التاريخ</th>
-                                    @if($hasCompCol)
-                                        <th>الشركة</th>
-                                    @endif
-                                    <th>المحطة</th>
-                                    <th>الشاحنة</th>
-                                    <th>السائق / الحساب</th>
-                                    <th>النوع</th>
-                                    <th>اللترات</th>
-                                    <th>العداد</th>
-                                    <th>المسافة</th>
-                                    <th>الكفاءة</th>
-                                    <th>العهدة (ج)</th>
-                                    <th>الإجمالي (ج)</th>
-                                    @if($showProfit)
-                                        <th>الربح</th>
-                                    @endif
-                                    <th>خط السير / البيان</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($reportTransactions as $rIdx => $tx)
-                                    @php
-                                        $isCustodyOnly = floatval($tx->liters ?? 0) <= 0;
-                                        $isFullTank    = !$isCustodyOnly && (int) ($tx->is_full_tank ?? 1) === 1;
-                                        $isAlertRow    = isset($radarAlertIds[$tx->id]);
-                                        $carLabel      = ($tx->car_number && $tx->car_number !== '-') ? $tx->car_number : '—';
-                                        $dtParsed      = \Carbon\Carbon::parse($tx->created_at);
-                                    @endphp
-                                    <tr class="{{ $isAlertRow ? 'row-alert' : '' }}">
-                                        <td class="fw-bold">#{{ $tx->id }}</td>
-                                        <td dir="ltr" style="line-height:1.15;">
-                                            <div class="fw-bold">{{ $dtParsed->format('Y-m-d') }}</div>
-                                            <div class="c-muted" style="font-size:8.4px;">{{ $dtParsed->format('H:i') }}</div>
-                                        </td>
-                                        @if($hasCompCol)
-                                            <td class="fw-bold">{{ $tx->company_name }}</td>
-                                        @endif
-                                        <td>{{ $tx->station_name }}</td>
-                                        <td class="fw-800">{{ $carLabel }}</td>
-                                        <td class="text-right fw-bold">{{ $tx->driver_name ?: '—' }}</td>
-                                        <td>
-                                            @if($isCustodyOnly)
-                                                <span class="b-custody">عهدة</span>
-                                            @elseif($isFullTank)
-                                                <span class="b-full">كامل</span>
-                                            @else
-                                                <span class="b-partial">جزئي</span>
-                                            @endif
-                                        </td>
-                                        <td class="fw-bold {{ $isCustodyOnly ? 'c-muted' : 'c-amber' }}">
-                                            {{ $isCustodyOnly ? '—' : number_format($tx->liters, 1) }}
-                                        </td>
-                                        <td dir="ltr">{{ (!$isCustodyOnly && $tx->odometer) ? number_format($tx->odometer) : '—' }}</td>
-                                        <td dir="ltr" class="fw-bold">
-                                            @if(!$isCustodyOnly && $tx->distance_km > 0)
-                                                +{{ number_format($tx->distance_km) }}
-                                            @else
-                                                —
-                                            @endif
-                                        </td>
-                                        <td dir="ltr" class="fw-bold {{ $tx->consumption_rate > 0 && $tx->consumption_rate < $effectiveMinEff ? 'c-red' : 'c-green' }}">
-                                            @if(!$isCustodyOnly && $tx->consumption_rate > 0)
-                                                {{ number_format($tx->consumption_rate, 2) }}
-                                            @else
-                                                <span class="c-muted">—</span>
-                                            @endif
-                                        </td>
-                                        <td class="fw-bold {{ $tx->cash_advance > 0 ? 'c-orange' : 'c-muted' }}">
-                                            {{ $tx->cash_advance > 0 ? number_format($tx->cash_advance, 2) : '—' }}
-                                        </td>
-                                        <td class="fw-800">{{ number_format($tx->total_on_company, 2) }}</td>
-                                        @if($showProfit)
-                                            <td class="fw-bold c-green">+{{ number_format($tx->ahmed_profit, 2) }}</td>
-                                        @endif
-                                        <td class="text-right">
-                                            {{ $tx->notes ?: '—' }}
-                                            @if(isset($solvedRadarAlertIds[$tx->id]))
-                                                <span class="b-partial">هدر معالج</span>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                            <tfoot>
-                                <tr>
-                                    <td colspan="{{ $hasCompCol ? 7 : 6 }}" class="text-right">إجمالي كشف السجل ({{ $reportTransactions->count() }} عملية)</td>
-                                    <td class="c-amber" style="white-space:nowrap;">{{ number_format($summary->total_liters, 1) }} ل</td>
-                                    <td>—</td>
-                                    <td dir="ltr" style="white-space:nowrap;">{{ number_format($summary->total_distance) }} كم</td>
-                                    <td dir="ltr">{{ $summary->avg_efficiency > 0 ? number_format($summary->avg_efficiency, 2) : '—' }}</td>
-                                    <td class="c-orange">{{ number_format($summary->total_advance, 2) }}</td>
-                                    <td>{{ number_format($summary->total_on_company, 2) }}</td>
-                                    @if($showProfit)
-                                        <td class="c-green">+{{ number_format($summary->total_profit, 2) }}</td>
-                                    @endif
-                                    <td>—</td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
                     @endif
 
                 @endif

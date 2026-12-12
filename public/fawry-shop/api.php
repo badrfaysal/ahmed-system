@@ -855,19 +855,28 @@ try {
 
             $kindLabels = [
                 'service'         => 'خدمة / بيع',
+                'service_credit'  => 'خدمة آجل',
                 'topup'           => 'شحن رصيد',
                 'transfer'        => 'تحويل بين الحسابات',
+                'direct_transfer' => 'تحويل مباشر',
+                'eod_settle'      => 'تصفية / تحويل آخر اليوم',
                 'commission_pull' => 'سحب عمولات للدرج',
                 'expense'         => 'مصروف محل',
                 'capital_deposit' => 'إيداع رأس مال',
                 'owner_draw'      => 'مسحوبات مالك',
+                'owner_withdraw'  => 'مسحوبات مالك',
                 'debt_create'     => 'تسجيل آجل / دين',
                 'debt_settle'     => 'تحصيل / سداد',
+                'debt_collect'    => 'تحصيل آجل',
+                'debt_repay'      => 'سداد دين',
+                'manual_recv'     => 'تسجيل مستحق لنا',
+                'manual_pay'      => 'تسجيل دين / أمانة علينا',
                 'rep_credit'      => 'شحن آجل من مندوب',
                 'rep_pay'         => 'سداد مندوب',
                 'rep_advance'     => 'مقدم لمندوب',
                 'rep_use_advance' => 'استلام شحن بمقدم',
                 'balance_adjust'  => 'ضبط رصيد',
+                'adjusting_entry' => 'قيد تسوية',
                 'reversal'        => 'إلغاء عملية سابقة',
             ];
 
@@ -955,9 +964,9 @@ try {
                     $balInTotal  = fp_r2($balInTotal + $eBalIn);
                     $balOutTotal = fp_r2($balOutTotal + $eBalOut);
 
-                    if ($ref === 'service') {
+                    if (in_array($ref, ['service', 'service_credit'], true)) {
                         $servicesCount++;
-                        $vol = max($e['cost_amount'], $e['sale_amount']);
+                        $vol = (float) $e['cost_amount'];
                         $salesVol = fp_r2($salesVol + $vol);
                         $sKey = (string) ($e['service_name'] ?: $e['description']);
                         if (!isset($byService[$sKey])) {
@@ -970,9 +979,9 @@ try {
 
                     // Cash in breakdown
                     if ($eCashIn > 0) {
-                        if ($ref === 'service') {
+                        if (in_array($ref, ['service', 'service_credit'], true)) {
                             $cashInBreak['services'] = fp_r2($cashInBreak['services'] + $eCashIn);
-                        } elseif ($ref === 'debt_settle') {
+                        } elseif (in_array($ref, ['debt_collect', 'debt_settle'], true)) {
                             $cashInBreak['collections'] = fp_r2($cashInBreak['collections'] + $eCashIn);
                         } elseif ($ref === 'capital_deposit') {
                             $cashInBreak['capital'] = fp_r2($cashInBreak['capital'] + $eCashIn);
@@ -984,9 +993,9 @@ try {
                     if ($eCashOut > 0) {
                         if ($ref === 'expense') {
                             $cashOutBreak['expenses'] = fp_r2($cashOutBreak['expenses'] + $eCashOut);
-                        } elseif (in_array($ref, ['rep_pay', 'rep_advance', 'debt_settle'], true)) {
+                        } elseif (in_array($ref, ['rep_pay', 'rep_advance', 'debt_repay', 'debt_settle'], true)) {
                             $cashOutBreak['rep_pay'] = fp_r2($cashOutBreak['rep_pay'] + $eCashOut);
-                        } elseif (in_array($ref, ['service', 'topup'], true)) {
+                        } elseif (in_array($ref, ['service', 'service_credit', 'topup'], true)) {
                             $cashOutBreak['topup_or_service'] = fp_r2($cashOutBreak['topup_or_service'] + $eCashOut);
                         } else {
                             $cashOutBreak['other'] = fp_r2($cashOutBreak['other'] + $eCashOut);
@@ -1008,9 +1017,9 @@ try {
                 if ($eCashIn > 0 || $eBalIn > 0) $tags[] = 'in';
                 if ($eCashOut > 0 || $eBalOut > 0) $tags[] = 'out';
                 if ($pTot > 0) $tags[] = 'profit';
-                if (in_array($ref, ['expense', 'rep_pay', 'owner_draw'], true) || ($ref === 'debt_settle' && $eCashOut > 0)) $tags[] = 'outflow';
-                if ($e['is_credit'] || in_array($ref, ['debt_create', 'debt_settle', 'rep_credit', 'rep_pay', 'rep_advance', 'rep_use_advance'], true)) $tags[] = 'credit';
-                if (in_array($ref, ['transfer', 'topup', 'commission_pull'], true)) $tags[] = 'transfer';
+                if (in_array($ref, ['expense', 'rep_pay', 'owner_draw', 'owner_withdraw', 'debt_repay'], true) || ($ref === 'debt_settle' && $eCashOut > 0)) $tags[] = 'outflow';
+                if ($e['is_credit'] || in_array($ref, ['service_credit', 'debt_create', 'debt_settle', 'debt_collect', 'debt_repay', 'manual_recv', 'manual_pay', 'rep_credit', 'rep_pay', 'rep_advance', 'rep_use_advance'], true)) $tags[] = 'credit';
+                if (in_array($ref, ['transfer', 'direct_transfer', 'eod_settle', 'topup', 'commission_pull'], true)) $tags[] = 'transfer';
 
                 $displayRows[] = [
                     'id'             => $eid,
@@ -1271,11 +1280,11 @@ try {
             $curRE  = $revExp($from, $to);
             $prevRE = $revExp($prevFrom, $prevTo);
 
-            // Header KPIs (cash/balance/credit profit split + volume + ops count)
+            // Header KPIs (cash/balance/credit profit split + operational service volume + ops count)
             $hdrStats = function (string $d1, string $d2) use ($pdo, $eFilterSql, $eFilterParams): array {
                 $st = $pdo->prepare("
-                    SELECT COUNT(*) AS cnt,
-                           COALESCE(SUM(e.cost_amount),0) AS vol,
+                    SELECT COALESCE(SUM(CASE WHEN e.ref_type IN ('service','service_credit') THEN 1 ELSE 0 END), 0) AS cnt,
+                           COALESCE(SUM(CASE WHEN e.ref_type IN ('service','service_credit') THEN e.cost_amount ELSE 0 END), 0) AS vol,
                            COALESCE(SUM(e.profit_cash),0) AS p_cash,
                            COALESCE(SUM(e.profit_bal),0) AS p_bal,
                            COALESCE(SUM(e.profit_credit),0) AS p_cred
@@ -1457,7 +1466,7 @@ try {
                        COALESCE(SUM(CASE WHEN a.slug = 'drawings' THEN (l.debit - l.credit) ELSE 0 END), 0) AS drawings,
                        COALESCE(SUM(CASE WHEN a.type = 'revenue' THEN (l.credit - l.debit) ELSE 0 END), 0) AS rev,
                        COALESCE(SUM(CASE WHEN a.type = 'expense' THEN (l.debit - l.credit) ELSE 0 END), 0) AS exp,
-                       COUNT(DISTINCT CASE WHEN e.is_opening = 0 AND e.status = 'posted' AND e.ref_type <> 'reversal' THEN e.id END) AS ops_cnt
+                       COUNT(DISTINCT CASE WHEN e.is_opening = 0 AND e.status = 'posted' AND e.ref_type IN ('service','service_credit') THEN e.id END) AS ops_cnt
                 FROM fp_journal_lines l
                 JOIN fp_journal_entries e ON e.id = l.entry_id
                 JOIN fp_accounts a ON a.id = l.account_id
@@ -1526,16 +1535,17 @@ try {
             $payNow    = (float) ($integrity['payables'] ?? 0.0);
             $totAssets = fp_r2($cashNow + $digNow + $recvNow);
 
-            // Active working days in selected period
+            // Active working days in selected period (service ops + revenue/expenses, excluding pure internal transfers)
             $actSt = $pdo->prepare("
                 SELECT e.entry_date AS dt,
-                       COUNT(*) AS ops,
+                       COALESCE(SUM(CASE WHEN e.ref_type IN ('service','service_credit') THEN 1 ELSE 0 END), 0) AS ops,
                        COALESCE(SUM(e.profit_cash + e.profit_bal + e.profit_credit), 0) AS rev,
                        COALESCE(SUM(e.expense_amount), 0) AS exp,
-                       COALESCE(SUM(GREATEST(e.cost_amount, e.sale_amount)), 0) AS vol
+                       COALESCE(SUM(CASE WHEN e.ref_type IN ('service','service_credit') THEN e.cost_amount ELSE 0 END), 0) AS vol
                 FROM fp_journal_entries e
                 WHERE e.entry_date BETWEEN ? AND ? AND e.status = 'posted' AND e.ref_type <> 'reversal' AND e.is_opening = 0 {$eFilterSql}
                 GROUP BY e.entry_date
+                HAVING ops > 0 OR rev > 0 OR exp > 0
                 ORDER BY e.entry_date ASC
             ");
             $actSt->execute([$from, $to, ...$eFilterParams]);
@@ -2392,8 +2402,8 @@ try {
                            COALESCE(SUM(e.profit_credit), 0) AS p_cred,
                            COUNT(*) AS ops_cnt
                     FROM fp_journal_entries e
-                    WHERE e.entry_date BETWEEN ? AND ? AND e.status = 'posted' AND e.ref_type <> 'reversal'
-                      AND e.is_opening = 0 AND e.profit_amount > 0 {$toolSql}
+                    WHERE e.entry_date BETWEEN ? AND ? AND e.status = 'posted'
+                      AND e.ref_type IN ('service','service_credit') AND e.is_opening = 0 {$toolSql}
                 ");
                 $volSt->execute(array_merge([$from, $to], $toolPar));
                 $volRow = $volSt->fetch() ?: ['turnover' => 0, 'p_cash' => 0, 'p_bal' => 0, 'p_cred' => 0, 'ops_cnt' => 0];

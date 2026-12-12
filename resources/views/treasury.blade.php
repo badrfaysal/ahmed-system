@@ -482,8 +482,9 @@
 </div>
 
 {{-- ════════════════════════════════════════════════
-     شريط فلاتر الأرباح والمصروفات
+     شريط فلاتر الأرباح والمصروفات (يظهر فقط لمن يملك صلاحية عرض الأرقام المالية)
 ════════════════════════════════════════════════ --}}
+@if($canViewFinancials)
 <div class="animate__animated animate__fadeInUp mb-3" style="animation-delay:.08s;">
     <div style="background:#fff; border-radius:14px; padding:14px 18px; border:1px solid #e2e8f0; box-shadow:0 2px 8px rgba(0,0,0,0.04);">
 
@@ -580,137 +581,189 @@
         </div>
     </div>
 </div>
+@endif
 
 <div class="row g-3 mb-4 animate__animated animate__fadeInUp profit-cards-row" style="animation-delay:.1s;">
 
-    {{-- ── الربح الدفتري ── --}}
+    {{-- ── الربح الدفتري (خاضع لإعداد إخفاء الأرقام المالية) ── --}}
     <div class="col-profit">
-        <div class="stat-card h-100 position-relative" style="background:linear-gradient(135deg,#0c4a6e,#0284c7);">
-            <i class="fa-solid fa-file-invoice watermark"></i>
+        @if($canViewFinancials)
+            <div class="stat-card h-100 position-relative" style="background:linear-gradient(135deg,#0c4a6e,#0284c7);">
+                <i class="fa-solid fa-file-invoice watermark"></i>
 
-            <button type="button" class="btn-info-pill"
-                    data-bs-toggle="popover" data-bs-placement="bottom" data-bs-html="true" data-bs-trigger="click"
-                    data-bs-content='<div style="font-family:Cairo,sans-serif;font-size:.82rem;min-width:280px;direction:rtl">
-                        <p class="fw-bold mb-2 text-primary">📒 الربح الدفتري — كيف يُحسب؟</p>
-                        <p class="mb-1 text-muted">هو الربح "على الورق" بغض النظر عن التحصيل النقدي.</p>
-                        <hr class="my-2">
-                        <b>المعادلة:</b><br>
-                        <code>(أرباح التقسيط + المبيعات النقدية + مبيعات المخزن + بيع أصول)</code><br>
-                        <code>− (مصاريف تشغيلية + إهلاكات + مرتجعات + خصومات + ديون معدومة)</code>
-                        <hr class="my-2">
-                        <small class="text-danger">⚠️ قد يكون مرتفعاً حتى لو السيولة منخفضة — لأن أرباح الأقساط الغير محصولة محسوبة هنا.</small>
-                    </div>'
-                    title="<b>الربح الدفتري</b>">
-                <i class="fa fa-info"></i>
-            </button>
+                <button type="button" class="btn-info-pill"
+                        data-bs-toggle="popover" data-bs-placement="bottom" data-bs-html="true" data-bs-trigger="click"
+                        data-bs-content='<div style="font-family:Cairo,sans-serif;font-size:.82rem;min-width:280px;direction:rtl">
+                            <p class="fw-bold mb-2 text-primary">📒 الربح الدفتري — كيف يُحسب؟</p>
+                            <p class="mb-1 text-muted">هو الربح "على الورق" بغض النظر عن التحصيل النقدي.</p>
+                            <hr class="my-2">
+                            <b>المعادلة:</b><br>
+                            <code>(أرباح التقسيط + المبيعات النقدية + مبيعات المخزن + بيع أصول)</code><br>
+                            <code>− (مصاريف تشغيلية + إهلاكات + مرتجعات + خصومات + ديون معدومة)</code>
+                            <hr class="my-2">
+                            <small class="text-danger">⚠️ قد يكون مرتفعاً حتى لو السيولة منخفضة — لأن أرباح الأقساط الغير محصولة محسوبة هنا.</small>
+                        </div>'
+                        title="<b>الربح الدفتري</b>">
+                    <i class="fa fa-info"></i>
+                </button>
 
-            <h6 class="fw-bold mb-1"><i class="fa-solid fa-book me-2"></i>الربح الدفتري (على الورق)</h6>
-            <h3 class="fw-bold mb-3">{{ fmtMoney($net_book_profit ?? 0) }} <span class="fs-6">ج</span></h3>
-            <p class="mb-2" style="font-size:.7rem;opacity:.75;">إجمالي الإيرادات − إجمالي الخصومات</p>
+                <h6 class="fw-bold mb-1"><i class="fa-solid fa-book me-2"></i>الربح الدفتري (على الورق)</h6>
+                <h3 class="fw-bold mb-3">{!! finMask(fmtMoney($net_book_profit ?? 0)) !!} <span class="fs-6">ج</span></h3>
+                <p class="mb-2" style="font-size:.7rem;opacity:.75;">إجمالي الإيرادات − إجمالي الخصومات</p>
 
-            {{-- تفصيل الإيرادات (تم الفصل بين المنتجات والخدمات) --}}
-            <div style="font-size:.75rem;opacity:.9;">
-                <div class="mb-1 fw-bold" style="border-bottom:1px solid rgba(255,255,255,.3);padding-bottom:4px;">
-                    <i class="fa fa-plus-circle me-1"></i>مصادر الإيرادات
-                </div>
-                @if(isset($profit_breakdown))
-                    @foreach($profit_breakdown as $item)
-                        <div class="d-flex justify-content-between py-1" style="border-bottom:1px solid rgba(255,255,255,.15);">
-                            <span>{{ $item['label'] }}</span>
-                            <span class="fw-bold">{{ fmtMoney($item['value']) }} ج</span>
-                        </div>
-                    @endforeach
-                @endif
-                <div class="d-flex justify-content-between py-1 mt-1 fw-bold">
-                    <span>إجمالي الإيرادات</span>
-                    <span class="text-warning">{{ fmtMoney($total_gross_revenue ?? 0) }} ج</span>
+                {{-- تفصيل الإيرادات (تم الفصل بين المنتجات والخدمات) --}}
+                <div style="font-size:.75rem;opacity:.9;">
+                    <div class="mb-1 fw-bold" style="border-bottom:1px solid rgba(255,255,255,.3);padding-bottom:4px;">
+                        <i class="fa fa-plus-circle me-1"></i>مصادر الإيرادات
+                    </div>
+                    @if(isset($profit_breakdown))
+                        @foreach($profit_breakdown as $item)
+                            <div class="d-flex justify-content-between py-1" style="border-bottom:1px solid rgba(255,255,255,.15);">
+                                <span>{{ $item['label'] }}</span>
+                                <span class="fw-bold">{!! finMask(fmtMoney($item['value'])) !!} ج</span>
+                            </div>
+                        @endforeach
+                    @endif
+                    <div class="d-flex justify-content-between py-1 mt-1 fw-bold">
+                        <span>إجمالي الإيرادات</span>
+                        <span class="text-warning">{!! finMask(fmtMoney($total_gross_revenue ?? 0)) !!} ج</span>
+                    </div>
                 </div>
             </div>
-        </div>
+        @else
+            <div class="stat-card h-100 position-relative overflow-hidden d-flex flex-column justify-content-between" style="background:linear-gradient(135deg,#0c4a6e,#0284c7); cursor: not-allowed; opacity: 0.95;">
+                <i class="fa-solid fa-lock watermark" style="opacity: 0.12;"></i>
+                <h6 class="fw-bold mb-1">
+                    <i class="fa-solid fa-book me-2"></i>الربح الدفتري (على الورق)
+                    <i class="fa-solid fa-lock text-warning ms-1" title="مخفي - الأرقام المالية مقيدة"></i>
+                </h6>
+                <div class="my-4 py-2">
+                    <span class="badge bg-dark bg-opacity-75 text-warning px-3 py-2 rounded-pill fs-7 d-inline-flex align-items-center gap-2 border border-warning border-opacity-25 shadow-sm">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>الأرقام المالية مخفية</span>
+                    </span>
+                </div>
+                <p class="mb-0 text-white-50 small">تم إخفاء الربح الدفتري ومصادر الإيرادات من إعدادات الأرقام المالية</p>
+            </div>
+        @endif
     </div>
 
-    {{-- ── الربح الحقيقي المحصل ── --}}
+    {{-- ── الربح الحقيقي المحصل (خاضع لإعداد إخفاء الأرقام المالية) ── --}}
     <div class="col-profit">
-        <div class="stat-card h-100 position-relative" style="background:linear-gradient(135deg,#065f46,#059669);">
-            <i class="fa-solid fa-sack-dollar watermark"></i>
+        @if($canViewFinancials)
+            <div class="stat-card h-100 position-relative" style="background:linear-gradient(135deg,#065f46,#059669);">
+                <i class="fa-solid fa-sack-dollar watermark"></i>
 
-            <button type="button" class="btn-info-pill"
-                    data-bs-toggle="popover" data-bs-placement="bottom" data-bs-html="true" data-bs-trigger="click"
-                    data-bs-content='<div style="font-family:Cairo,sans-serif;font-size:.82rem;min-width:280px;direction:rtl">
-                        <p class="fw-bold mb-2 text-success">💰 الربح الحقيقي — كيف يُحسب؟</p>
-                        <p class="mb-1 text-muted">هو الربح المحصَّل نقداً فعلاً — الآمن للتوزيع على الشركاء.</p>
-                        <hr class="my-2">
-                        <b>المعادلة:</b><br>
-                        <code>ما تحصَّل من العملاء (أقساط + مقدمات)</code><br>
-                        <code>− تكلفة البضاعة الأصلية</code><br>
-                        <code>+ أرباح المبيعات النقدية + بيع أصول</code><br>
-                        <code>− المصاريف النقدية المدفوعة</code>
-                        <hr class="my-2">
-                        <small class="text-warning">⚠️ الإهلاكات لا تُطرح هنا لأنها مصروف دفتري فقط وليس خروجاً نقدياً.</small>
-                    </div>'
-                    title="<b>الربح الحقيقي</b>">
-                <i class="fa fa-info"></i>
-            </button>
+                <button type="button" class="btn-info-pill"
+                        data-bs-toggle="popover" data-bs-placement="bottom" data-bs-html="true" data-bs-trigger="click"
+                        data-bs-content='<div style="font-family:Cairo,sans-serif;font-size:.82rem;min-width:280px;direction:rtl">
+                            <p class="fw-bold mb-2 text-success">💰 الربح الحقيقي — كيف يُحسب؟</p>
+                            <p class="mb-1 text-muted">هو الربح المحصَّل نقداً فعلاً — الآمن للتوزيع على الشركاء.</p>
+                            <hr class="my-2">
+                            <b>المعادلة:</b><br>
+                            <code>ما تحصَّل من العملاء (أقساط + مقدمات)</code><br>
+                            <code>− تكلفة البضاعة الأصلية</code><br>
+                            <code>+ أرباح المبيعات النقدية + بيع أصول</code><br>
+                            <code>− المصاريف النقدية المدفوعة</code>
+                            <hr class="my-2">
+                            <small class="text-warning">⚠️ الإهلاكات لا تُطرح هنا لأنها مصروف دفتري فقط وليس خروجاً نقدياً.</small>
+                        </div>'
+                        title="<b>الربح الحقيقي</b>">
+                    <i class="fa fa-info"></i>
+                </button>
 
-            <h6 class="fw-bold mb-1"><i class="fa-solid fa-hand-holding-dollar me-2"></i>الربح الحقيقي (المحصل)</h6>
-            <h3 class="fw-bold mb-3">{{ fmtMoney($real_collected_profit ?? 0) }} <span class="fs-6">ج</span></h3>
-            <p class="mb-2" style="font-size:.7rem;opacity:.75;">المبلغ الآمن للتوزيع على الشركاء</p>
+                <h6 class="fw-bold mb-1"><i class="fa-solid fa-hand-holding-dollar me-2"></i>الربح الحقيقي (المحصل)</h6>
+                <h3 class="fw-bold mb-3">{!! finMask(fmtMoney($real_collected_profit ?? 0)) !!} <span class="fs-6">ج</span></h3>
+                <p class="mb-2" style="font-size:.7rem;opacity:.75;">المبلغ الآمن للتوزيع على الشركاء</p>
 
-            @php
-                $diff = ($net_book_profit ?? 0) - ($real_collected_profit ?? 0);
-            @endphp
-            <div style="font-size:.75rem;opacity:.9;">
-                <div class="mb-1 fw-bold" style="border-bottom:1px solid rgba(255,255,255,.3);padding-bottom:4px;">
-                    <i class="fa fa-equals me-1"></i>مقارنة مع الدفتري
-                </div>
-                <div class="d-flex justify-content-between py-1" style="border-bottom:1px solid rgba(255,255,255,.15);">
-                    <span>الربح الدفتري</span>
-                    <span class="fw-bold">{{ fmtMoney($net_book_profit ?? 0) }} ج</span>
-                </div>
-                <div class="d-flex justify-content-between py-1" style="border-bottom:1px solid rgba(255,255,255,.15);">
-                    <span>الربح الحقيقي</span>
-                    <span class="fw-bold text-warning">{{ fmtMoney($real_collected_profit ?? 0) }} ج</span>
-                </div>
-                <div class="d-flex justify-content-between py-1 mt-1 fw-bold">
-                    <span>الفرق (أرباح لم تُحصَّل بعد)</span>
-                    <span class="text-warning">{{ fmtMoney($diff) }} ج</span>
+                @php
+                    $diff = ($net_book_profit ?? 0) - ($real_collected_profit ?? 0);
+                @endphp
+                <div style="font-size:.75rem;opacity:.9;">
+                    <div class="mb-1 fw-bold" style="border-bottom:1px solid rgba(255,255,255,.3);padding-bottom:4px;">
+                        <i class="fa fa-equals me-1"></i>مقارنة مع الدفتري
+                    </div>
+                    <div class="d-flex justify-content-between py-1" style="border-bottom:1px solid rgba(255,255,255,.15);">
+                        <span>الربح الدفتري</span>
+                        <span class="fw-bold">{!! finMask(fmtMoney($net_book_profit ?? 0)) !!} ج</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1" style="border-bottom:1px solid rgba(255,255,255,.15);">
+                        <span>الربح الحقيقي</span>
+                        <span class="fw-bold text-warning">{!! finMask(fmtMoney($real_collected_profit ?? 0)) !!} ج</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1 mt-1 fw-bold">
+                        <span>الفرق (أرباح لم تُحصَّل بعد)</span>
+                        <span class="text-warning">{!! finMask(fmtMoney($diff)) !!} ج</span>
+                    </div>
                 </div>
             </div>
-        </div>
+        @else
+            <div class="stat-card h-100 position-relative overflow-hidden d-flex flex-column justify-content-between" style="background:linear-gradient(135deg,#065f46,#059669); cursor: not-allowed; opacity: 0.95;">
+                <i class="fa-solid fa-lock watermark" style="opacity: 0.12;"></i>
+                <h6 class="fw-bold mb-1">
+                    <i class="fa-solid fa-hand-holding-dollar me-2"></i>الربح الحقيقي (المحصل)
+                    <i class="fa-solid fa-lock text-warning ms-1" title="مخفي - الأرقام المالية مقيدة"></i>
+                </h6>
+                <div class="my-4 py-2">
+                    <span class="badge bg-dark bg-opacity-75 text-warning px-3 py-2 rounded-pill fs-7 d-inline-flex align-items-center gap-2 border border-warning border-opacity-25 shadow-sm">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>الأرقام المالية مخفية</span>
+                    </span>
+                </div>
+                <p class="mb-0 text-white-50 small">تم إخفاء الربح الحقيقي والمقارنة مع الدفتري من إعدادات الأرقام المالية</p>
+            </div>
+        @endif
     </div>
 </div>
 
 {{-- ════════════════════════════════════════════════
-     الصف الثالث: كارت الخصومات والخسائر التفصيلي
+     الصف الثالث: كارت الخصومات والخسائر التفصيلي (خاضع لإعداد إخفاء الأرقام المالية)
 ════════════════════════════════════════════════ --}}
 <div class="row g-3 mb-4 animate__animated animate__fadeInUp justify-content-center" style="animation-delay:.2s;">
 
     <div class="col-md-8 col-lg-6">
-        <div class="account-card h-100" style="border-right:4px solid #ef4444;text-align:right;">
-            <h6 class="fw-bold mb-3" style="color:#7f1d1d;">
-                <i class="fa-solid fa-arrow-down-right-dots me-2"></i>تفصيل الخصومات والخسائر
-            </h6>
-            @if(isset($deductions_breakdown))
-                @foreach($deductions_breakdown as $item)
-                <div class="d-flex justify-content-between align-items-center border-bottom py-1">
-                    <div>
-                        <div class="fw-bold" style="font-size:.8rem;">
-                            {{ $item['label'] }}
-                            @if(!$item['cash'])
-                                <span class="badge ms-1" style="font-size:.6rem;background:#f59e0b;color:#fff;">دفتري فقط</span>
-                            @endif
+        @if($canViewFinancials)
+            <div class="account-card h-100" style="border-right:4px solid #ef4444;text-align:right;">
+                <h6 class="fw-bold mb-3" style="color:#7f1d1d;">
+                    <i class="fa-solid fa-arrow-down-right-dots me-2"></i>تفصيل الخصومات والخسائر
+                </h6>
+                @if(isset($deductions_breakdown))
+                    @foreach($deductions_breakdown as $item)
+                    <div class="d-flex justify-content-between align-items-center border-bottom py-1">
+                        <div>
+                            <div class="fw-bold" style="font-size:.8rem;">
+                                {{ $item['label'] }}
+                                @if(!$item['cash'])
+                                    <span class="badge ms-1" style="font-size:.6rem;background:#f59e0b;color:#fff;">دفتري فقط</span>
+                                @endif
+                            </div>
+                            <div class="text-muted" style="font-size:.65rem;">{{ $item['note'] }}</div>
                         </div>
-                        <div class="text-muted" style="font-size:.65rem;">{{ $item['note'] }}</div>
+                        <span class="fw-bold text-danger" style="font-size:.85rem;">{!! finMask(fmtMoney($item['value'])) !!} ج</span>
                     </div>
-                    <span class="fw-bold text-danger" style="font-size:.85rem;">{{ fmtMoney($item['value']) }} ج</span>
+                    @endforeach
+                @endif
+                <div class="d-flex justify-content-between align-items-center pt-2 mt-1">
+                    <span class="fw-bold fs-6">إجمالي الخصومات</span>
+                    <span class="fw-bold text-danger fs-6">{!! finMask(fmtMoney($total_deductions ?? 0)) !!} ج</span>
                 </div>
-                @endforeach
-            @endif
-            <div class="d-flex justify-content-between align-items-center pt-2 mt-1">
-                <span class="fw-bold fs-6">إجمالي الخصومات</span>
-                <span class="fw-bold text-danger fs-6">{{ fmtMoney($total_deductions ?? 0) }} ج</span>
             </div>
-        </div>
+        @else
+            <div class="account-card h-100 position-relative overflow-hidden" style="border-right:4px solid #ef4444; text-align:right; cursor: not-allowed; opacity: 0.95;">
+                <i class="fa-solid fa-lock watermark" style="opacity: 0.06;"></i>
+                <h6 class="fw-bold mb-3" style="color:#7f1d1d;">
+                    <i class="fa-solid fa-arrow-down-right-dots me-2"></i>تفصيل الخصومات والخسائر
+                    <i class="fa-solid fa-lock text-warning ms-1" title="مخفي - الأرقام المالية مقيدة"></i>
+                </h6>
+                <div class="my-3 py-2 text-center">
+                    <span class="badge bg-dark bg-opacity-75 text-warning px-3 py-2 rounded-pill fs-7 d-inline-flex align-items-center gap-2 border border-warning border-opacity-25 shadow-sm">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>الأرقام المالية مخفية</span>
+                    </span>
+                    <p class="mb-0 mt-2 text-muted small">تم إخفاء تفصيل الخصومات والخسائر من إعدادات الأرقام المالية</p>
+                </div>
+            </div>
+        @endif
     </div>
 </div>
 @if($isAdmin)

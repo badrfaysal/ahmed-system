@@ -657,14 +657,14 @@
         </ul>
 
         <div class="d-flex align-items-center gap-2 flex-wrap no-print">
-            <a href="{{ route('gas.export_report', array_filter(['mode' => 'company_report', 'period' => 'week', 'filter_company' => request('filter_company', $defaultCompany->id ?? ''), 'only_suspicious' => ($onlySuspicious ?? false) ? 1 : null], fn($v) => $v !== null)) }}"
-               id="topCompanyWeeklyPdfLink"
+            <a href="{{ route('gas.export_report', array_filter(['mode' => 'company_report', 'period' => 'today', 'filter_company' => request('filter_company', $defaultCompany->id ?? ''), 'only_suspicious' => ($onlySuspicious ?? false) ? 1 : null], fn($v) => $v !== null)) }}"
+               id="topCompanyPdfLink"
                target="_blank"
                class="btn btn-primary fw-bold px-3 py-2 rounded-3 shadow-sm d-inline-flex align-items-center gap-2"
                style="background: linear-gradient(135deg, #1d4ed8 0%, #0f172a 100%); border: none;"
-               title="إصدار التقرير الأسبوعي الرسمي لشركة النقل بالشارتات وجاهز للطباعة أو الحفظ PDF">
+               title="إصدار التقرير الرسمي لشركة النقل بالشارتات وجاهز للطباعة أو الحفظ PDF">
                 <i class="fa fa-file-pdf text-warning"></i>
-                <span>تقرير شركة النقل الأسبوعي (PDF)</span>
+                <span>تقرير شركة النقل (PDF)</span>
             </a>
 
             <button type="button"
@@ -1303,7 +1303,7 @@
                 </div>
 
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <button type="button" class="btn btn-sm btn-primary fw-bold px-3 py-2 shadow-sm d-inline-flex align-items-center gap-1" style="background:linear-gradient(135deg,#1d4ed8,#0f172a); border:none;" onclick="openGasPdfExport('company_report')">
+                    <button type="button" class="btn btn-sm btn-primary fw-bold px-3 py-2 shadow-sm d-inline-flex align-items-center gap-1" style="background:linear-gradient(135deg,#1d4ed8,#0f172a); border:none;" onclick="openGasPdfExport('company_report', {{ (request()->has('period') || request()->filled('filter_from') || request()->filled('filter_to')) ? 'null' : "'today'" }})">
                         <i class="fa fa-building text-warning"></i>
                         <span>تقرير شركة النقل PDF (بالشارتات)</span>
                     </button>
@@ -3327,7 +3327,7 @@
             badge.classList.toggle('bg-danger', !active);
             badge.classList.toggle('text-white', !active);
         }
-        const topLink = document.getElementById('topCompanyWeeklyPdfLink');
+        const topLink = document.getElementById('topCompanyPdfLink');
         if (topLink) {
             const u = new URL(topLink.href, window.location.origin);
             if (active) {
@@ -3360,7 +3360,7 @@
         const params = new URLSearchParams();
         params.set('mode', mode);
 
-        const periodVal      = customPeriod || document.getElementById('analytics_period_input')?.value || (mode === 'company_report' ? 'week' : 'month');
+        const periodVal      = customPeriod || document.getElementById('analytics_period_input')?.value || (mode === 'company_report' ? 'today' : 'month');
         const companyVal     = document.getElementById('analytics_filter_company')?.value || (mode === 'company_report' ? DEFAULT_COMPANY_ID : '');
         const stationVal     = document.getElementById('analytics_filter_station')?.value || '';
         const carVal         = document.getElementById('analytics_filter_car')?.value || '';

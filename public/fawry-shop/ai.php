@@ -199,9 +199,9 @@ function fp_build_ai_snapshot(PDO $pdo, array $opts): array
 
     $periodAgg = function (string $d1, string $d2) use ($pdo, $fSql, $fParams): array {
         $st = $pdo->prepare("
-            SELECT COUNT(*) AS ops,
-                   COUNT(DISTINCT e.entry_date) AS active_days,
-                   COALESCE(SUM(GREATEST(e.cost_amount, e.sale_amount)), 0) AS volume,
+            SELECT COALESCE(SUM(CASE WHEN e.ref_type IN ('service','service_credit') THEN 1 ELSE 0 END), 0) AS ops,
+                   COUNT(DISTINCT CASE WHEN e.ref_type IN ('service','service_credit') OR e.expense_amount > 0 THEN e.entry_date END) AS active_days,
+                   COALESCE(SUM(CASE WHEN e.ref_type IN ('service','service_credit') THEN e.cost_amount ELSE 0 END), 0) AS volume,
                    COALESCE(SUM(e.profit_cash), 0) AS p_cash,
                    COALESCE(SUM(e.profit_bal), 0) AS p_bal,
                    COALESCE(SUM(e.profit_credit), 0) AS p_cred,
@@ -271,13 +271,14 @@ function fp_build_ai_snapshot(PDO $pdo, array $opts): array
     $histFrom = date('Y-m-d', strtotime($today . ' -13 days'));
     $dSt = $pdo->prepare("
         SELECT e.entry_date AS dt,
-               COUNT(*) AS ops,
+               COALESCE(SUM(CASE WHEN e.ref_type IN ('service','service_credit') THEN 1 ELSE 0 END), 0) AS ops,
                ROUND(COALESCE(SUM(e.profit_cash + e.profit_bal + e.profit_credit), 0), 2) AS revenue,
                ROUND(COALESCE(SUM(e.expense_amount), 0), 2) AS expenses,
-               ROUND(COALESCE(SUM(GREATEST(e.cost_amount, e.sale_amount)), 0), 2) AS volume
+               ROUND(COALESCE(SUM(CASE WHEN e.ref_type IN ('service','service_credit') THEN e.cost_amount ELSE 0 END), 0), 2) AS volume
         FROM fp_journal_entries e
         WHERE e.entry_date BETWEEN ? AND ? AND e.status = 'posted' AND e.ref_type <> 'reversal' AND e.is_opening = 0
         GROUP BY e.entry_date
+        HAVING ops > 0 OR revenue > 0 OR expenses > 0
         ORDER BY e.entry_date ASC
     ");
     $dSt->execute([$histFrom, $today]);
@@ -286,9 +287,9 @@ function fp_build_ai_snapshot(PDO $pdo, array $opts): array
 
     $mRows = $pdo->query("
         SELECT DATE_FORMAT(e.entry_date, '%Y-%m') AS month,
-               COUNT(*) AS ops,
-               COUNT(DISTINCT e.entry_date) AS active_days,
-               ROUND(COALESCE(SUM(GREATEST(e.cost_amount, e.sale_amount)), 0), 2) AS volume,
+               COALESCE(SUM(CASE WHEN e.ref_type IN ('service','service_credit') THEN 1 ELSE 0 END), 0) AS ops,
+               COUNT(DISTINCT CASE WHEN e.ref_type IN ('service','service_credit') OR e.expense_amount > 0 THEN e.entry_date END) AS active_days,
+               ROUND(COALESCE(SUM(CASE WHEN e.ref_type IN ('service','service_credit') THEN e.cost_amount ELSE 0 END), 0), 2) AS volume,
                ROUND(COALESCE(SUM(e.profit_cash + e.profit_bal + e.profit_credit), 0), 2) AS revenue,
                ROUND(COALESCE(SUM(e.expense_amount), 0), 2) AS expenses,
                ROUND(COALESCE(SUM(e.profit_cash + e.profit_bal + e.profit_credit - e.expense_amount), 0), 2) AS net_profit
@@ -847,8 +848,8 @@ function fp_ai_execute_tool(PDO $pdo, string $name, array $args): array
             $st = $pdo->prepare("
                 SELECT e.entry_date AS dt,
                        DAYOFWEEK(e.entry_date) AS dow,
-                       SUM(CASE WHEN e.status='posted' AND e.ref_type <> 'reversal' THEN 1 ELSE 0 END) AS ops,
-                       ROUND(COALESCE(SUM(CASE WHEN e.status='posted' AND e.ref_type <> 'reversal' THEN GREATEST(e.cost_amount, e.sale_amount) ELSE 0 END), 0), 2) AS volume,
+                       SUM(CASE WHEN e.status='posted' AND e.ref_type IN ('service','service_credit') THEN 1 ELSE 0 END) AS ops,
+                       ROUND(COALESCE(SUM(CASE WHEN e.status='posted' AND e.ref_type IN ('service','service_credit') THEN e.cost_amount ELSE 0 END), 0), 2) AS volume,
                        ROUND(COALESCE(SUM(CASE WHEN e.status='posted' AND e.ref_type <> 'reversal' THEN e.profit_cash ELSE 0 END), 0), 2) AS profit_cash,
                        ROUND(COALESCE(SUM(CASE WHEN e.status='posted' AND e.ref_type <> 'reversal' THEN e.profit_bal ELSE 0 END), 0), 2) AS profit_balance,
                        ROUND(COALESCE(SUM(CASE WHEN e.status='posted' AND e.ref_type <> 'reversal' THEN e.profit_credit ELSE 0 END), 0), 2) AS profit_credit,
@@ -889,9 +890,9 @@ function fp_ai_execute_tool(PDO $pdo, string $name, array $args): array
             $openSum = fp_r2((float) $pdo->query("SELECT COALESCE(SUM(CASE WHEN type='asset' THEN opening_balance WHEN type='liability' THEN -opening_balance ELSE 0 END), 0) FROM fp_accounts WHERE is_group = 0")->fetchColumn());
             $rows = $pdo->query("
                 SELECT DATE_FORMAT(e.entry_date, '%Y-%m') AS month,
-                       SUM(CASE WHEN e.is_opening = 0 THEN 1 ELSE 0 END) AS ops,
-                       COUNT(DISTINCT CASE WHEN e.is_opening = 0 THEN e.entry_date END) AS active_days,
-                       ROUND(COALESCE(SUM(CASE WHEN e.is_opening = 0 THEN GREATEST(e.cost_amount, e.sale_amount) ELSE 0 END), 0), 2) AS volume,
+                       SUM(CASE WHEN e.is_opening = 0 AND e.ref_type IN ('service','service_credit') THEN 1 ELSE 0 END) AS ops,
+                       COUNT(DISTINCT CASE WHEN e.is_opening = 0 AND (e.ref_type IN ('service','service_credit') OR e.expense_amount > 0) THEN e.entry_date END) AS active_days,
+                       ROUND(COALESCE(SUM(CASE WHEN e.is_opening = 0 AND e.ref_type IN ('service','service_credit') THEN e.cost_amount ELSE 0 END), 0), 2) AS volume,
                        ROUND(COALESCE(SUM(CASE WHEN e.is_opening = 0 THEN e.profit_cash ELSE 0 END), 0), 2) AS profit_cash,
                        ROUND(COALESCE(SUM(CASE WHEN e.is_opening = 0 THEN e.profit_bal ELSE 0 END), 0), 2) AS profit_balance,
                        ROUND(COALESCE(SUM(CASE WHEN e.is_opening = 0 THEN e.profit_credit ELSE 0 END), 0), 2) AS profit_credit,
@@ -942,10 +943,10 @@ function fp_ai_execute_tool(PDO $pdo, string $name, array $args): array
             $hSt = $pdo->prepare("
                 SELECT HOUR(e.entry_time) AS hr,
                        COUNT(*) AS ops,
-                       ROUND(COALESCE(SUM(GREATEST(e.cost_amount, e.sale_amount)), 0), 2) AS volume,
+                       ROUND(COALESCE(SUM(e.cost_amount), 0), 2) AS volume,
                        ROUND(COALESCE(SUM(e.profit_cash + e.profit_bal + e.profit_credit), 0), 2) AS revenue
                 FROM fp_journal_entries e
-                WHERE e.entry_date BETWEEN ? AND ? AND e.status = 'posted' AND e.ref_type <> 'reversal' AND e.is_opening = 0
+                WHERE e.entry_date BETWEEN ? AND ? AND e.status = 'posted' AND e.ref_type IN ('service','service_credit') AND e.is_opening = 0
                 GROUP BY hr
                 ORDER BY hr ASC
             ");
@@ -961,10 +962,10 @@ function fp_ai_execute_tool(PDO $pdo, string $name, array $args): array
                 SELECT DAYOFWEEK(e.entry_date) AS dow,
                        COUNT(DISTINCT e.entry_date) AS sample_days,
                        COUNT(*) AS ops,
-                       ROUND(COALESCE(SUM(GREATEST(e.cost_amount, e.sale_amount)), 0), 2) AS volume,
+                       ROUND(COALESCE(SUM(e.cost_amount), 0), 2) AS volume,
                        ROUND(COALESCE(SUM(e.profit_cash + e.profit_bal + e.profit_credit), 0), 2) AS revenue
                 FROM fp_journal_entries e
-                WHERE e.entry_date BETWEEN ? AND ? AND e.status = 'posted' AND e.ref_type <> 'reversal' AND e.is_opening = 0
+                WHERE e.entry_date BETWEEN ? AND ? AND e.status = 'posted' AND e.ref_type IN ('service','service_credit') AND e.is_opening = 0
                 GROUP BY dow
                 ORDER BY revenue DESC
             ");
@@ -1442,8 +1443,8 @@ function fp_ai_execute_tool(PDO $pdo, string $name, array $args): array
             }
             $st = $pdo->prepare("
                 SELECT u.id, u.display_name, u.role, u.is_active,
-                       SUM(CASE WHEN e.id IS NOT NULL AND e.status='posted' AND e.ref_type <> 'reversal' AND e.is_opening = 0 THEN 1 ELSE 0 END) AS ops,
-                       ROUND(COALESCE(SUM(CASE WHEN e.id IS NOT NULL AND e.status='posted' AND e.ref_type <> 'reversal' AND e.is_opening = 0 THEN GREATEST(e.cost_amount, e.sale_amount) ELSE 0 END), 0), 2) AS volume,
+                       SUM(CASE WHEN e.id IS NOT NULL AND e.status='posted' AND e.ref_type IN ('service','service_credit') AND e.is_opening = 0 THEN 1 ELSE 0 END) AS ops,
+                       ROUND(COALESCE(SUM(CASE WHEN e.id IS NOT NULL AND e.status='posted' AND e.ref_type IN ('service','service_credit') AND e.is_opening = 0 THEN e.cost_amount ELSE 0 END), 0), 2) AS volume,
                        ROUND(COALESCE(SUM(CASE WHEN e.id IS NOT NULL AND e.status='posted' AND e.ref_type <> 'reversal' AND e.is_opening = 0 THEN (e.profit_cash + e.profit_bal + e.profit_credit) ELSE 0 END), 0), 2) AS revenue,
                        ROUND(COALESCE(SUM(CASE WHEN e.id IS NOT NULL AND e.status='posted' AND e.ref_type <> 'reversal' AND e.is_opening = 0 THEN e.expense_amount ELSE 0 END), 0), 2) AS expenses,
                        SUM(CASE WHEN e.id IS NOT NULL AND e.status='voided' THEN 1 ELSE 0 END) AS voided_ops,

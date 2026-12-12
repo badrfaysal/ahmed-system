@@ -440,4 +440,85 @@ class TreasuryFinancialsAndSidebarTest extends TestCase
         $empHiddenRes->assertDontSee('treasuryCapChart', false);
         $empHiddenRes->assertDontSee('2222222', false);
     }
+
+    public function test_profit_and_deductions_blocks_and_export_follow_hide_financials_setting(): void
+    {
+        // Seed a distinct general expense (1,234) so:
+        // installment profit (25,000 - 18,000) = 7,000 | general expenses = 1,234 | net book profit = 5,766
+        DB::table('financial_transactions')->insert([
+            'type'        => 'general_expense',
+            'subtype'     => null,
+            'person_name' => null,
+            'amount'      => 1234,
+            'notes'       => 'مصروف اختباري',
+            'status'      => 'active',
+            'created_at'  => now(),
+            'updated_at'  => now(),
+        ]);
+
+        // 1) Employee with hide_financials = 0 sees all 3 blocks, filter bar, and can export
+        $visibleRes = $this->withSession(['auth_user' => $this->employeeVisibleFin])
+            ->get(route('treasury.index'));
+
+        $visibleRes->assertStatus(200);
+        $visibleRes->assertSee('فلتر الأرباح والمصروفات:');
+        $visibleRes->assertSee(url('/treasury/export'), false);
+        $visibleRes->assertSee('الربح الدفتري (على الورق)');
+        $visibleRes->assertSee('مصادر الإيرادات');
+        $visibleRes->assertSee('5,766');
+        $visibleRes->assertSee('7,000');
+        $visibleRes->assertSee('الربح الحقيقي (المحصل)');
+        $visibleRes->assertSee('مقارنة مع الدفتري');
+        $visibleRes->assertSee('تفصيل الخصومات والخسائر');
+        $visibleRes->assertSee('مصاريف تشغيلية وعامة');
+        $visibleRes->assertSee('إجمالي الخصومات');
+        $visibleRes->assertSee('1,234');
+        $visibleRes->assertDontSee('تم إخفاء الربح الدفتري ومصادر الإيرادات من إعدادات الأرقام المالية');
+        $visibleRes->assertDontSee('تم إخفاء الربح الحقيقي والمقارنة مع الدفتري من إعدادات الأرقام المالية');
+        $visibleRes->assertDontSee('تم إخفاء تفصيل الخصومات والخسائر من إعدادات الأرقام المالية');
+
+        $visibleExport = $this->withSession(['auth_user' => $this->employeeVisibleFin])
+            ->get(route('treasury.export'));
+        $visibleExport->assertStatus(200);
+
+        // 2) Employee with hide_financials = 1 has all 3 blocks locked, filter/export hidden, and export route blocked
+        $hiddenRes = $this->withSession(['auth_user' => $this->employeeHiddenFin])
+            ->get(route('treasury.index'));
+
+        $hiddenRes->assertStatus(200);
+        $hiddenRes->assertDontSee('فلتر الأرباح والمصروفات:');
+        $hiddenRes->assertDontSee(url('/treasury/export'), false);
+        $hiddenRes->assertSee('الربح الدفتري (على الورق)');
+        $hiddenRes->assertSee('تم إخفاء الربح الدفتري ومصادر الإيرادات من إعدادات الأرقام المالية');
+        $hiddenRes->assertSee('الربح الحقيقي (المحصل)');
+        $hiddenRes->assertSee('تم إخفاء الربح الحقيقي والمقارنة مع الدفتري من إعدادات الأرقام المالية');
+        $hiddenRes->assertSee('تفصيل الخصومات والخسائر');
+        $hiddenRes->assertSee('تم إخفاء تفصيل الخصومات والخسائر من إعدادات الأرقام المالية');
+        $hiddenRes->assertDontSee('أرباح التقسيط (الآجل)');
+        $hiddenRes->assertDontSee('إجمالي الإيرادات');
+        $hiddenRes->assertDontSee('المبلغ الآمن للتوزيع على الشركاء');
+        $hiddenRes->assertDontSee('الفرق (أرباح لم تُحصَّل بعد)');
+        $hiddenRes->assertDontSee('مصاريف تشغيلية وعامة');
+        $hiddenRes->assertDontSee('إجمالي الخصومات');
+        $hiddenRes->assertDontSee('5,766');
+        $hiddenRes->assertDontSee('7,000');
+
+        $hiddenExport = $this->withSession(['auth_user' => $this->employeeHiddenFin])
+            ->get(route('treasury.export'));
+        $hiddenExport->assertRedirect(route('treasury.index'));
+        $hiddenExport->assertSessionHas('error');
+
+        // 3) Toggling hide_financials off immediately unlocks all 3 blocks
+        $this->withSession(['auth_user' => $this->adminUser])
+            ->get(route('users.toggleFinancials', $this->employeeHiddenFin->id))
+            ->assertRedirect();
+
+        $unlockedRes = $this->withSession(['auth_user' => $this->employeeHiddenFin])
+            ->get(route('treasury.index'));
+        $unlockedRes->assertStatus(200);
+        $unlockedRes->assertSee('مصادر الإيرادات');
+        $unlockedRes->assertSee('مقارنة مع الدفتري');
+        $unlockedRes->assertSee('مصاريف تشغيلية وعامة');
+        $unlockedRes->assertSee('5,766');
+    }
 }

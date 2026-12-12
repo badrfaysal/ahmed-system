@@ -273,9 +273,46 @@ class GasStationController extends SystemController
         );
     }
 
+    /**
+     * التأكد من وجود صنف الوقود الافتراضي (سولار) في جدول الأصناف إذا كان الجدول فارغاً
+     */
+    protected function ensureDefaultFuelItems(): void
+    {
+        try {
+            if (!Schema::hasTable('items') || DB::table('items')->count() > 0) {
+                return;
+            }
+
+            $lastPrice = 0.0;
+            if (Schema::hasTable('fuel_transactions')) {
+                $lastTx = DB::table('fuel_transactions')
+                    ->where('liters', '>', 0)
+                    ->where('market_price_at_time', '>', 0)
+                    ->orderByDesc('id')
+                    ->first(['market_price_at_time', 'discount_price_at_time']);
+                if ($lastTx) {
+                    $lastPrice = floatval($lastTx->discount_price_at_time ?: $lastTx->market_price_at_time);
+                }
+            }
+            if ($lastPrice <= 0) {
+                $lastPrice = (float) \App\Services\SystemSetting::get('default_fuel_price', 20);
+            }
+
+            DB::table('items')->insert([
+                'item_name'      => 'سولار',
+                'original_price' => $lastPrice,
+                'discount_price' => $lastPrice,
+                'selling_price'  => $lastPrice,
+            ]);
+        } catch (\Throwable $e) {
+            // تجاهل أي خطأ عرضي حتى لا تتوقف شاشة البنزينة
+        }
+    }
+
     public function gasStation(Request $request)
     {
         $this->ensureRadarSolvedColumns();
+        $this->ensureDefaultFuelItems();
         $companies       = DB::table('transport_companies')->get();
         $stations        = DB::table('gas_stations')->get();
         $items           = DB::table('items')->get();
@@ -1772,7 +1809,7 @@ class GasStationController extends SystemController
     /**
      * 📄 محرك تصدير وطباعة تقارير البنزينة وشركات النقل (PDF / A4 مع شارتات Vector SVG عالية الدقة)
      * يدعم الأوضاع:
-     * - company_report: التقرير الدوري / الأسبوعي الرسمي الموجه لشركة النقل (بدون الأرباح الداخلية افتراضياً)
+     * - company_report: التقرير الرسمي الموجه لشركة النقل
      * - analytics: تقرير الإحصائيات والتقارير العامة الشامل مع الشارتات وكفاءة الأسطول
      * - comparisons: تقرير المقارنات والشارتات للأسطول والمقارنة المباشرة (الطرف أ ضد الطرف ب)
      * - logs: كشف سجل عمليات الوقود والعُهد التفصيلي المعتمد
@@ -1823,18 +1860,13 @@ class GasStationController extends SystemController
             ? ($selectedCompany->company_name ?? $selectedCompany->name)
             : 'جميع شركات النقل المتعاقدة';
 
-        // الفترة الافتراضية: آخر أسبوع لتقرير شركة النقل الدوري، وشهر واحد للإحصائيات والسجلات
-        $defaultPeriod = ($mode === 'company_report') ? 'week' : 'month';
+        // الفترة الافتراضية: اليوم لتقرير شركة النقل، وشهر واحد للإحصائيات والسجلات
+        $defaultPeriod = ($mode === 'company_report') ? 'today' : 'month';
         $periodInfo    = $this->resolveGasPeriod($request, $defaultPeriod);
         $filterPeriod  = $periodInfo['period'];
         $resolvedFrom  = $periodInfo['from'];
         $resolvedTo    = $periodInfo['to'];
         $periodLabel   = $periodInfo['label'];
-
-        // إخفاء ربح النظام الداخلي افتراضياً في تقرير شركة النقل المرسل للعميل
-        $showProfit = $request->has('show_profit')
-            ? $request->boolean('show_profit')
-            : ($mode !== 'company_report');
 
         $selectedStationId = trim((string) $request->input('filter_station', ''));
         $selectedCar       = trim((string) $request->input('filter_car', ''));
@@ -1880,7 +1912,7 @@ class GasStationController extends SystemController
             $query->whereDate('ft.created_at', '<=', $resolvedTo);
         }
 
-        // ترتيب تصاعدي في تقرير شركة النقل لتسلسل الأسبوع، وتنازلي في سجل العمليات العام
+        // ترتيب تصاعدي في تقرير شركة النقل للتسلسل الزمني، وتنازلي في سجل العمليات العام
         $baseTransactions = ($mode === 'company_report')
             ? $query->orderBy('ft.id', 'asc')->get()
             : $query->orderBy('ft.id', 'desc')->get();
@@ -2279,7 +2311,7 @@ class GasStationController extends SystemController
         }
 
         return view('gas_station_pdf', compact(
-            'mode', 'showProfit', 'onlySuspicious', 'suspiciousVehiclesCount', 'totalBaseVehiclesCount',
+            'mode', 'onlySuspicious', 'suspiciousVehiclesCount', 'totalBaseVehiclesCount',
             'companies', 'stations', 'defaultCompany',
             'selectedCompanyId', 'selectedCompany', 'companyTitle',
             'selectedStationId', 'selectedStation', 'selectedCar', 'selectedDriver',

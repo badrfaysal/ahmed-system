@@ -15,6 +15,11 @@ class ExportController extends SystemController
      */
     public function treasury(Request $request)
     {
+        if ((int) (session('auth_user')?->hide_financials ?? 0) === 1) {
+            return redirect()->route('treasury.index')
+                ->with('error', '⛔ غير مصرح لك بتصدير الأرقام المالية المخفية.');
+        }
+
         // ─── جلب نفس البيانات اللي بتظهر في شاشة الخزنة ───
         $projectIds = [12, 30];
         $all_liquidity_accounts = DB::table('accounts')->whereIn('category', ['bank_wallet', 'safe_cash'])->get();
